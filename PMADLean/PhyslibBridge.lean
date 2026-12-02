@@ -6,10 +6,6 @@ import PMADLean.Renormalization
 import PMADLean.Vorticity
 import PMADLean.Spectrum
 
-
--- Add to `open` statements in PMADLean.PhyslibBridge:
-
-
 import QuantumInfo.States.Pure.Braket
 import QuantumInfo.States.Pure.Qubit
 import QuantumInfo.Channels.Bundled
@@ -17,6 +13,7 @@ import QuantumInfo.Channels.CPTP
 import QuantumInfo.Channels.Unbundled
 
 import Physlib.Particles.StandardModel.AnomalyCancellation.Basic
+import Physlib.Particles.StandardModel.HiggsBoson.Potential
 
 
 namespace PMADLean.PhyslibBridge
@@ -32,7 +29,8 @@ open PMADLean.Renormalization
 open PMADLean.Vorticity
 open PMADLean.Spectrum
 
-open SMCharges SMACCs
+open SMCharges SMACCs StandardModel HiggsField
+
 
 variable {N : Type*} [Fintype N] [DecidableEq N]
 
@@ -679,5 +677,111 @@ theorem pmad_flow_spectrum_satisfies_sm_accs
 
     simp only [hQ, hU, hD, hL, hE, emergentAssignment, hy0, hy1, hy2, hy3, hy4, h_card6]
     norm_num
+
+/-! ### Target 2: CLV Basin-Exhaustion Potential ⟶ Physlib Standard Model Higgs Potential -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Endogenous PMAD Phase-Saturation Potential mapped into `Physlib`'s `StandardModel.HiggsField.Potential`:
+    - `μ2 := (Ω_drive ^ 2 - K) / 2` (drive-induced tachyonic bifurcation parameter when `K < Ω_drive ^ 2`),
+    - `𝓵 := 1 / (2 * CLVComplianceFloor α split t) - K / 24` (quartic basin-exhaustion stiffness
+      driven by the endogenous Covariant Lyapunov Vector compliance floor `ε_CLV = α cot θ_CLV(t)`
+      minus the quartic cosine softening `-K / 24`). -/
+noncomputable def pmadHiggsPotential
+    {M : Type*} [Fintype M]
+    {κ_bg : M → M → ℝ} {ϕ_bg : Trajectory M} {lambda_s : ℝ}
+    (K Ω_drive α : ℝ)
+    (split : CovariantTangentSplitting κ_bg ϕ_bg lambda_s) (t : ℝ) :
+    StandardModel.HiggsField.Potential where
+  μ2 := (Ω_drive ^ 2 - K) / 2
+  𝓵  := 1 / (2 * CLVComplianceFloor α split t) - K / 24
+
+omit [Fintype N] [DecidableEq N] in
+/-- Positivity of Quartic Higgs Self-Coupling `𝓵 > 0` from CLV Compliance Floor Regularity:
+    Using `Metrics.clv_compliance_floor_pos` (`0 < θ_CLV(t) < π / 2`), whenever the basin-exhaustion
+    saturation bound `K * CLVComplianceFloor α split t < 12` holds (with `0 < K`), the effective
+    quartic self-coupling `(pmadHiggsPotential K Ω_drive α split t).𝓵` is strictly positive (`0 < P.𝓵`). -/
+theorem pmad_higgs_quartic_coupling_pos
+    {M : Type*} [Fintype M]
+    {κ_bg : M → M → ℝ} {ϕ_bg : Trajectory M} {lambda_s : ℝ}
+    (K Ω_drive α : ℝ) (hK : 0 < K) (hα : 0 < α)
+    (split : CovariantTangentSplitting κ_bg ϕ_bg lambda_s) (t : ℝ)
+    (h_pos : 0 < SubspaceHyperAngle split t)
+    (h_lt : SubspaceHyperAngle split t < Real.pi / 2)
+    (h_sat : K * CLVComplianceFloor α split t < 12) :
+    0 < (pmadHiggsPotential K Ω_drive α split t).𝓵 := by
+  have hε : 0 < CLVComplianceFloor α split t :=
+    clv_compliance_floor_pos α hα split t h_pos h_lt
+  unfold pmadHiggsPotential
+  dsimp only
+  have h2ε : 0 < 2 * CLVComplianceFloor α split t := by linarith
+  rw [sub_pos, div_lt_div_iff₀ (by norm_num) h2ε]
+  linarith
+
+omit [Fintype N] [DecidableEq N] in
+/-- Boundedness & Vacuum Energy Floor Bridge (`Metrics.clv_compliance_floor_pos` ⟶ `Physlib.Potential.IsBounded`):
+    Proves that `pmadHiggsPotential` is bounded below across all `HiggsField` configurations and
+    spacetime points (`P.IsBounded`), with explicit global lower bound `- P.μ2 ^ 2 / (4 * P.𝓵)`. -/
+theorem pmad_higgs_potential_isBounded
+    {M : Type*} [Fintype M]
+    {κ_bg : M → M → ℝ} {ϕ_bg : Trajectory M} {lambda_s : ℝ}
+    (K Ω_drive α : ℝ) (hK : 0 < K) (hα : 0 < α)
+    (split : CovariantTangentSplitting κ_bg ϕ_bg lambda_s) (t : ℝ)
+    (h_pos : 0 < SubspaceHyperAngle split t)
+    (h_lt : SubspaceHyperAngle split t < Real.pi / 2)
+    (h_sat : K * CLVComplianceFloor α split t < 12) :
+    let P := pmadHiggsPotential K Ω_drive α split t
+    P.IsBounded ∧
+    ∀ (φ : HiggsField) (x : SpaceTime), - P.μ2 ^ 2 / (4 * P.𝓵) ≤ P.toFun φ x := by
+  intro P
+  have h𝓵 : 0 < P.𝓵 :=
+    pmad_higgs_quartic_coupling_pos K Ω_drive α hK hα split t h_pos h_lt h_sat
+  exact ⟨P.isBounded_of_𝓵_pos h𝓵, fun φ x => P.pos_𝓵_quadDiscrim_zero_bound h𝓵 φ x⟩
+
+omit [Fintype N] [DecidableEq N] in
+/-- Drive-Induced Electroweak Symmetry Breaking Bridge (`Physlib.Potential.isMinOn_iff_field_of_𝓵_pos`):
+    Connects the PMAD drive-injection bifurcation (`K` vs `Ω_drive ^ 2`) directly to `Physlib`'s
+    vacuum minimization theorem:
+    1. **Supercritical Drive (`K < Ω_drive ^ 2`, Broken Phase):** `P` is minimized iff the Higgs
+       field acquires the non-zero VEV `‖φ‖_H^2 x = P.μ2 / (2 * P.𝓵) > 0`.
+    2. **Subcritical Drive (`Ω_drive ^ 2 ≤ K`, Symmetric Phase):** `P` is minimized iff `φ x = 0`. -/
+theorem pmad_higgs_electroweak_symmetry_breaking
+    {M : Type*} [Fintype M]
+    {κ_bg : M → M → ℝ} {ϕ_bg : Trajectory M} {lambda_s : ℝ}
+    (K Ω_drive α : ℝ) (hK : 0 < K) (hα : 0 < α)
+    (split : CovariantTangentSplitting κ_bg ϕ_bg lambda_s) (t : ℝ)
+    (h_pos : 0 < SubspaceHyperAngle split t)
+    (h_lt : SubspaceHyperAngle split t < Real.pi / 2)
+    (h_sat : K * CLVComplianceFloor α split t < 12) :
+    let P := pmadHiggsPotential K Ω_drive α split t
+    (K < Ω_drive ^ 2 →
+      0 < P.μ2 / (2 * P.𝓵) ∧
+      ∀ (φ : HiggsField) (x : SpaceTime),
+        IsMinOn (fun (φ, x) => P.toFun φ x) Set.univ (φ, x) ↔
+          ‖φ‖_H^2 x = P.μ2 / (2 * P.𝓵)) ∧
+    (Ω_drive ^ 2 ≤ K →
+      ∀ (φ : HiggsField) (x : SpaceTime),
+        IsMinOn (fun (φ, x) => P.toFun φ x) Set.univ (φ, x) ↔ φ x = 0) := by
+  intro P
+  have h𝓵 : 0 < P.𝓵 :=
+    pmad_higgs_quartic_coupling_pos K Ω_drive α hK hα split t h_pos h_lt h_sat
+  refine ⟨?_, ?_⟩
+  · intro h_broken
+    have hμ2 : 0 < P.μ2 := by
+      unfold P pmadHiggsPotential
+      dsimp only
+      linarith
+    refine ⟨div_pos hμ2 (by linarith), fun φ x => ?_⟩
+    rw [P.isMinOn_iff_field_of_𝓵_pos h𝓵 φ x]
+    simp [le_of_lt hμ2, not_lt.mpr (le_of_lt hμ2)]
+  · intro h_symm
+    have hμ2 : P.μ2 ≤ 0 := by
+      unfold P pmadHiggsPotential
+      dsimp only
+      linarith
+    intro φ x
+    rw [P.isMinOn_iff_field_of_𝓵_pos h𝓵 φ x]
+    rcases lt_or_eq_of_le hμ2 with h_lt_zero | h_eq_zero
+    · simp [not_le.mpr h_lt_zero, h_lt_zero]
+    · simp [h_eq_zero]
 
 end PMADLean.PhyslibBridge
