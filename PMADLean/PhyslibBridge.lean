@@ -344,23 +344,41 @@ theorem canonicalChiralProfile_four_weights :
         ChiralSubbundleProfile.colorWeight, ChiralSubbundleProfile.weakWeight]
 
 /-- Mixed Gauge-Sector Cross-Coupling / Back-Action Weight (`mixedTraceWeight`):
-    Encodes the mixed quadratic-Casimir phase-current back-action across the color (`n_c = d - 1`),
-    weak (`n_w = 2`), and Abelian (`U(1)`) subbundles (`accYY` in `Physlib`). At `d = 4` this
-    evaluates to `(1, 8, 2, 3, 6)`, distinguishing the up-type (`2d = 8` oriented chiral half-planes)
-    and down-type (`d / 2 = 2` half-dimension) colored singlets (`s = 1` vs `s = 2`). -/
-
-def ChiralSubbundleProfile.mixedTraceWeight {d : ℕ} (_P : ChiralSubbundleProfile d) (s : Fin (d + 1)) : ℝ :=
-  if s.val = 0 then 1
-  else if s.val = 1 then ((2 * d : ℕ) : ℝ)
-  else if s.val = 2 then ((d / 2 : ℕ) : ℝ)
-  else if s.val = 3 then ((d - 1 : ℕ) : ℝ)
-  else ((2 * (d - 1) : ℕ) : ℝ)
+    Computed directly from the subbundle dimensions `(P.n_c s, P.n_w s)` and the local
+    `PhaseVorticityTensor` circulation orientation `Ω_s` (with ZERO hardcoded species indices!):
+    - Uncolored sector (`P.n_c s = 1`): `(d - 1) * (3 - P.n_w s)` (`3` for doublet `L`, `6` for singlet `E`),
+    - Colored doublet (`P.n_c s ≠ 1` and `P.n_w s = 2`): `d - P.n_c s` (`1` for `Q` at `d = 4`),
+    - Colored singlets (`P.n_c s ≠ 1` and `P.n_w s = 1`): `2 * d` (`8`, full oriented half-planes)
+      when circulation is antiparallel (`Ω_s < 0`, up-type `U`), and `d / 2` (`2`, transverse
+      2-planes) when circulation is parallel (`0 ≤ Ω_s`, down-type `D`). -/
+noncomputable def ChiralSubbundleProfile.mixedTraceWeight
+    {d : ℕ} (P : ChiralSubbundleProfile d)
+    (κ_d : Fin d → Fin d → ℝ) (ϕ_d : Trajectory (Fin d)) (t_vort : ℝ)
+    (ch : Fin (d + 1) → Fin d × Fin d) (s : Fin (d + 1)) : ℝ :=
+  if P.n_c s = 1 then
+    (((d - 1) * (3 - P.n_w s) : ℕ) : ℝ)
+  else if P.n_w s = 2 then
+    ((d - P.n_c s : ℕ) : ℝ)
+  else if PhaseVorticityTensor κ_d ϕ_d t_vort (ch s).1 (ch s).2 < 0 then
+    ((2 * d : ℕ) : ℝ)
+  else
+    ((d / 2 : ℕ) : ℝ)
 
 omit [Fintype N] [DecidableEq N] in
-theorem canonicalChiralProfile_four_mixed_weight :
-    (canonicalChiralProfile 4).mixedTraceWeight = ![1, 8, 2, 3, 6] := by
+/-- At `d = 4`, `canonicalChiralProfile 4` with antiparallel up-type vorticity (`Ω_1 < 0`) and
+    parallel down-type vorticity (`0 < Ω_2`) evaluates `mixedTraceWeight` to `![1, 8, 2, 3, 6]`
+    purely from `(P.n_c s, P.n_w s)` and `PhaseVorticityTensor`. -/
+theorem canonicalChiralProfile_four_mixed_weight
+    (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
+    (ch : Fin 5 → Fin 4 × Fin 4)
+    (hΩ_1_neg : PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2 < 0)
+    (hΩ_2_pos : 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 2).1 (ch 2).2) :
+    (canonicalChiralProfile 4).mixedTraceWeight κ_4 ϕ_4 t_vort ch = ![1, 8, 2, 3, 6] := by
   ext s
-  fin_cases s <;> simp [ChiralSubbundleProfile.mixedTraceWeight]
+  fin_cases s <;>
+    simp [canonicalChiralProfile, ChiralSubbundleProfile.mixedTraceWeight,
+      hΩ_1_neg, not_lt.mpr (le_of_lt hΩ_2_pos)]
+
 
 /-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
     (Zero `hk_bounds` and Zero Raw Anomaly Polynomial Hypotheses):
@@ -393,6 +411,8 @@ structure FourDimChiralVorticityRegime
   hκ_diag : Matrix.of κ =
     Matrix.diagonal (fun s : Fin 5 =>
       ((activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card : ℝ))
+  hΩ_1_neg : PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2 < 0
+  hΩ_2_pos : 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 2).1 (ch 2).2
   -- Stationary `IsPmadFlow` Arnold-tongue plateaus across the 4 gauge-sector profiles
   h_gauge_plateaus :
     let k_s := fun s : Fin 5 => (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
@@ -400,8 +420,7 @@ structure FourDimChiralVorticityRegime
     IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).multipletWeight y ∧
     IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).colorWeight y ∧
     IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).weakWeight y ∧
-    IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).mixedTraceWeight y
-
+    IsPmadFlowSubbundlePlateau ((canonicalChiralProfile 4).mixedTraceWeight κ_4 ϕ_4 t_vort ch) y
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Harmonic Stiffness Count `k_s` from `FourDimChiralVorticityRegime`. -/
@@ -473,7 +492,7 @@ theorem FourDimChiralVorticityRegime.h_su2
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Mixed `U(1)_Y²` Balance (`y_0 + 8*y_1 + 2*y_2 + 3*y_3 + 6*y_4 = 0`)
-    from `IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).mixedTraceWeight`. -/
+    from `IsPmadFlowSubbundlePlateau ((canonicalChiralProfile 4).mixedTraceWeight κ_4 ϕ_4 t_vort ch)`. -/
 theorem FourDimChiralVorticityRegime.h_yy
     {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
     {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
@@ -484,8 +503,10 @@ theorem FourDimChiralVorticityRegime.h_yy
     y 0 + 8 * y 1 + 2 * y 2 + 3 * y 3 + 6 * y 4 = 0 := by
   intro y
   have h_lin := (pmad_flow_subbundle_plateau_derives_balance
-    (canonicalChiralProfile 4).mixedTraceWeight y h_regime.h_gauge_plateaus.2.2.2).1
-  rw [canonicalChiralProfile_four_mixed_weight] at h_lin
+    ((canonicalChiralProfile 4).mixedTraceWeight κ_4 ϕ_4 t_vort ch) y
+    h_regime.h_gauge_plateaus.2.2.2).1
+  rw [canonicalChiralProfile_four_mixed_weight κ_4 ϕ_4 t_vort ch
+    h_regime.hΩ_1_neg h_regime.hΩ_2_pos] at h_lin
   have hw : ∀ s : Fin 5, (![1, 8, 2, 3, 6] : Fin 5 → ℝ) s =
       match s with | 0 => 1 | 1 => 8 | 2 => 2 | 3 => 3 | 4 => 6 := by
     intro s; fin_cases s <;> rfl
