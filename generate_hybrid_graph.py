@@ -68,9 +68,11 @@ module_meta = {
     "Renormalization": {"title": "Renormalization.lean (Scale Decay)"},
     "Vorticity": {"title": "Vorticity.lean (Spacetime Synthesis)"},
     "Incompleteness": {"title": "Incompleteness.lean (Decoupled Limits)"},
+    "Spectrum": {"title": "Spectrum.lean (Resonance Scan & Cross-Dim Overlap)"},
     "Test": {"title": "Test.lean (spiral-vm runtime example)"},
     "PhyslibBridge": {"title": "PhyslibBridge.lean (Show equivalence with Physlib)"}
 }
+
 
 # Map edge connections cleanly
 for filename in files_to_scan:
@@ -122,7 +124,7 @@ md_lines = [
     "",
 ]
 
-modules_order = ["Axioms", "Dynamics", "Probability", "Metrics", "Renormalization", "Vorticity", "Incompleteness", "Test", "PhyslibBridge"]
+modules_order = ["Axioms", "Dynamics", "Probability", "Metrics", "Renormalization", "Vorticity", "Incompleteness", "Spectrum", "Test", "PhyslibBridge"]
 existing_modules = [m for m in modules_order if m in file_declarations and file_declarations[m]]
 
 for idx, module in enumerate(existing_modules):

@@ -8,6 +8,7 @@ import PMADLean.Vorticity
 import PMADLean.Incompleteness
 import PMADLean.Test
 import PMADLean.PhyslibBridge
+import PMADLean.Spectrum
 
 def main : IO Unit :=
   IO.println "Hello, world!"
