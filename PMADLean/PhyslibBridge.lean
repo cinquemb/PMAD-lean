@@ -95,14 +95,54 @@ def toSMCharges {n : ℕ} (assignment : Fin 5 → Fin n → ℚ) : (SMCharges n)
   
 /-! ### PMAD RG Flow & PhaseVorticityTensor Chiral Spectrum Emergence -/
 
+
 omit [Fintype N] [DecidableEq N] in
 /-- Independent Vorticity Channels on a 4D Fixed-Point Cell (`Fin 4`):
-    Using `Vorticity.vorticity_tensor_antisymmetric`, every diagonal entry `PhaseVorticityTensor κ ϕ t i i`
-    vanishes identically (`= 0`) and every lower-triangular entry `j < i` is determined by `-Ω_{ji}`,
-    leaving strictly the upper-triangular channel set `vorticityUpperChannels4 = { (i, j) : Fin 4 × Fin 4 | i < j }`,
-    whose exact cardinality is `6`. -/
+    Canonical upper-triangular 2-plane index set `{ (i, j) : Fin 4 × Fin 4 | i < j }` of
+    cardinality `6`. By `Vorticity.vorticity_tensor_antisymmetric`, every diagonal entry
+    `PhaseVorticityTensor κ ϕ t i i` vanishes and every lower-triangular entry `j < i`
+    equals `-PhaseVorticityTensor κ ϕ t j i`, so all `16` components of `PhaseVorticityTensor`
+    on `Fin 4` are uniquely determined by these `6` channels. -/
 def vorticityUpperChannels4 : Finset (Fin 4 × Fin 4) :=
   Finset.univ.filter (fun p : Fin 4 × Fin 4 => p.1 < p.2)
+
+/-- Diagonal vanishing of `PhaseVorticityTensor` derived directly from
+    `Vorticity.vorticity_tensor_antisymmetric`. -/
+theorem phaseVorticityTensor_diag_zero
+    {N : Type*} (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) (i : N) :
+    PhaseVorticityTensor κ ϕ t i i = 0 := by
+  have h_anti := Vorticity.vorticity_tensor_antisymmetric κ ϕ t i i
+  linarith
+
+/-- Complete `16 → 6` Antisymmetric Reduction on `Fin 4`:
+    Every component `PhaseVorticityTensor κ ϕ t i j` on a 4D fixed-point cell either vanishes
+    on the diagonal (`i = j`) or equals `± PhaseVorticityTensor κ ϕ t p.1 p.2` for a unique
+    canonical upper-triangular 2-plane `p ∈ vorticityUpperChannels4`. -/
+theorem phaseVorticityTensor_determined_by_upper4
+    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ) (i j : Fin 4) :
+    PhaseVorticityTensor κ ϕ t i j = 0 ∨
+    ∃ p ∈ vorticityUpperChannels4,
+      PhaseVorticityTensor κ ϕ t i j = PhaseVorticityTensor κ ϕ t p.1 p.2 ∨
+      PhaseVorticityTensor κ ϕ t i j = -PhaseVorticityTensor κ ϕ t p.1 p.2 := by
+  rcases lt_trichotomy i j with hij | rfl | hji
+  · right
+    refine ⟨(i, j), ?_, Or.inl rfl⟩
+    simp [vorticityUpperChannels4, hij]
+  · left
+    exact phaseVorticityTensor_diag_zero κ ϕ t i
+  · right
+    refine ⟨(j, i), ?_, Or.inr (Vorticity.vorticity_tensor_antisymmetric κ ϕ t i j)⟩
+    simp [vorticityUpperChannels4, hji]
+
+/-- The set of active upper-triangular channels where `PhaseVorticityTensor ≠ 0`
+    is a subset of `vorticityUpperChannels4` and therefore has cardinality `≤ 6`. -/
+theorem active_vorticity_channels4_card_le_six
+    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ) :
+    (vorticityUpperChannels4.filter (fun p => PhaseVorticityTensor κ ϕ t p.1 p.2 ≠ 0)).card ≤ 6 := by
+  calc
+    (vorticityUpperChannels4.filter (fun p => PhaseVorticityTensor κ ϕ t p.1 p.2 ≠ 0)).card
+      ≤ vorticityUpperChannels4.card := Finset.card_filter_le _ _
+    _ = 6 := by decide
 
 /-- PMAD Dynamic Stiffness Operator constructed directly from the
     full `TimeAveragedStiffnessMatrix κ ϕ T` (`Dynamics.lean`) and effective attractor
@@ -123,17 +163,16 @@ noncomputable def derivedWinding
     (ch : Fin 4 × Fin 4) (k : ℕ) : ℤ :=
   if 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort ch.1 ch.2 then (k : ℤ) else -(k : ℤ)
 
-omit [Fintype N] [DecidableEq N] in
-/-- Active Two-Plane Vorticity Support Set (`activeVorticityChannels`):
-    Filters the 6 independent upper-triangular 2-plane channels (`vorticityUpperChannels4`)
-    to those carrying non-vanishing `PhaseVorticityTensor` circulation where species mode
-    predicate `modeActive` is excited. -/
+
+/-- Active Independent Vorticity Channels for Mode `P` on `Fin 4`:
+    Filters the `6` antisymmetry-reduced upper-triangular 2-planes (`vorticityUpperChannels4`)
+    to those carrying non-zero circulation `PhaseVorticityTensor κ ϕ t p.1 p.2 ≠ 0` and
+    satisfying the mode-selection predicate `P p`. -/
 noncomputable def activeVorticityChannels
-    (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
-    (modeActive : Fin 4 × Fin 4 → Prop) : Finset (Fin 4 × Fin 4) := by
+    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ)
+    (P : Fin 4 × Fin 4 → Prop) : Finset (Fin 4 × Fin 4) := by
   classical
-  exact vorticityUpperChannels4.filter (fun p =>
-    PhaseVorticityTensor κ_4 ϕ_4 t_vort p.1 p.2 ≠ 0 ∧ modeActive p)
+  exact vorticityUpperChannels4.filter (fun p => PhaseVorticityTensor κ ϕ t p.1 p.2 ≠ 0 ∧ P p)
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Channel-Saturation Bounds (`1 ≤ k_s ≤ 6`):
@@ -379,11 +418,13 @@ theorem canonicalChiralProfile_four_mixed_weight
     simp [canonicalChiralProfile, ChiralSubbundleProfile.mixedTraceWeight,
       hΩ_1_neg, not_lt.mpr (le_of_lt hΩ_2_pos)]
 
-
 /-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
     (Zero `hk_bounds` and Zero Raw Anomaly Polynomial Hypotheses):
+    - Uses `Vorticity.vorticity_tensor_antisymmetric` (`phaseVorticityTensor_determined_by_upper4`)
+      to reduce the 16-component `PhaseVorticityTensor κ_4 ϕ_4 t_vort` on `Fin 4` to the
+      `6` independent upper-triangular 2-planes in `vorticityUpperChannels4`.
     - Derives `k_s s := (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card` and
-      `1 ≤ k_s s ≤ 6` (`hk_bounds`) directly from `PhaseVorticityTensor` and `vorticityUpperChannels4`.
+      `1 ≤ k_s s ≤ 6` (`hk_bounds`) directly from `PhaseVorticityTensor ≠ 0`, `modeActive s (ch s)`.
     - Derives all four anomaly conservation equations (`h_su3`, `h_su2`, `h_yy`, `h_cube`) directly
       from `IsPmadFlowSubbundlePlateau` across the four gauge-sector weight profiles:
       `![6, 3, 3, 2, 1]` (full multiplet), `![2, 1, 1, 0, 0]` (`SU(3)` color),
@@ -395,22 +436,24 @@ structure FourDimChiralVorticityRegime
     (ch : Fin 5 → Fin 4 × Fin 4)
     (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
     (κ : Fin 5 → Fin 5 → ℝ) : Prop where
-  -- RG regime
+  -- Renormalization-group flow regime landing on the 4D IR fixed point
   hΩ_IR : 0 < Ω_IR
   h_rg_step : Ω_IR ≤ Ω_UV
   h_ir_dim : AttractorDimensionality μ_spectrum Ω_IR = 4
-  -- Upper-triangular channel orientation & primary mode excitation
+  -- Canonical upper-triangular representative (via `phaseVorticityTensor_determined_by_upper4`)
+  -- and primary mode excitation for each chiral multiplet `s : Fin 5`
   h_ch_upper : ∀ s : Fin 5, ch s ∈ vorticityUpperChannels4
   h_ch_active : ∀ s : Fin 5, modeActive s (ch s)
-  -- Non-degenerate vorticity circulation
+  -- Non-vanishing vorticity circulation `Ω_{ch(s)} ≠ 0` and positive reference orientation
   h_vort_nonzero : ∀ s : Fin 5,
     PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch s).1 (ch s).2 ≠ 0
   h_ref_vort :
     0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 4).1 (ch 4).2
-  -- Independent harmonic stiffness matched to derived active channel counts
+  -- Independent harmonic stiffness matched to derived active vorticity channel counts
   hκ_diag : Matrix.of κ =
     Matrix.diagonal (fun s : Fin 5 =>
       ((activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card : ℝ))
+  -- Chiral vorticity orientation signs for right-handed quark singlets (`s = 1, 2`)
   hΩ_1_neg : PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2 < 0
   hΩ_2_pos : 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 2).1 (ch 2).2
   -- Stationary `IsPmadFlow` Arnold-tongue plateaus across the 4 gauge-sector profiles
@@ -432,7 +475,6 @@ noncomputable def FourDimChiralVorticityRegime.k_s
     (_h_regime : FourDimChiralVorticityRegime μ_spectrum Ω_IR Ω_UV κ_4 ϕ_4 t_vort ch modeActive κ)
     (s : Fin 5) : ℕ :=
   (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
-
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Channel-Saturation Theorem (`1 ≤ k_s s ≤ 6` proved, not assumed!). -/
