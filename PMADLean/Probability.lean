@@ -612,7 +612,6 @@ theorem born_rule_noise_degradation_bound_derive_ftc_evolution
     push_cast at h_arc_inst
     refine le_trans h_arc_inst ?_
 
-
     -- Feed the local witness `h_t_pos` directly into the forward domain tracker
     rw [h_ftc_evolution t h_t_pos, add_sub_cancel_left]
 
@@ -637,7 +636,6 @@ theorem born_rule_noise_degradation_bound_derive_ftc_evolution
       rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul]
     rw [h_eval_const]
     linarith
-
 
   -- Step 6: Execute continuous path tracking optimization via integral bounds over `2 * B * t`
   have h_integral_bound : ‖IntVal - T • ConstVal‖ ≤ T * (B * T) := by
@@ -678,6 +676,217 @@ theorem born_rule_noise_degradation_bound_derive_ftc_evolution
   refine le_trans h_final_calc ?_
   rw [← mul_assoc, one_div_mul_cancel (ne_of_gt hT), one_mul]
 
+omit [DecidableEq N] in
+/-- Q3: POST-QUANTUM OFF-DIAGONAL COUPLING DRIFT BOUND
+    Forks Q1 (`born_rule_noise_degradation_bound_derive_ftc_evolution`) to the
+    non-synchronized regime (`θ i ≠ θ j`) with active Kuramoto coupling `κ`.
+    Proves that deviations from the linear Born `AmplitudeWeight` are strictly
+    governed by the coupling torque ceiling `K_ij := ∑ k, (|κ i k| + |κ j k|)`
+    plus environmental noise `B`. -/
+theorem born_rule_off_diagonal_coupling_drift_bound
+    (ϕ : Trajectory N) (ω : N → ℝ) (κ : N → N → ℝ) (ξ : ℝ → N → ℝ) (B : ℝ)
+    (h_flow : IsPmadFlow ϕ ω κ ξ B)
+    (i j : N) (θ : N → ℝ) (c : N → ℂ)
+    (h_amplitude_i : c i = exp (I * (θ i : ℂ)))
+    (h_amplitude_j : c j = exp (I * (θ j : ℂ)))
+    (h_omega : ω i = ω j)
+    (h_init : ϕ 0 i - ϕ 0 j = θ i - θ j)
+    (h_diff_integrable : ∀ t, IntervalIntegrable
+      (fun s => (ω i + ∑ k, κ i k * Real.sin (ϕ s k - ϕ s i) + ξ s i) -
+                (ω j + ∑ k, κ j k * Real.sin (ϕ s k - ϕ s j) + ξ s j)) volume 0 t)
+    (T : ℝ) (hT : 0 < T) :
+    let K_ij := ∑ k : N, (|κ i k| + |κ j k|)
+    IntervalIntegrable (fun t => exp (I * ((ϕ t i : ℂ) - (ϕ t j : ℂ)))) volume 0 T →
+
+    |MacroscopicBornProbability ϕ ω κ ξ B h_flow i j T - AmplitudeWeight c i j| ≤
+      (K_ij / 2 + B) * T := by
+  intro K_ij h_integrable
+
+  -- Step 1: Pointwise derivative bound: |(ϕ̇_i - ϕ̇_j)(s)| ≤ K_ij + 2 * B
+  have h_vel_bound : ∀ s : ℝ,
+      |(ω i + ∑ k, κ i k * Real.sin (ϕ s k - ϕ s i) + ξ s i) -
+       (ω j + ∑ k, κ j k * Real.sin (ϕ s k - ϕ s j) + ξ s j)| ≤ K_ij + 2 * B := by
+    intro s
+    rw [h_omega]
+    have h_rew : (ω j + ∑ k, κ i k * Real.sin (ϕ s k - ϕ s i) + ξ s i) -
+                 (ω j + ∑ k, κ j k * Real.sin (ϕ s k - ϕ s j) + ξ s j) =
+                 ((∑ k, κ i k * Real.sin (ϕ s k - ϕ s i)) -
+                  (∑ k, κ j k * Real.sin (ϕ s k - ϕ s j))) + (ξ s i - ξ s j) := by ring
+    rw [h_rew]
+    have h_sum_i : |∑ k, κ i k * Real.sin (ϕ s k - ϕ s i)| ≤ ∑ k, |κ i k| := by
+      refine le_trans (Finset.abs_sum_le_sum_abs _ _) (Finset.sum_le_sum fun k _ => ?_)
+      rw [abs_mul]
+      exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sin_le_one _)
+    have h_sum_j : |∑ k, κ j k * Real.sin (ϕ s k - ϕ s j)| ≤ ∑ k, |κ j k| := by
+      refine le_trans (Finset.abs_sum_le_sum_abs _ _) (Finset.sum_le_sum fun k _ => ?_)
+      rw [abs_mul]
+      exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sin_le_one _)
+    have h_noise : |ξ s i - ξ s j| ≤ 2 * B := pmad_flow_noise_diff_bound h_flow s i j
+    have h_K_split : K_ij = (∑ k, |κ i k|) + (∑ k, |κ j k|) := Finset.sum_add_distrib
+    have h_tri1 := abs_add_le ((∑ k, κ i k * Real.sin (ϕ s k - ϕ s i)) -
+                               (∑ k, κ j k * Real.sin (ϕ s k - ϕ s j))) (ξ s i - ξ s j)
+    have h_tri2 := abs_sub_le (∑ k, κ i k * Real.sin (ϕ s k - ϕ s i)) 0
+                              (∑ k, κ j k * Real.sin (ϕ s k - ϕ s j))
+    rw [sub_zero, zero_sub, abs_neg] at h_tri2
+    linarith
+
+  -- Step 2: Integrate phase difference via FTC (`h_flow.2`) to get |(ϕ t i - ϕ t j) - (θ i - θ j)| ≤ (K_ij + 2 * B) * t
+  have h_phase_drift : ∀ t : ℝ, 0 < t → |(ϕ t i - ϕ t j) - (θ i - θ j)| ≤ (K_ij + 2 * B) * t := by
+    intro t ht_pos
+    let g := fun s : ℝ => (ω i + ∑ k, κ i k * Real.sin (ϕ s k - ϕ s i) + ξ s i) -
+                          (ω j + ∑ k, κ j k * Real.sin (ϕ s k - ϕ s j) + ξ s j)
+    have h_deriv : ∀ s ∈ Set.uIcc (0 : ℝ) t, HasDerivAt (fun r : ℝ => ϕ r i - ϕ r j) (g s) s := by
+      intro s _
+      exact (h_flow.2 s i).sub (h_flow.2 s j)
+    have h_ftc := intervalIntegral.integral_eq_sub_of_hasDerivAt h_deriv (h_diff_integrable t)
+    rw [h_init] at h_ftc
+    rw [← h_ftc]
+    have h_ae_bound : ∀ᵐ (s : ℝ) ∂volume, s ∈ Set.Ioc 0 t → ‖g s‖ ≤ K_ij + 2 * B := by
+      apply ae_of_all
+      intro s _
+      rw [Real.norm_eq_abs]
+      exact h_vel_bound s
+    have h_int_le := intervalIntegral.norm_integral_le_of_norm_le (le_of_lt ht_pos) h_ae_bound
+      (continuous_const.intervalIntegrable 0 t)
+    have h_abs_eq_norm : |∫ s in (0)..t, g s| = ‖∫ s in (0)..t, g s‖ := (Real.norm_eq_abs _).symm
+    rw [h_abs_eq_norm]
+    refine le_trans h_int_le ?_
+    have h_eval_const : ∫ _ in (0)..t, (K_ij + 2 * B) = t * (K_ij + 2 * B) := by
+      rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+    rw [h_eval_const]
+    linarith
+
+  -- Step 3: Prove the complex target weight matches the exponent configuration
+  have h_weight_match : (exp (I * ((θ i : ℂ) - (θ j : ℂ)))).re = AmplitudeWeight c i j := by
+    unfold AmplitudeWeight
+    rw [h_amplitude_i, h_amplitude_j]
+    have h_star_eq : star (cexp (I * (θ j : ℂ))) = cexp (-I * (θ j : ℂ)) := by
+      apply Complex.ext
+      · change (cexp (I * (θ j : ℂ))).re = (cexp (-I * (θ j : ℂ))).re
+        rw [Complex.exp_re, Complex.exp_re]
+        simp only [mul_re, I_re, ofReal_re, zero_mul, I_im, ofReal_im, mul_zero, sub_self,
+          Real.exp_zero, mul_im, one_mul, zero_add, neg_mul, neg_re, neg_zero, neg_im, Real.cos_neg]
+      · change -(cexp (I * (θ j : ℂ))).im = (cexp (-I * (θ j : ℂ))).im
+        rw [Complex.exp_im, Complex.exp_im]
+        simp only [mul_re, I_re, ofReal_re, zero_mul, I_im, ofReal_im, mul_zero, sub_self,
+          Real.exp_zero, mul_im, one_mul, zero_add, neg_mul, neg_re, neg_zero, neg_im, Real.sin_neg, mul_neg]
+    rw [h_star_eq, ← Complex.exp_add]
+    congr 2
+    ring
+
+  let IntVal := ∫ t in (0)..T, exp (I * ((ϕ t i : ℂ) - (ϕ t j : ℂ)))
+  let ConstVal := exp (I * ((θ i : ℂ) - (θ j : ℂ)))
+
+  change |(PhaseOverlapFunctional ϕ ω κ ξ B h_flow i j T).re - AmplitudeWeight c i j| ≤ (K_ij / 2 + B) * T
+  unfold PhaseOverlapFunctional
+  rw [← h_weight_match]
+
+  have h_re_le_norm : |((1 / T) • IntVal).re - ConstVal.re| ≤ ‖((1 / T) • IntVal) - ConstVal‖ := by
+    have h_sub_prop : ((1 / T) • IntVal).re - ConstVal.re = (((1 / T) • IntVal) - ConstVal).re := by
+      rw [Complex.sub_re]
+    rw [h_sub_prop]
+    exact Complex.abs_re_le_norm (((1 / T) • IntVal) - ConstVal)
+  refine le_trans h_re_le_norm ?_
+
+  have h_norm_factor : ‖((1 / T) • IntVal) - ConstVal‖ = (1 / T) * ‖IntVal - T • ConstVal‖ := by
+    have h_rew : ((1 / T) • IntVal) - ConstVal = (1 / T) • (IntVal - T • ConstVal) := by
+      rw [smul_sub, smul_smul, one_div_mul_cancel (ne_of_gt hT), one_smul]
+    rw [h_rew, norm_smul, norm_div, norm_one]
+    have h_norm_T : ‖T‖ = |T| := Real.norm_eq_abs T
+    rw [h_norm_T, abs_of_pos hT]
+  rw [h_norm_factor]
+
+  -- Step 4: Chord-to-arc tracking bound `≤ (K_ij + 2 * B) * t`
+  have h_derived_drift_bound : ∀ t ∈ Set.Ioc 0 T,
+      ‖exp (I * ((ϕ t i : ℂ) - (ϕ t j : ℂ))) - exp (I * ((θ i : ℂ) - (θ j : ℂ)))‖ ≤ (K_ij + 2 * B) * t := by
+    intro t ht
+    have h_t_pos := ht.1
+    have h_notation_align :
+        ‖exp (I * ((ϕ t i : ℂ) - (ϕ t j : ℂ))) - exp (I * ((θ i : ℂ) - (θ j : ℂ)))‖ =
+        ‖exp (I * (((ϕ t i : ℝ) - (ϕ t j : ℝ)) : ℂ)) - exp (I * (((θ i : ℝ) - (θ j : ℝ)) : ℂ))‖ := by
+      congr 1
+    rw [h_notation_align]
+
+    have h_arc_bound (α β : ℝ) : ‖exp (I * (α : ℂ)) - exp (I * (β : ℂ))‖ ≤ |α - β| := by
+      have h_factor : exp (I * (α : ℂ)) - exp (I * (β : ℂ)) =
+          exp (I * (β : ℂ)) * (exp (I * ((α - β : ℝ) : ℂ)) - 1) := by
+        rw [mul_sub, mul_one, ← Complex.exp_add]
+        congr 2
+        push_cast
+        ring
+      rw [h_factor, norm_mul]
+      have h_comm_b : I * (β : ℂ) = (β : ℂ) * I := mul_comm _ _
+      rw [h_comm_b, Complex.norm_exp_ofReal_mul_I, one_mul]
+      let x : ℝ := α - β
+      have h_ftc_arc : exp (I * (x : ℂ)) - 1 = ∫ s in (0)..x, (I * exp (I * (s : ℂ))) := by
+        have h_deriv : ∀ s ∈ Set.uIcc (0 : ℝ) x,
+            HasDerivAt (fun r : ℝ => exp (I * (r : ℂ))) (I * exp (I * (s : ℂ))) s := by
+          intro s _
+          have h1 : HasDerivAt (fun r : ℝ => (r : ℂ)) 1 s := Complex.ofRealCLM.hasDerivAt
+          have h2 : HasDerivAt (fun r : ℝ => I * (r : ℂ)) (I * 1) s := h1.const_mul I
+          rw [mul_one] at h2
+          simpa [mul_comm] using h2.cexp
+        have h_int : IntervalIntegrable (fun s : ℝ => I * exp (I * (s : ℂ))) volume 0 x := by
+          apply Continuous.intervalIntegrable; fun_prop
+        have h_eval := intervalIntegral.integral_eq_sub_of_hasDerivAt h_deriv h_int
+        simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero] at h_eval
+        exact h_eval.symm
+      rw [h_ftc_arc]
+      have h_norm_int := intervalIntegral.norm_integral_le_abs_of_norm_le
+        (μ := volume) (a := 0) (b := x) (f := fun s : ℝ => I * exp (I * (s : ℂ))) (g := fun _ : ℝ => (1 : ℝ))
+        (ae_of_all _ fun s => by
+          rw [norm_mul, norm_I, one_mul]
+          have h_cs : I * (s : ℂ) = (s : ℂ) * I := mul_comm _ _
+          rw [h_cs, Complex.norm_exp_ofReal_mul_I])
+        intervalIntegrable_const
+      rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one] at h_norm_int
+      exact h_norm_int
+
+    have h_arc_inst := h_arc_bound (ϕ t i - ϕ t j) (θ i - θ j)
+    push_cast at h_arc_inst
+    exact le_trans h_arc_inst (h_phase_drift t h_t_pos)
+
+  -- Step 5: Integrate `(K_ij + 2 * B) * t` over `[0, T]` to obtain `T * ((K_ij / 2 + B) * T)`
+  have h_integral_bound : ‖IntVal - T • ConstVal‖ ≤ T * ((K_ij / 2 + B) * T) := by
+    dsimp [IntVal, ConstVal]
+    have h_const_int : T • exp (I * ((θ i : ℂ) - (θ j : ℂ))) = ∫ _ in (0)..T, exp (I * ((θ i : ℂ) - (θ j : ℂ))) := by
+      rw [intervalIntegral.integral_const, sub_zero]
+    change ‖(∫ t in (0)..T, exp (I * ((ϕ t i : ℂ) - (ϕ t j : ℂ)))) - T • exp (I * ((θ i : ℂ) - (θ j : ℂ)))‖ ≤
+      T * ((K_ij / 2 + B) * T)
+    rw [h_const_int, ← intervalIntegral.integral_sub]
+    · have h_ae_bound : ∀ᵐ (t : ℝ) ∂volume, t ∈ Set.Ioc 0 T →
+          ‖exp (I * ((ϕ t i : ℂ) - (ϕ t j : ℂ))) - exp (I * ((θ i : ℂ) - (θ j : ℂ)))‖ ≤ (K_ij + 2 * B) * t := by
+        apply ae_of_all
+        intro t ht
+        exact h_derived_drift_bound t ht
+      have h_le := intervalIntegral.norm_integral_le_of_norm_le (by linarith [hT]) h_ae_bound
+      have h_eps_int : ∫ t in (0)..T, ((K_ij + 2 * B) * t) = T * ((K_ij / 2 + B) * T) := by
+        have h_deriv : ∀ t ∈ Set.uIcc (0 : ℝ) T,
+            HasDerivAt (fun r : ℝ => (K_ij / 2 + B) * r ^ 2) ((K_ij + 2 * B) * t) t := by
+          intro t _
+          have h_sq : HasDerivAt (fun r : ℝ => r ^ 2) (2 * t) t := by
+            have h_mul : HasDerivAt (fun r : ℝ => r * r) (1 * t + t * 1) t :=
+              (hasDerivAt_id t).mul (hasDerivAt_id t)
+            have h_eq_fn : (fun r : ℝ => r ^ 2) = (fun r : ℝ => r * r) := by
+              funext r; exact sq r
+            rw [h_eq_fn]
+            exact HasDerivAt.congr_deriv h_mul (by ring)
+          exact HasDerivAt.congr_deriv (h_sq.const_mul (K_ij / 2 + B)) (by ring)
+        have h_int : IntervalIntegrable (fun t : ℝ => (K_ij + 2 * B) * t) volume 0 T :=
+          (continuous_const.mul continuous_id').intervalIntegrable 0 T
+        have h_eval := intervalIntegral.integral_eq_sub_of_hasDerivAt h_deriv h_int
+        simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_zero] at h_eval
+        linarith
+      rw [h_eps_int] at h_le
+      exact h_le ((continuous_const.mul continuous_id').intervalIntegrable 0 T)
+    · exact h_integrable
+    · exact Continuous.intervalIntegrable continuous_const 0 T
+
+  -- Step 6: Cancel `1 / T` to isolate `(K_ij / 2 + B) * T`
+  have h_final_calc : (1 / T) * ‖IntVal - T • ConstVal‖ ≤ (1 / T) * (T * ((K_ij / 2 + B) * T)) :=
+    mul_le_mul_of_nonneg_left h_integral_bound (by positivity)
+  refine le_trans h_final_calc ?_
+  rw [← mul_assoc, one_div_mul_cancel (ne_of_gt hT), one_mul]
 
 omit [DecidableEq N] in
 /-- Single-Regime Wrapper for `born_rule_noise_degradation_bound_derive_ftc_evolution`:
