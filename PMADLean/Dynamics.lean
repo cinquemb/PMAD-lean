@@ -93,7 +93,7 @@ def mutate_seed (seed : ClusterSeed N) (k : N) : ClusterSeed N where
     · by_cases hj : j = k
       · have h1 : (i = k ∨ j = k) := Or.inl hi
         have h2 : (j = k ∨ i = k) := Or.inl hj
-        rw [if_pos h1, if_pos h2]
+        rw [ite_eq_left h1, ite_eq_left h2]
         have h_diag : seed.B_matrix k k = 0 := by
           have h_skew := seed.skew_symmetric k k
           omega
@@ -102,18 +102,18 @@ def mutate_seed (seed : ClusterSeed N) (k : N) : ClusterSeed N where
         ring
       · have h1 : (i = k ∨ j = k) := Or.inl hi
         have h2 : (j = k ∨ i = k) := Or.inr hi
-        rw [if_pos h1, if_pos h2]
+        rw [ite_eq_left h1, ite_eq_left h2]
         have h_skew := seed.skew_symmetric i j
         omega
     · by_cases hj : j = k
       · have h1 : (i = k ∨ j = k) := Or.inr hj
         have h2 : (j = k ∨ i = k) := Or.inl hj
-        rw [if_pos h1, if_pos h2]
+        rw [ite_eq_left h1, ite_eq_left h2]
         have h_skew := seed.skew_symmetric i j
         omega
       · have h1 : ¬(i = k ∨ j = k) := fun h => Or.elim h (fun h' => hi h') (fun h' => hj h')
         have h2 : ¬(j = k ∨ i = k) := fun h => Or.elim h (fun h' => hj h') (fun h' => hi h')
-        rw [if_neg h1, if_neg h2]
+        rw [ite_eq_right h1, ite_eq_right h2]
         have h_skew_ij : seed.B_matrix i j = - seed.B_matrix j i := seed.skew_symmetric i j
         have h_ik : seed.B_matrix k i = - seed.B_matrix i k := seed.skew_symmetric k i
         have h_kj : seed.B_matrix j k = - seed.B_matrix k j := seed.skew_symmetric j k
@@ -366,9 +366,9 @@ lemma sheared_jacobian_apply (i₀ i₁ i₂ : N)
   simp only [shearedTrajectory, sub_self, Real.cos_zero, mul_one]
   by_cases hab : a = b
   · subst b
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     by_cases ha0 : a = i₀
-    · rw [ha0, if_pos rfl, if_pos rfl]
+    · rw [ha0, ite_eq_left rfl, ite_eq_left rfl]
       have h_sum : ∑ k ∈ Finset.univ.erase i₀, shearedCoupling i₀ i₁ i₂ i₀ k = 2 := by
         rw [Finset.sum_eq_single i₂]
         · simp [shearedCoupling]
@@ -377,9 +377,9 @@ lemma sheared_jacobian_apply (i₀ i₁ i₂ : N)
         · intro h_not_mem
           exact absurd (Finset.mem_erase.mpr ⟨h02.symm, Finset.mem_univ i₂⟩) h_not_mem
       rw [h_sum]
-    · rw [if_neg ha0, if_neg ha0]
+    · rw [ite_eq_right ha0, ite_eq_right ha0]
       by_cases ha1 : a = i₁
-      · rw [ha1, if_pos rfl, if_pos rfl]
+      · rw [ha1, ite_eq_left rfl, ite_eq_left rfl]
         have h_sum : ∑ k ∈ Finset.univ.erase i₁, shearedCoupling i₀ i₁ i₂ i₁ k = -1 := by
           rw [← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨h01, Finset.mem_univ i₀⟩)]
           have h_rest : ∑ k ∈ (Finset.univ.erase i₁).erase i₀, shearedCoupling i₀ i₁ i₂ i₁ k = -2 := by
@@ -395,30 +395,30 @@ lemma sheared_jacobian_apply (i₀ i₁ i₂ : N)
           norm_num
         rw [h_sum]
         norm_num
-      · rw [if_neg ha1]
+      · rw [ite_eq_right ha1]
         have h_sum : ∑ k ∈ Finset.univ.erase a, shearedCoupling i₀ i₁ i₂ a k = 0 := by
           apply Finset.sum_eq_zero
           intro k _
           simp [shearedCoupling, ha0, ha1]
         rw [h_sum, neg_zero]
-  · rw [if_neg hab]
+  · rw [ite_eq_right hab]
     by_cases ha0 : a = i₀
     · rw [ha0] at hab ⊢
-      rw [if_pos rfl, if_neg (Ne.symm hab)]
+      rw [ite_eq_left rfl, ite_eq_right (Ne.symm hab)]
       by_cases hb2 : b = i₂
       · rw [hb2]; simp [shearedCoupling]
       · simp [shearedCoupling, h01, hb2]
-    · rw [if_neg ha0]
+    · rw [ite_eq_right ha0]
       by_cases ha1 : a = i₁
       · rw [ha1] at hab ⊢
-        rw [if_pos rfl, if_neg (Ne.symm hab)]
+        rw [ite_eq_left rfl, ite_eq_right (Ne.symm hab)]
         by_cases hb0 : b = i₀
         · rw [hb0]; simp [shearedCoupling, h01.symm]
-        · rw [if_neg hb0]
+        · rw [ite_eq_right hb0]
           by_cases hb2 : b = i₂
           · rw [hb2]; simp [shearedCoupling, h01.symm, h02.symm]
           · simp [shearedCoupling, h01.symm, hb0, hb2]
-      · rw [if_neg ha1]
+      · rw [ite_eq_right ha1]
         simp [shearedCoupling, ha0, ha1]
 
 /-- `shearedStableVec` is an exact eigenvector of `KuramotoJacobian` with eigenvalue `-2`. -/
@@ -480,23 +480,23 @@ lemma kuramoto_jacobian_on_gauge_orbit
     intro i j
     unfold KuramotoJacobian
     by_cases h_ij : i = j
-    · rw [if_pos h_ij, if_pos h_ij]
+    · rw [ite_eq_left h_ij, ite_eq_left h_ij]
       congr 1
       apply Finset.sum_congr rfl
       intro k _
       rw [h_sync k i, sub_self, Real.cos_zero, mul_one]
-    · rw [if_neg h_ij, if_neg h_ij]
+    · rw [ite_eq_right h_ij, ite_eq_right h_ij]
       rw [h_sync j i, sub_self, Real.cos_zero, mul_one]
   refine ⟨h_entry, ?_⟩
   intro i
   simp_rw [h_entry, mul_one]
   rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
   have h_off : ∑ x ∈ Finset.univ.erase i, (if i = x then -∑ k ∈ Finset.univ.erase i, κ i k else κ i x) =
       ∑ x ∈ Finset.univ.erase i, κ i x := by
     apply Finset.sum_congr rfl
     intro x hx
-    rw [if_neg (Ne.symm (Finset.ne_of_mem_erase hx))]
+    rw [ite_eq_right (Ne.symm (Finset.ne_of_mem_erase hx))]
   rw [h_off]
   ring
 
@@ -518,7 +518,7 @@ lemma uniform_jacobian_zero_sum_eigenvalue
   -- 2. Evaluate the diagonal term `j = i`
   have h_diag : KuramotoJacobian κ ϕ t i i * v i =
       -((cardN - 1) * (K / cardN)) * v i := by
-    rw [h_entry i i, if_pos rfl]
+    rw [h_entry i i, ite_eq_left rfl]
     simp_rw [h_uniform_κ]
     rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
         Finset.card_univ, nsmul_eq_mul, Nat.cast_sub Fintype.card_pos, Nat.cast_one]
@@ -529,7 +529,7 @@ lemma uniform_jacobian_zero_sum_eigenvalue
         ∑ j ∈ Finset.univ.erase i, (K / cardN) * v j := by
       apply Finset.sum_congr rfl
       intro j hj
-      rw [h_entry i j, if_neg (Ne.symm (Finset.ne_of_mem_erase hj)), h_uniform_κ i j]
+      rw [h_entry i j, ite_eq_right (Ne.symm (Finset.ne_of_mem_erase hj)), h_uniform_κ i j]
     rw [h_rewrite, ← Finset.mul_sum]
     have h_erase_sum : ∑ j ∈ Finset.univ.erase i, v j = -v i := by
       have h_split := Finset.add_sum_erase Finset.univ v (Finset.mem_univ i)
@@ -616,7 +616,7 @@ lemma uniform_variational_sum_conserved
         rw [h_entry a b, h_entry b a]
         by_cases hab : a = b
         · subst hab; rfl
-        · rw [if_neg hab, if_neg (Ne.symm hab), h_uniform_κ a b, h_uniform_κ b a]
+        · rw [ite_eq_right hab, ite_eq_right (Ne.symm hab), h_uniform_κ a b, h_uniform_κ b a]
       have h_col_zero : ∑ i : N, KuramotoJacobian κ ϕ s i j = 0 := by
         simp_rw [h_symm]
         have h_row := (kuramoto_jacobian_on_gauge_orbit κ ϕ s (h_sync s hs)).2 j

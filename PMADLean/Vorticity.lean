@@ -474,7 +474,7 @@ theorem pmad_unification_censorship
     · exact h_substrate
     · rfl
       
-  rw [if_pos h_true]
+  rw [ite_eq_left h_true]
   
   let metric_val := -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2)))
   
@@ -1885,7 +1885,7 @@ lemma mutate_seed_of_positive_positive
       seed.B_matrix i j + seed.B_matrix i k * seed.B_matrix k j := by
   unfold mutate_seed
   dsimp only
-  rw [if_neg h_branch]
+  rw [ite_eq_right h_branch]
 
   -- Expose the underlying natAbs identities using non-negativity to clear the absolute value bars
   have hA : (seed.B_matrix i k).natAbs = seed.B_matrix i k := Int.natAbs_of_nonneg (by omega)
@@ -2185,9 +2185,9 @@ lemma tendsto_mutate_c_matrix_real {N : Type*} [DecidableEq N] [Fintype N]
   intro i j
   dsimp [mutate_c_matrix_real]
   by_cases hj : j = k
-  · simp_rw [if_pos hj]
+  · simp_rw [ite_eq_left hj]
     exact Tendsto.neg (h_C_lim i k)
-  · simp_rw [if_neg hj]
+  · simp_rw [ite_eq_right hj]
     have hc_ij := h_C_lim i j
     have hc_ik := h_C_lim i k
     have hb_kj := h_B_lim k j
@@ -2201,14 +2201,14 @@ lemma tendsto_mutate_c_matrix_real {N : Type*} [DecidableEq N] [Fintype N]
         filter_upwards [h_eventual_neg] with x hx
         have hx_not_gt : ¬(0 < f_B x k j) := by linarith
         have hx_not_le : ¬(0 ≤ f_B x k j) := by linarith
-        dsimp [sgnReal]; rw [if_neg hx_not_le, if_pos hx, if_neg hx_not_gt, if_pos hx]
+        dsimp [sgnReal]; rw [ite_eq_right hx_not_le, ite_eq_left hx, ite_eq_right hx_not_gt, ite_eq_left hx]
         ring
         
       have h_lim_target : C i j + (if 0 ≤ B k j then C i k * sgnReal (B k j) else 0) + 
                           (if B k j < 0 then -C i k * sgnReal (B k j) else 0) = C i j + C i k := by
         have hB_not_gt : ¬(0 < B k j) := by linarith
         have hB_not_le : ¬(0 ≤ B k j) := by linarith
-        dsimp [sgnReal]; rw [if_neg hB_not_le, if_pos h_neg, if_neg hB_not_gt, if_pos h_neg]
+        dsimp [sgnReal]; rw [ite_eq_right hB_not_le, ite_eq_left h_neg, ite_eq_right hB_not_gt, ite_eq_left h_neg]
         ring
         
       exact Tendsto.congr' (EventuallyEq.symm h_eq_seq) (by rw [h_lim_target]; exact Tendsto.add hc_ij hc_ik)
@@ -2221,14 +2221,14 @@ lemma tendsto_mutate_c_matrix_real {N : Type*} [DecidableEq N] [Fintype N]
         filter_upwards [h_eventual_pos] with x hx
         have hx_le : 0 ≤ f_B x k j := by linarith
         have hx_not_lt : ¬(f_B x k j < 0) := by linarith
-        dsimp [sgnReal]; rw [if_pos hx_le, if_neg hx_not_lt, if_pos hx, if_neg hx_not_lt]
+        dsimp [sgnReal]; rw [ite_eq_left hx_le, ite_eq_right hx_not_lt, ite_eq_left hx, ite_eq_right hx_not_lt]
         ring
         
       have h_lim_target : C i j + (if 0 ≤ B k j then C i k * sgnReal (B k j) else 0) + 
                           (if B k j < 0 then -C i k * sgnReal (B k j) else 0) = C i j + C i k := by
         have hB_le : 0 ≤ B k j := by linarith
         have hB_not_lt : ¬(B k j < 0) := by linarith
-        dsimp [sgnReal]; rw [if_pos hB_le, if_neg hB_not_lt, if_pos h_pos, if_neg hB_not_lt]
+        dsimp [sgnReal]; rw [ite_eq_left hB_le, ite_eq_right hB_not_lt, ite_eq_left h_pos, ite_eq_right hB_not_lt]
         ring
         
       exact Tendsto.congr' (EventuallyEq.symm h_eq_seq) (by rw [h_lim_target]; exact Tendsto.add hc_ij hc_ik)
@@ -2324,7 +2324,7 @@ lemma tendsto_mutate_g_matrix_real {N : Type*} [DecidableEq N] [Fintype N]
     (h_G_lim : ∀ i j, Tendsto (fun x => f_G x i j) l (𝓝 (G i j))) :
     ∀ i j, Tendsto (fun x => mutate_g_matrix_real (f_B0 x) (f_B x) (f_C x) (f_G x) k i j) l (𝓝 (mutate_g_matrix_real B0 B C G k i j)) := by
   intro i j; dsimp [mutate_g_matrix_real]; by_cases hj : j = k
-  · simp_rw [if_pos hj]
+  · simp_rw [ite_eq_left hj]
     -- Realignment Fix: Match h_B_term directly to the single-product STRUCTURE in the goal
     have h_B_term : Tendsto (fun x => f_G x i k * max (-f_B x k j) 0) l (𝓝 (G i k * max (-B k j) 0)) := by
       exact Tendsto.mul (h_G_lim i k) (Tendsto.max (Tendsto.neg (h_B_lim k j)) tendsto_const_nhds)
@@ -2333,7 +2333,7 @@ lemma tendsto_mutate_g_matrix_real {N : Type*} [DecidableEq N] [Fintype N]
       intro m _
       exact Tendsto.mul (h_B0_lim i m) (Tendsto.max (Tendsto.neg (h_C_lim m k)) tendsto_const_nhds)
     exact Tendsto.sub (Tendsto.add (Tendsto.neg (h_G_lim i k)) h_B_term) h_C_term
-  · simp_rw [if_neg hj]; exact h_G_lim i j
+  · simp_rw [ite_eq_right hj]; exact h_G_lim i j
 
 /-- Decoupled Sequence Induction Helper LEMMA:
     Bypasses the unification loop conflict by explicitly passing all parameters 
