@@ -5,6 +5,7 @@ import PMADLean.Probability
 import PMADLean.Renormalization
 import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.LinearAlgebra.Matrix.PosDef
 
 namespace PMADLean.Vorticity
 
@@ -1180,15 +1181,286 @@ theorem pmad_micro_censorship_of_regime
     intro t
     have h_rg_decay := rg_flow_finite_monotonicity μ_spectrum Ω_min (Ω t) reg.hΩ_min (reg.h_rg_flow t)
     linarith [h_rg_decay, h_capacity_limit, reg.h_substrate]
+    
+/-- Symmetric microscale phase-stiffness operator embedded in `Fin (d + 1)`. -/
+noncomputable def MicroscaleStiffnessOp
+    {N : Type*} [DecidableEq N] [Fintype N]
+    (d : ℕ)
+    (κ : N → N → ℝ)
+    (ϕ : Trajectory N)
+    (t : ℝ) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  let e := Fintype.equivFin N
+  fun μ ν =>
+    if h : μ.val < Fintype.card N ∧ ν.val < Fintype.card N then
+      let i : N := e.symm ⟨μ.val, h.left⟩
+      let j : N := e.symm ⟨ν.val, h.right⟩
+      (PhaseVelocityGradient κ ϕ t i j + PhaseVelocityGradient κ ϕ t j i) / 2
+    else
+      0
 
-/-- CLV-Coupled Noisy Singularity Censorship Theorem:
+/-- Antisymmetric microscale phase-vorticity operator embedded in `Fin (d + 1)`. -/
+noncomputable def MicroscaleVorticityOp
+    {N : Type*} [DecidableEq N] [Fintype N]
+    (d : ℕ)
+    (κ : N → N → ℝ)
+    (ϕ : Trajectory N)
+    (t : ℝ) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  let e := Fintype.equivFin N
+  fun μ ν =>
+    if h : μ.val < Fintype.card N ∧ ν.val < Fintype.card N then
+      let i : N := e.symm ⟨μ.val, h.left⟩
+      let j : N := e.symm ⟨ν.val, h.right⟩
+      PhaseVorticityTensor κ ϕ t i j
+    else
+      0
+
+/-- Quadratic vorticity transport operator `-Ω² = ΩᵀΩ` in `Fin (d + 1)`. -/
+noncomputable def QuadraticVorticityTransport
+    {N : Type*} [DecidableEq N] [Fintype N]
+    (d : ℕ)
+    (κ : N → N → ℝ)
+    (ϕ : Trajectory N)
+    (t : ℝ) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  let Ω_mat := MicroscaleVorticityOp d κ ϕ t;
+  - (Ω_mat * Ω_mat)
+
+
+/-- Coordinate-free regularized compliance operator:
+	 `C + ΩᵀΩ + ε_CLV I`. -/
+noncomputable def CoordinateFreeComplianceOp
+    {N : Type*} [DecidableEq N] [Fintype N] {lambda_s : ℝ}
+    (d : ℕ)
+    (κ : N → N → ℝ)
+    (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α : ℝ)
+    (t : ℝ) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  MicroscaleStiffnessOp d κ ϕ t +
+  QuadraticVorticityTransport d κ ϕ t +
+  (CLVComplianceFloor α split t) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+
+/-- Skew-symmetry of the embedded microscale vorticity operator (`Ωᵀ = -Ω`). -/
+lemma microscaleVorticityOp_transpose
+    {N : Type*} [DecidableEq N] [Fintype N]
+    (d : ℕ) (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) :
+    (MicroscaleVorticityOp d κ ϕ t)ᵀ = -MicroscaleVorticityOp d κ ϕ t := by
+  ext μ ν
+  simp only [Matrix.transpose_apply, Matrix.neg_apply]
+  unfold MicroscaleVorticityOp
+  dsimp only
+  split_ifs with h1 h2 h3
+  · exact vorticity_tensor_antisymmetric κ ϕ t _ _
+  · exfalso; exact h2 ⟨h1.2, h1.1⟩
+  · exfalso; exact h1 ⟨h3.2, h3.1⟩
+  · simp
+
+/-- Identity relating `-Ω²` to the positive-semidefinite Gram product `ΩᵀΩ`. -/
+lemma quadraticVorticityTransport_eq_transpose_mul
+    {N : Type*} [DecidableEq N] [Fintype N]
+    (d : ℕ) (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) :
+    QuadraticVorticityTransport d κ ϕ t =
+      (MicroscaleVorticityOp d κ ϕ t)ᵀ * MicroscaleVorticityOp d κ ϕ t := by
+  unfold QuadraticVorticityTransport
+  rw [microscaleVorticityOp_transpose, neg_mul]
+
+/-- Helper lemma: MicroscaleStiffnessOp is symmetric (`Cᵀ = C`). -/
+lemma microscaleStiffnessOp_isSymm
+    {N : Type*} [DecidableEq N] [Fintype N]
+    (d : ℕ) (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) :
+    (MicroscaleStiffnessOp d κ ϕ t).IsSymm := by
+  ext μ ν
+  simp only [Matrix.transpose_apply]
+  unfold MicroscaleStiffnessOp
+  dsimp only
+  split_ifs with h1 h2 h3
+  · ring
+  · exfalso; exact h2 ⟨h1.2, h1.1⟩
+  · exfalso; exact h1 ⟨h3.2, h3.1⟩
+  · rfl
+
+/-- Main theorem: CoordinateFreeComplianceOp is positive definite (`C + ΩᵀΩ + ε_CLV I > 0`). -/
+lemma complianceOp_posDef
+    {N : Type*} [DecidableEq N] [Fintype N] {lambda_s : ℝ}
+    (d : ℕ) (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α : ℝ) (hα : 0 < α) (t : ℝ)
+    (h_pos : 0 < SubspaceHyperAngle split t)
+    (h_lt : SubspaceHyperAngle split t < Real.pi / 2)
+    (hC_psd : ∀ v : Fin (d + 1) → ℝ, 0 ≤ dotProduct v (MicroscaleStiffnessOp d κ ϕ t *ᵥ v)) :
+    (CoordinateFreeComplianceOp d κ ϕ split α t).PosDef := by
+  have hε : 0 < CLVComplianceFloor α split t :=
+    clv_compliance_floor_pos α hα split t h_pos h_lt
+  rw [Matrix.posDef_iff_dotProduct_mulVec]
+  refine ⟨?_, ?_⟩
+  · -- 1. Symmetry of C + ΩᵀΩ + εI
+    change (CoordinateFreeComplianceOp d κ ϕ split α t)ᵀ = CoordinateFreeComplianceOp d κ ϕ split α t
+    unfold CoordinateFreeComplianceOp
+    rw [Matrix.transpose_add, Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_one]
+    congr 1
+    congr 1
+    · exact microscaleStiffnessOp_isSymm d κ ϕ t
+    · rw [quadraticVorticityTransport_eq_transpose_mul, Matrix.transpose_mul,
+          Matrix.transpose_transpose]
+  · -- 2. Strict positivity: vᵀ (C + ΩᵀΩ + εI) v ≥ ε ‖v‖² > 0 for v ≠ 0
+    intro v hv
+    simp only [star_trivial]
+    unfold CoordinateFreeComplianceOp
+    rw [Matrix.add_mulVec, Matrix.add_mulVec, dotProduct_add, dotProduct_add]
+    have h1 : 0 ≤ dotProduct v (MicroscaleStiffnessOp d κ ϕ t *ᵥ v) := hC_psd v
+    have h2 : 0 ≤ dotProduct v (QuadraticVorticityTransport d κ ϕ t *ᵥ v) := by
+      rw [quadraticVorticityTransport_eq_transpose_mul, ← Matrix.mulVec_mulVec,
+          Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+      exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+    have h3 : 0 < dotProduct v ((CLVComplianceFloor α split t • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)) *ᵥ v) := by
+      rw [Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul, smul_eq_mul]
+      have hv_pos : 0 < dotProduct v v := by
+        rcases Function.ne_iff.mp hv with ⟨i₀, hi₀⟩
+        refine Finset.sum_pos' (fun i _ => mul_self_nonneg (v i)) ⟨i₀, Finset.mem_univ i₀, ?_⟩
+        exact mul_self_pos.mpr hi₀
+      exact mul_pos hε hv_pos
+    linarith
+
+/-- Coordinate-level emergent spacetime metric and inverse metric components
+    satisfying symmetry (`g_{μν} = g_{νμ}`) and exact Kronecker contraction
+    (`∑_σ g^{μσ} g_{σν} = δ^μ_ν`). -/
+structure EmergentCoordinateMetricData (d : ℕ) where
+  gComp : Fin (d + 1) → Fin (d + 1) → ℝ
+  ginvComp : Fin (d + 1) → Fin (d + 1) → ℝ
+  gComp_symm : ∀ μ ν, gComp μ ν = gComp ν μ
+  sum_ginvComp_mul_gComp : ∀ μ ν,
+    (∑ σ : Fin (d + 1), ginvComp μ σ * gComp σ ν) = if μ = ν then 1 else 0
+
+/-- Constructs `EmergentCoordinateMetricData d` directly from the positive-definite
+    regularized compliance operator `H = C + ΩᵀΩ + ε_CLV I`, certifying both metric
+    symmetry (`g = H⁻¹`) and exact inverse contraction (`H * H⁻¹ = 1`). -/
+noncomputable def buildEmergentCoordinateMetricData
+    {N : Type*} [DecidableEq N] [Fintype N] {lambda_s : ℝ}
+    (d : ℕ)
+    (κ : N → N → ℝ)
+    (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α : ℝ)
+    (hα : 0 < α)
+    (t : ℝ)
+    (h_pos : 0 < SubspaceHyperAngle split t)
+    (h_lt : SubspaceHyperAngle split t < Real.pi / 2)
+    (hC_psd : ∀ v : Fin (d + 1) → ℝ,
+      0 ≤ dotProduct v (MicroscaleStiffnessOp d κ ϕ t *ᵥ v))
+    : EmergentCoordinateMetricData d :=
+  let H := CoordinateFreeComplianceOp d κ ϕ split α t;
+  have hH_posDef : H.PosDef :=
+    complianceOp_posDef d κ ϕ split α hα t h_pos h_lt hC_psd;
+  have hH_unit : IsUnit H := hH_posDef.isUnit;
+  { gComp := fun μ ν => H⁻¹ μ ν
+    ginvComp := fun μ ν => H μ ν
+    gComp_symm := fun μ ν => by
+      have h_inv_symm : (H⁻¹).IsSymm := (hH_posDef.inv).1
+      exact congrFun (congrFun h_inv_symm ν) μ
+    sum_ginvComp_mul_gComp := fun μ ν => by
+      have h_mul : H * H⁻¹ = 1 :=
+        Matrix.mul_nonsing_inv H (H.isUnit_iff_isUnit_det.mp hH_unit)
+      have h_entry := congrFun (congrFun h_mul μ) ν
+      simpa [Matrix.mul_apply, Matrix.one_apply] using h_entry }
+
+/-- Entrywise regularity bound on the emergent coordinate metric (`|g_{μν}| ≤ ε_CLV⁻¹`),
+    derived constructively from the coercivity of `H = C + ΩᵀΩ + ε_CLV I` without any
+    `h_inverse_eval` assumption. -/
+theorem emergentCoordinateMetric_entrywise_bound
+    {N : Type*} [DecidableEq N] [Fintype N] {lambda_s : ℝ}
+    (d : ℕ) (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α : ℝ) (hα : 0 < α) (t : ℝ)
+    (h_pos : 0 < SubspaceHyperAngle split t)
+    (h_lt : SubspaceHyperAngle split t < Real.pi / 2)
+    (hC_psd : ∀ v : Fin (d + 1) → ℝ, 0 ≤ dotProduct v (MicroscaleStiffnessOp d κ ϕ t *ᵥ v))
+    (μ ν : Fin (d + 1)) :
+
+    |(buildEmergentCoordinateMetricData d κ ϕ split α hα t h_pos h_lt hC_psd).gComp μ ν| ≤
+      (CLVComplianceFloor α split t)⁻¹ := by
+  let H := CoordinateFreeComplianceOp d κ ϕ split α t
+  let ε := CLVComplianceFloor α split t
+  have hε : 0 < ε := clv_compliance_floor_pos α hα split t h_pos h_lt
+  have hH_posDef : H.PosDef := complianceOp_posDef d κ ϕ split α hα t h_pos h_lt hC_psd
+  have hH_unit : IsUnit H := hH_posDef.isUnit
+  have h_mul_inv : H * H⁻¹ = 1 := Matrix.mul_nonsing_inv H (H.isUnit_iff_isUnit_det.mp hH_unit)
+
+  -- Define the ν-th column vector x = H⁻¹ e_ν, so x σ = H⁻¹ σ ν and H *ᵥ x = e_ν
+  let x : Fin (d + 1) → ℝ := H⁻¹ *ᵥ Pi.single ν 1
+  have hx_entry : ∀ σ, x σ = H⁻¹ σ ν := fun σ => by
+    simp [x, Matrix.mulVec, dotProduct, Pi.single_apply]
+  have hHx : H *ᵥ x = Pi.single ν 1 := by
+    dsimp [x]
+    rw [Matrix.mulVec_mulVec, h_mul_inv, Matrix.one_mulVec]
+
+  -- 1. Coercivity: ε * ∑ σ, (x σ)^2 ≤ dotProduct x (H *ᵥ x)
+  have h_coercive : ε * (∑ σ : Fin (d + 1), (x σ) ^ 2) ≤ dotProduct x (H *ᵥ x) := by
+    have h_expand : dotProduct x (H *ᵥ x) =
+        dotProduct x (MicroscaleStiffnessOp d κ ϕ t *ᵥ x) +
+        dotProduct x (QuadraticVorticityTransport d κ ϕ t *ᵥ x) +
+        ε * (∑ σ : Fin (d + 1), (x σ) ^ 2) := by
+      dsimp [H, ε, CoordinateFreeComplianceOp]
+      rw [Matrix.add_mulVec, Matrix.add_mulVec, dotProduct_add, dotProduct_add,
+          Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul, smul_eq_mul]
+      simp [dotProduct, sq]
+    have h1 : 0 ≤ dotProduct x (MicroscaleStiffnessOp d κ ϕ t *ᵥ x) := hC_psd x
+    have h2 : 0 ≤ dotProduct x (QuadraticVorticityTransport d κ ϕ t *ᵥ x) := by
+      rw [quadraticVorticityTransport_eq_transpose_mul, ← Matrix.mulVec_mulVec,
+          Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+      exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+    linarith
+
+  -- 2. Evaluate dotProduct x (H *ᵥ x) = x ν
+  have h_rhs : dotProduct x (H *ᵥ x) = x ν := by
+    rw [hHx]
+    simp [dotProduct, Pi.single_apply]
+  rw [h_rhs] at h_coercive
+
+  -- 3. Bound (x ν)^2 and (x μ)^2 by ∑ σ, (x σ)^2
+  have h_sq_nu : (x ν) ^ 2 ≤ ∑ σ : Fin (d + 1), (x σ) ^ 2 :=
+    Finset.single_le_sum (fun σ _ => sq_nonneg (x σ)) (Finset.mem_univ ν)
+  have h_sq_mu : (x μ) ^ 2 ≤ ∑ σ : Fin (d + 1), (x σ) ^ 2 :=
+    Finset.single_le_sum (fun σ _ => sq_nonneg (x σ)) (Finset.mem_univ μ)
+
+  have h_nu_quad : ε * (x ν) ^ 2 ≤ x ν :=
+    le_trans (mul_le_mul_of_nonneg_left h_sq_nu (le_of_lt hε)) h_coercive
+  have h_nu_nonneg : 0 ≤ x ν := le_trans (mul_nonneg (le_of_lt hε) (sq_nonneg (x ν))) h_nu_quad
+  have h_nu_le_inv : x ν ≤ ε⁻¹ := by
+    by_cases h0 : x ν = 0
+    · rw [h0]; exact inv_nonneg.mpr (le_of_lt hε)
+    · have h_pos_nu : 0 < x ν := lt_of_le_of_ne h_nu_nonneg (Ne.symm h0)
+      have h_mul_le : (ε * x ν) * x ν ≤ 1 * x ν := by nlinarith
+      have h_eps_nu : ε * x ν ≤ 1 := le_of_mul_le_mul_right h_mul_le h_pos_nu
+      calc x ν = ε⁻¹ * (ε * x ν) := by
+            rw [← mul_assoc, inv_mul_cancel₀ (ne_of_gt hε), one_mul]
+        _ ≤ ε⁻¹ * 1 := mul_le_mul_of_nonneg_left h_eps_nu (inv_nonneg.mpr (le_of_lt hε))
+        _ = ε⁻¹ := mul_one _
+
+  -- 4. Deduce (x μ)^2 ≤ (ε⁻¹)^2, hence |x μ| ≤ ε⁻¹
+  have h_mu_quad : ε * (x μ) ^ 2 ≤ ε⁻¹ :=
+    le_trans (le_trans (mul_le_mul_of_nonneg_left h_sq_mu (le_of_lt hε)) h_coercive) h_nu_le_inv
+  have h_mu_sq_le : (x μ) ^ 2 ≤ (ε⁻¹) ^ 2 := by
+    have h_div : (x μ) ^ 2 ≤ ε⁻¹ / ε := (le_div_iff₀' hε).mpr h_mu_quad
+    have h_eq : ε⁻¹ / ε = (ε⁻¹) ^ 2 := by ring
+    rwa [h_eq] at h_div
+
+  have h_goal_eq : (buildEmergentCoordinateMetricData d κ ϕ split α hα t h_pos h_lt hC_psd).gComp μ ν = x μ :=
+    (hx_entry μ).symm
+  rw [h_goal_eq]
+  change |x μ| ≤ ε⁻¹
+  have h_inv_pos : 0 < ε⁻¹ := inv_pos.mpr hε
+  rw [abs_le]
+  constructor <;> nlinarith
+
+
+/-- Constructive CLV-Coupled Noisy Singularity Censorship Theorem (No `h_inverse_eval`):
 Combines the noisy microscale fluctuation envelope `R_Q^2 * (B_noise * T)` with a
-verified `CovariantTangentSplitting κ ϕ lambda_s` (`lambda_s < 0`), replacing the
-hardcoded `-1` rate with the true CLV contraction exponent and certifying:
+verified `CovariantTangentSplitting κ ϕ lambda_s` (`lambda_s < 0`) and the coercive
+coordinate-free compliance operator `H = C + ΩᵀΩ + ε_CLV I`, certifying:
 1. Axiom A3 attractor admissibility (`IsAdmissibleAttractor`),
 2. Strictly positive compliance floor (`CLVComplianceFloor α split t > 0`),
 3. Total RG + substrate degrees-of-freedom horizon (`D_A(Ω t) + ∑ g ≤ 2|N|`), and
-4. Uniform bounds on both the noisy microscale sum and the CLV-regularized spacetime metric `g₀₀`. -/
+4. Uniform bounds on both the noisy microscale sum and the constructively inverted
+   emergent coordinate metric `gComp 0 0` (`|g_{00}(t)| ≤ ε_min⁻¹`) with no `h_inverse_eval` assumption. -/
 theorem pmad_micro_censorship_clv_noisy
     {lambda_s : ℝ}
     (d : ℕ)
@@ -1202,22 +1474,24 @@ theorem pmad_micro_censorship_clv_noisy
     (α : ℝ)
     (hα : 0 < α)
     (h_angle : ∀ t, SubspaceHyperAngle split t ∈ Set.Ioo 0 (Real.pi / 2))
+    (hC_psd : ∀ t (v : Fin (d + 1) → ℝ), 0 ≤ dotProduct v (MicroscaleStiffnessOp d κ ϕ t *ᵥ v))
+    (ε_min : ℝ)
+    (hε_min : 0 < ε_min)
+    (h_floor_min : ∀ t, ε_min ≤ CLVComplianceFloor α split t)
     (PhaseVorticityTensor : (N → N → ℝ) → Trajectory N → ℝ → N → N → ℝ)
     (μ_spectrum : N → ℝ)
     (Ω : ℝ → ℝ)
     (Ω_min : ℝ)
     (g : Matrix N N ℝ)
     (r R_ϕ δ T : ℝ)
-    (reg : NoisyCensorshipRegime ω κ ξ B_noise ϕ PhaseVorticityTensor μ_spectrum Ω Ω_min g r R_ϕ δ T)
-    (h_inverse_eval : ∀ t, (SynthesizedSpacetimeMetricDimCLV d ω κ ϕ split α t μ_spectrum (Ω t) g r) 0 0 =
-      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2) / ((PhaseOrderParameter ϕ t)^2)))) :
+    (reg : NoisyCensorshipRegime ω κ ξ B_noise ϕ PhaseVorticityTensor μ_spectrum Ω Ω_min g r R_ϕ δ T) :
     IsAdmissibleAttractor (fun _ => lambda_s) ∧
     (∀ t, 0 < CLVComplianceFloor α split t) ∧
     (∀ t, AttractorDimensionality μ_spectrum (Ω t) + (∑ i, ∑ j, g i j) ≤ 2 * (Fintype.card N : ℝ)) ∧
     (∃ B_micro B_macro : ℝ, ∀ t,
 
       |∑ i, ∑ j, PureMicroscaleMetric κ ϕ t PhaseVorticityTensor i j| ≤ B_micro ∧
-      |SynthesizedSpacetimeMetricDimCLV d ω κ ϕ split α t μ_spectrum (Ω t) g r 0 0| ≤ B_macro) := by
+      |(buildEmergentCoordinateMetricData d κ ϕ split α hα t (h_angle t).1 (h_angle t).2 (hC_psd t)).gComp 0 0| ≤ B_macro) := by
   -- 1. Certify Axiom A3 admissibility directly from the CLV contraction rate `lambda_s < 0`
   have h_admissible : IsAdmissibleAttractor (fun _ => lambda_s) := by
     unfold IsAdmissibleAttractor
@@ -1234,47 +1508,14 @@ theorem pmad_micro_censorship_clv_noisy
     exact h_lambda_strict
   -- 2. Obtain the noisy microscale bound & RG capacity horizon via `NoisyCensorshipRegime`
   obtain ⟨⟨B_micro, hB_micro⟩, h_rg_horizon⟩ := pmad_micro_censorship_of_regime reg
-  -- 3. Bound the macroscopic `g₀₀` component with time-dependent `Ω t` and combine all witnesses
-  let R_Q := (Fintype.card N : ℝ)
-  let B_macro := 1 + ((2 * R_ϕ * |r| + R_Q^2) / δ)
+  -- 3. Constructively bound `gComp 0 0` via `emergentCoordinateMetric_entrywise_bound`
   refine ⟨h_admissible,
     fun t => clv_compliance_floor_pos α hα split t (h_angle t).1 (h_angle t).2,
     h_rg_horizon,
-    ⟨B_micro, B_macro, fun t => ⟨hB_micro t, ?_⟩⟩⟩
-  rw [h_inverse_eval t, abs_neg]
-  let Num := (2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2)
-  let Den := (PhaseOrderParameter ϕ t)^2
-  have h_triangle := abs_sub 1 (Num / Den)
-  rw [abs_one] at h_triangle
-  have h_div_abs : |Num / Den| = |Num| / |Den| := abs_div Num Den
-  have h_denom_pos : 0 < Den := lt_of_lt_of_le reg.hδ_pos (reg.h_order_bound t)
-  have h_denom_abs : |Den| = Den := abs_of_pos h_denom_pos
-  have h_num_bound : |Num| ≤ 2 * R_ϕ * |r| + R_Q^2 := by
-    have h_num_tri := abs_sub (2 * (∑ i, ϕ t i) * r) ((∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2)
-    have h_term1 : |2 * (∑ i, ϕ t i) * r| ≤ 2 * R_ϕ * |r| := by
-      rw [abs_mul, abs_mul]
-      have h_two : |(2:ℝ)| = 2 := abs_of_pos (by norm_num)
-      rw [h_two]
-      gcongr
-      exact reg.h_phi_bound t
-    have h_term2 : |(∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2| ≤ R_Q^2 := by
-      rw [abs_of_nonneg (sq_nonneg _)]
-      have h_abs := phase_space_occupation_density_sum_bound ω κ ϕ t (Ω t)
-      rw [abs_le] at h_abs
-      nlinarith [h_abs.left, h_abs.right]
-    linarith
-  have h_frac_le : |Num| / Den ≤ (2 * R_ϕ * |r| + R_Q^2) / δ := by
-    rw [div_le_iff₀ h_denom_pos]
-    have h_step1 : |Num| ≤ (2 * R_ϕ * |r| + R_Q^2) / δ * Den := by
-      have h_rearrange : (2 * R_ϕ * |r| + R_Q^2) / δ * Den = ((2 * R_ϕ * |r| + R_Q^2) * Den) / δ := by ring
-      rw [h_rearrange, le_div_iff₀ reg.hδ_pos]
-      have h_order : δ ≤ Den := reg.h_order_bound t
-      have h_pos_factor : 0 ≤ 2 * R_ϕ * |r| + R_Q^2 := by
-        nlinarith [reg.hR_ϕ_nonneg, abs_nonneg r, sq_nonneg R_Q]
-      nlinarith [h_order, h_pos_factor, h_num_bound, reg.hδ_pos]
-    linarith
-  rw [h_div_abs, h_denom_abs] at h_triangle
-  linarith
+    ⟨B_micro, ε_min⁻¹, fun t => ⟨hB_micro t, ?_⟩⟩⟩
+  have h_entry := emergentCoordinateMetric_entrywise_bound
+    d κ ϕ split α hα t (h_angle t).1 (h_angle t).2 (hC_psd t) 0 0
+  exact le_trans h_entry (inv_anti₀ hε_min (h_floor_min t))
 
   
 omit [DecidableEq N] [Fintype N] in
