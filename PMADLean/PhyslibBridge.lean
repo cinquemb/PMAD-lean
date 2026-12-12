@@ -1216,6 +1216,74 @@ theorem dim21_self_dual_chiral_solution :
   rw [vorticityUpperChannels_card]
   decide
 
+/-! ### Multi-Scale Observer Projection: Callan–Harvey Anomaly Inflow & Orthogonal Dark Sectors -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Callan–Harvey Anomaly Inflow Theorem (`5` Visible Modes + `K` Higher-Dimensional Bulk Modes):
+    Suppose a higher-dimensional fixed point supports `5` visible chiral modes (`w_vis, y_vis`)
+    plus `K` extra bulk modes (`w_bulk, y_bulk`) satisfying full `(5 + K)`-mode anomaly
+    cancellation (`h_full_lin`, `h_full_cub`).
+    Then a 4D observer projecting onto the `5` visible modes measures:
+    1. Exact anomaly inflow identities (`r = 1` linear and `r = 3` cubic) equal to the negative
+       bulk torque, AND
+    2. Quantitative inflow bounds governed by the bulk subbundle overlap `∑ h, |w_bulk h|`. -/
+theorem projected_subbundle_anomaly_inflow
+    {K : ℕ}
+    (w_vis : Fin 5 → ℝ) (y_vis : Fin 5 → ℤ)
+    (w_bulk : Fin K → ℝ) (y_bulk : Fin K → ℤ)
+    (h_full_lin : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ)) +
+                  (∑ h : Fin K, w_bulk h * (y_bulk h : ℝ)) = 0)
+    (h_full_cub : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3) +
+                  (∑ h : Fin K, w_bulk h * (y_bulk h : ℝ) ^ 3) = 0)
+    (Y_max : ℝ) (hY_nonneg : 0 ≤ Y_max)
+    (h_bulk_bound : ∀ h : Fin K, |(y_bulk h : ℝ)| ≤ Y_max) :
+    -- 1. Exact linear and cubic Callan–Harvey inflow equations
+    (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) = -∑ h : Fin K, w_bulk h * (y_bulk h : ℝ)) ∧
+    (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3 = -∑ h : Fin K, w_bulk h * (y_bulk h : ℝ) ^ 3) ∧
+    -- 2. Quantitative 4D residual anomaly ceiling from bulk overlap
+    (|∑ s : Fin 5, w_vis s * (y_vis s : ℝ)| ≤ (∑ h : Fin K, |w_bulk h|) * Y_max) ∧
+    (|∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3| ≤ (∑ h : Fin K, |w_bulk h|) * Y_max ^ 3) := by
+  have h_inflow1 : ∑ s : Fin 5, w_vis s * (y_vis s : ℝ) =
+      -∑ h : Fin K, w_bulk h * (y_bulk h : ℝ) := by linarith
+  have h_inflow3 : ∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3 =
+      -∑ h : Fin K, w_bulk h * (y_bulk h : ℝ) ^ 3 := by linarith
+  refine ⟨h_inflow1, h_inflow3, ?_, ?_⟩
+  · rw [h_inflow1, abs_neg]
+    refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+    rw [Finset.sum_mul]
+    apply Finset.sum_le_sum
+    intro h _
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (h_bulk_bound h) (abs_nonneg _)
+  · rw [h_inflow3, abs_neg]
+    refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+    rw [Finset.sum_mul]
+    apply Finset.sum_le_sum
+    intro h _
+    rw [abs_mul, abs_pow]
+    have hpow : |(y_bulk h : ℝ)| ^ 3 ≤ Y_max ^ 3 :=
+      pow_le_pow_left₀ (abs_nonneg _) (h_bulk_bound h) 3
+    exact mul_le_mul_of_nonneg_left hpow (abs_nonneg _)
+
+omit [Fintype N] [DecidableEq N] in
+/-- Orthogonal Dark-Sector Decoupling Corollary:
+    When the `K` extra higher-dimensional modes are orthogonal to the visible 4D gauge
+    subbundles (`∀ h : Fin K, w_bulk h = 0`), all anomaly inflow vanishes (`= 0`) and
+    the `5` visible modes satisfy exact 4D Standard Model anomaly cancellation independently
+    of how many bulk modes exist (`K` arbitrary). -/
+theorem orthogonal_hidden_sector_preserves_visible_anomaly_cancellation
+    {K : ℕ}
+    (w_vis : Fin 5 → ℝ) (y_vis : Fin 5 → ℤ)
+    (w_bulk : Fin K → ℝ) (y_bulk : Fin K → ℤ)
+    (h_full_lin : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ)) +
+                  (∑ h : Fin K, w_bulk h * (y_bulk h : ℝ)) = 0)
+    (h_full_cub : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3) +
+                  (∑ h : Fin K, w_bulk h * (y_bulk h : ℝ) ^ 3) = 0)
+    (h_orth : ∀ h : Fin K, w_bulk h = 0) :
+    (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) = 0) ∧
+    (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3 = 0) := by
+  simp only [h_orth, zero_mul, Finset.sum_const_zero, add_zero] at h_full_lin h_full_cub
+  exact ⟨h_full_lin, h_full_cub⟩
 
 /-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
     (Zero `hk_bounds`, Zero Branching Weights, and `n = 3` Generation Locking):
