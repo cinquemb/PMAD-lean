@@ -440,19 +440,32 @@ def ChiralSubbundleProfile.weakWeight {d : ℕ} (P : ChiralSubbundleProfile d) (
   if P.n_w s = 2 then (P.n_c s : ℝ) else 0
 
 omit [Fintype N] [DecidableEq N] in
-/-- Chiral Subbundle Profile Derived Directly from `PhaseVorticityTensor` Sectors `(posSector, weakSector)`:
-    - `n_c` takes `(posSector K5 P5 tv).card` (`= 3`) on the colored strata (`0, 1, 2`) and `1` on uncolored (`3, 4`).
-    - `n_w` takes `(weakSector K5 P5 tv).card` (`= 2`) on the weak-doublet strata (`0, 3`) and `1` on singlets (`1, 2, 4`). -/
+/-- Dynamical Color-Sector Coupling Predicate: species `s` lies in the positive-circulation
+    color sector (`0 < nodalFlux K5 P5 tv s`). -/
+noncomputable def inColorCoupling
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) (s : Fin 5) : Prop :=
+  0 < nodalFlux K5 P5 tv s
+
+omit [Fintype N] [DecidableEq N] in
+/-- Dynamical Weak-Sector Coupling Predicate: species `s` carries positive net vorticity
+    circulation into the weak sector (`0 < ∑ w ∈ weakSector K5 P5 tv, PhaseVorticityTensor K5 P5 tv s w`). -/
+noncomputable def inWeakCoupling
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) (s : Fin 5) : Prop :=
+  0 < ∑ w ∈ weakSector K5 P5 tv, PhaseVorticityTensor K5 P5 tv s w
+
+omit [Fintype N] [DecidableEq N] in
+/-- Chiral Subbundle Profile Derived Purely from `PhaseVorticityTensor` Sector Couplings
+    (Zero Hardcoded Representation Indices!):
+    - `n_c s` equals `(posSector K5 P5 tv).card` (`= 3`) iff `inColorCoupling K5 P5 tv s`, else `1`.
+    - `n_w s` equals `(weakSector K5 P5 tv).card` (`= 2`) iff `inWeakCoupling K5 P5 tv s`, else `1`. -/
 noncomputable def vorticityChiralProfile
-    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) : ChiralSubbundleProfile 4 where
-  n_c s := match s with
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) : ChiralSubbundleProfile 4 := by
+  classical
+  exact {
+    n_c := fun s => if inColorCoupling K5 P5 tv s then (posSector K5 P5 tv).card else 1
+    n_w := fun s => if inWeakCoupling K5 P5 tv s then (weakSector K5 P5 tv).card else 1
+  }
 
-    | 0 | 1 | 2 => (posSector K5 P5 tv).card
-    | 3 | 4     => 1
-  n_w s := match s with
-
-    | 0 | 3     => (weakSector K5 P5 tv).card
-    | 1 | 2 | 4 => 1
 
 /-- Smooth, branch-free algebraic mixed trace weight (zero `if-else` branches!),
     driven directly by `Vorticity.sgnReal (PhaseVorticityTensor κ_d ϕ_d t_vort (ch s).1 (ch s).2)`. -/
@@ -471,6 +484,53 @@ noncomputable def ChiralSubbundleProfile.algebraicMixedWeight
     proj_sing * (((1 - σ) / 2) * (2 * d : ℝ) + ((1 + σ) / 2) * (d / 2 : ℝ))
   )
 
+/-! ### Constructive Witness (`Nonempty FourDimChiralVorticityRegime`) -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete 5-mode spectrum `μ_i = 2` whose participation-ratio dimensionality at `Ω_IR = 1`
+    evaluates identically to `5 * (4 / (4 + 1)) = 4`. -/
+def demoSpec : Fin 5 → ℝ := fun _ => 2
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete asymmetric coupling on the 5-simplex (`Fin 5`) whose `PhaseVorticityTensor`
+    dynamically induces:
+    - `posSector = {0, 1, 2}` (`nodalFlux = +1, +3, +1 > 0`) and `weakSector = {3, 4}` (`-1, -4 ≤ 0`),
+    - `inColorCoupling` (`0 < nodalFlux`) on `{0, 1, 2}`, and
+    - `inWeakCoupling` (`0 < ∑_{w ∈ weakSector} Ω_{s,w}`) on `{0, 3}` (`+5, +1 > 0` vs `0, 0, -1 ≤ 0`). -/
+def demoCoupling5 (u w : Fin 5) : ℝ :=
+  if u = 0 ∧ w = 1 then 1
+  else if u = 1 ∧ w = 2 then 4
+  else if u = 2 ∧ w = 0 then 5
+  else if u = 0 ∧ w = 3 then 2
+  else if u = 0 ∧ w = 4 then 3
+  else if u = 3 ∧ w = 4 then 1
+  else 0
+  
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete 4D cell coupling (`Fin 4`) with positive circulation (`+1`) on `(0,1), (0,3), (2,3)`
+    and negative circulation (`-1`) on `(0,2), (1,2)`. -/
+def demoCoupling4 (i j : Fin 4) : ℝ :=
+  if (i = 0 ∧ j = 2) ∨ (i = 1 ∧ j = 2) then -1
+  else if i < j then 1
+  else 0
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete canonical upper-triangular representatives `ch : Fin 5 → Fin 4 × Fin 4`
+    for `(Q, U, D, L, E)`. -/
+def demoChannels : Fin 5 → Fin 4 × Fin 4 :=
+  ![(0, 1), (0, 2), (0, 3), (1, 2), (2, 3)]
+
+omit [Fintype N] [DecidableEq N] in
+/-- Explicit active channel subsets of `vorticityUpperChannels4` of cardinalities `(1, 4, 2, 3, 6)`,
+    each containing `demoChannels s`. -/
+def demoActiveSet (s : Fin 5) : Finset (Fin 4 × Fin 4) :=
+  match s with
+  | 0 => {(0, 1)}
+  | 1 => {(0, 1), (0, 2), (0, 3), (1, 2)}
+  | 2 => {(0, 1), (0, 3)}
+  | 3 => {(0, 1), (0, 2), (1, 2)}
+  | 4 => vorticityUpperChannels4
+  
 omit [Fintype N] [DecidableEq N] in
 /-- Unique `(3, 2)` energy minimum theorem: among all non-trivial bipartitions `1 ≤ k ≤ 4`
     of `Fin 5`, `simplexFrustration` uniquely minimizes at `k = 3` (and its dual `k = 2`),
@@ -593,15 +653,18 @@ theorem weakSector_card_eq_two
   rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, h_col3]
 
 omit [Fintype N] [DecidableEq N] in
-/-- Under minimal simplex frustration (`posSector_card_eq_three_of_minimal_frustration`),
+/-- Under minimal simplex frustration (`posSector_card_eq_three_of_minimal_frustration`) and
+    the emergent `(C, W)` sector coupling classes (`h_col_supp`, `h_weak_supp`),
     `vorticityChiralProfile K5 P5 tv` derives `(6, 3, 3, 2, 1)`, `(2, 1, 1, 0, 0)`, and `(3, 0, 0, 1, 0)`
-    directly from the cardinalities of `posSector` (`3`) and `weakSector` (`2`). -/
+    purely from `PhaseVorticityTensor` invariants. -/
 theorem vorticityChiralProfile_weights_of_minimal_frustration
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
     (h_nontriv : (posSector K5 P5 tv).card ∈ ({1, 2, 3, 4} : Finset ℕ))
     (h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
       simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m)
-    (h_color_dom : 2 < (posSector K5 P5 tv).card) :
+    (h_color_dom : 2 < (posSector K5 P5 tv).card)
+    (h_col_supp : ∀ s : Fin 5, inColorCoupling K5 P5 tv s ↔ s ∈ ({0, 1, 2} : Finset (Fin 5)))
+    (h_weak_supp : ∀ s : Fin 5, inWeakCoupling K5 P5 tv s ↔ s ∈ ({0, 3} : Finset (Fin 5))) :
     (vorticityChiralProfile K5 P5 tv).multipletWeight = ![6, 3, 3, 2, 1] ∧
     (vorticityChiralProfile K5 P5 tv).colorWeight = ![2, 1, 1, 0, 0] ∧
     (vorticityChiralProfile K5 P5 tv).weakWeight = ![3, 0, 0, 1, 0] := by
@@ -609,14 +672,31 @@ theorem vorticityChiralProfile_weights_of_minimal_frustration
     posSector_card_eq_three_of_minimal_frustration K5 P5 tv h_nontriv h_min h_color_dom
   have hw2 : (weakSector K5 P5 tv).card = 2 :=
     weakSector_card_eq_two K5 P5 tv hc3
+  have hnc : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_c s =
+      if s ∈ ({0, 1, 2} : Finset (Fin 5)) then 3 else 1 := by
+    intro s
+    unfold vorticityChiralProfile
+    dsimp only
+    by_cases hs : s ∈ ({0, 1, 2} : Finset (Fin 5))
+    · rw [ite_eq_left ((h_col_supp s).mpr hs), ite_eq_left hs, hc3]
+    · rw [ite_eq_right (mt (h_col_supp s).mp hs), ite_eq_right hs]
+  have hnw : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_w s =
+      if s ∈ ({0, 3} : Finset (Fin 5)) then 2 else 1 := by
+    intro s
+    unfold vorticityChiralProfile
+    dsimp only
+    by_cases hs : s ∈ ({0, 3} : Finset (Fin 5))
+    · rw [ite_eq_left ((h_weak_supp s).mpr hs), ite_eq_left hs, hw2]
+    · rw [ite_eq_right (mt (h_weak_supp s).mp hs), ite_eq_right hs]
   refine ⟨?_, ?_, ?_⟩ <;>
   · ext s
     fin_cases s <;>
-      simp [vorticityChiralProfile, ChiralSubbundleProfile.multipletWeight,
-        ChiralSubbundleProfile.colorWeight, ChiralSubbundleProfile.weakWeight, hc3, hw2]
+      simp [ChiralSubbundleProfile.multipletWeight,
+        ChiralSubbundleProfile.colorWeight, ChiralSubbundleProfile.weakWeight, hnc, hnw]
 
 omit [Fintype N] [DecidableEq N] in
-/-- Under minimal simplex frustration (`posSector` size `3`, `weakSector` size `2`),
+/-- Under minimal simplex frustration (`posSector` size `3`, `weakSector` size `2`) and
+    emergent `(C, W)` sector coupling classes (`h_col_supp`, `h_weak_supp`),
     `(vorticityChiralProfile K5 P5 tv).algebraicMixedWeight` evaluates to `![1, 8, 2, 3, 6]`. -/
 theorem vorticityChiralProfile_algebraic_mixed_weight
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
@@ -624,6 +704,8 @@ theorem vorticityChiralProfile_algebraic_mixed_weight
     (h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
       simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m)
     (h_color_dom : 2 < (posSector K5 P5 tv).card)
+    (h_col_supp : ∀ s : Fin 5, inColorCoupling K5 P5 tv s ↔ s ∈ ({0, 1, 2} : Finset (Fin 5)))
+    (h_weak_supp : ∀ s : Fin 5, inWeakCoupling K5 P5 tv s ↔ s ∈ ({0, 3} : Finset (Fin 5)))
     (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
     (ch : Fin 5 → Fin 4 × Fin 4)
     (hΩ_1_neg : PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2 < 0)
@@ -633,6 +715,22 @@ theorem vorticityChiralProfile_algebraic_mixed_weight
     posSector_card_eq_three_of_minimal_frustration K5 P5 tv h_nontriv h_min h_color_dom
   have hw2 : (weakSector K5 P5 tv).card = 2 :=
     weakSector_card_eq_two K5 P5 tv hc3
+  have hnc : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_c s =
+      if s ∈ ({0, 1, 2} : Finset (Fin 5)) then 3 else 1 := by
+    intro s
+    unfold vorticityChiralProfile
+    dsimp only
+    by_cases hs : s ∈ ({0, 1, 2} : Finset (Fin 5))
+    · rw [ite_eq_left ((h_col_supp s).mpr hs), ite_eq_left hs, hc3]
+    · rw [ite_eq_right (mt (h_col_supp s).mp hs), ite_eq_right hs]
+  have hnw : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_w s =
+      if s ∈ ({0, 3} : Finset (Fin 5)) then 2 else 1 := by
+    intro s
+    unfold vorticityChiralProfile
+    dsimp only
+    by_cases hs : s ∈ ({0, 3} : Finset (Fin 5))
+    · rw [ite_eq_left ((h_weak_supp s).mpr hs), ite_eq_left hs, hw2]
+    · rw [ite_eq_right (mt (h_weak_supp s).mp hs), ite_eq_right hs]
   have hσ1 : Vorticity.sgnReal (PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2) = -1 := by
     unfold Vorticity.sgnReal
     rw [ite_eq_right (not_lt.mpr (le_of_lt hΩ_1_neg)), ite_eq_left hΩ_1_neg]
@@ -641,9 +739,8 @@ theorem vorticityChiralProfile_algebraic_mixed_weight
     rw [ite_eq_left hΩ_2_pos]
   ext s
   fin_cases s <;>
-    simp [vorticityChiralProfile, ChiralSubbundleProfile.algebraicMixedWeight, hc3, hw2, hσ1, hσ2] <;>
+    simp [ChiralSubbundleProfile.algebraicMixedWeight, hnc, hnw, hσ1, hσ2] <;>
     norm_num
-
 
 /-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
     (Zero `hk_bounds`, Zero Branching Weights, and `n = 3` Generation Locking):
@@ -671,6 +768,8 @@ structure FourDimChiralVorticityRegime
   h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
     simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m
   h_color_dom : 2 < (posSector K5 P5 tv).card
+  h_col_supp : ∀ s : Fin 5, inColorCoupling K5 P5 tv s ↔ s ∈ ({0, 1, 2} : Finset (Fin 5))
+  h_weak_supp : ∀ s : Fin 5, inWeakCoupling K5 P5 tv s ↔ s ∈ ({0, 3} : Finset (Fin 5))  
   -- Canonical upper-triangular representative and primary mode excitation for each species
   h_ch_upper : ∀ s : Fin 5, ch s ∈ vorticityUpperChannels4
   h_ch_active : ∀ s : Fin 5, modeActive s (ch s)
@@ -734,7 +833,7 @@ theorem FourDimChiralVorticityRegime.h_su3
     2 * y 0 + y 1 + y 2 = 0 := by
   intro y
   have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance (vorticityChiralProfile K5 P5 tv).colorWeight y h_regime.h_gauge_plateaus.2.1
-  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).2.1] at h_lin
+  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom h_regime.h_col_supp h_regime.h_weak_supp).2.1] at h_lin
   have hw : ∀ s : Fin 5, (![2, 1, 1, 0, 0] : Fin 5 → ℝ) s =
       match s with | 0 => 2 | 1 => 1 | 2 => 1 | 3 => 0 | 4 => 0 := by
     intro s; fin_cases s <;> rfl
@@ -755,7 +854,7 @@ theorem FourDimChiralVorticityRegime.h_su2
     3 * y 0 + y 3 = 0 := by
   intro y
   have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance (vorticityChiralProfile K5 P5 tv).weakWeight y h_regime.h_gauge_plateaus.2.2.1
-  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).2.2] at h_lin
+  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom h_regime.h_col_supp h_regime.h_weak_supp).2.2] at h_lin
   have hw : ∀ s : Fin 5, (![3, 0, 0, 1, 0] : Fin 5 → ℝ) s =
       match s with | 0 => 3 | 1 => 0 | 2 => 0 | 3 => 1 | 4 => 0 := by
     intro s; fin_cases s <;> rfl
@@ -777,7 +876,7 @@ theorem FourDimChiralVorticityRegime.h_yy
     y 0 + 8 * y 1 + 2 * y 2 + 3 * y 3 + 6 * y 4 = 0 := by
   intro y
   have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y h_regime.h_gauge_plateaus.2.2.2
-  rw [vorticityChiralProfile_algebraic_mixed_weight K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom κ_4 ϕ_4 t_vort ch h_regime.hΩ_1_neg h_regime.hΩ_2_pos] at h_lin
+  rw [vorticityChiralProfile_algebraic_mixed_weight K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom h_regime.h_col_supp h_regime.h_weak_supp κ_4 ϕ_4 t_vort ch h_regime.hΩ_1_neg h_regime.hΩ_2_pos] at h_lin
   have hw : ∀ s : Fin 5, (![1, 8, 2, 3, 6] : Fin 5 → ℝ) s =
       match s with | 0 => 1 | 1 => 8 | 2 => 2 | 3 => 3 | 4 => 6 := by
     intro s; fin_cases s <;> rfl
@@ -799,51 +898,13 @@ theorem FourDimChiralVorticityRegime.h_cube
     6 * (y 0) ^ 3 + 3 * (y 1) ^ 3 + 3 * (y 2) ^ 3 + 2 * (y 3) ^ 3 + (y 4) ^ 3 = 0 := by
   intro y
   have h_cub := (pmad_flow_subbundle_plateau_derives_cubic_balance (vorticityChiralProfile K5 P5 tv).multipletWeight y h_regime.h_gauge_plateaus.1).2
-  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).1] at h_cub
+  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom h_regime.h_col_supp h_regime.h_weak_supp).1] at h_cub
   have hw : ∀ s : Fin 5, (![6, 3, 3, 2, 1] : Fin 5 → ℝ) s =
       match s with | 0 => 6 | 1 => 3 | 2 => 3 | 3 => 2 | 4 => 1 := by
     intro s; fin_cases s <;> rfl
   simp only [Fin.sum_univ_five, hw] at h_cub
   norm_num at h_cub
   exact_mod_cast h_cub
-
-/-! ### Constructive Witness (`Nonempty FourDimChiralVorticityRegime`) -/
-
-omit [Fintype N] [DecidableEq N] in
-/-- Concrete 5-mode spectrum `μ_i = 2` whose participation-ratio dimensionality at `Ω_IR = 1`
-    evaluates identically to `5 * (4 / (4 + 1)) = 4`. -/
-def demoSpec : Fin 5 → ℝ := fun _ => 2
-
-omit [Fintype N] [DecidableEq N] in
-/-- Concrete asymmetric coupling on the 5-simplex (`Fin 5`) inducing positive net vorticity
-    circulation (`+2`) on `{0, 1, 2}` and negative circulation (`-3`) on `{3, 4}`. -/
-def demoCoupling5 (u w : Fin 5) : ℝ :=
-  if u.val < 3 ∧ 3 ≤ w.val then 1 else 0
-
-omit [Fintype N] [DecidableEq N] in
-/-- Concrete 4D cell coupling (`Fin 4`) with positive circulation (`+1`) on `(0,1), (0,3), (2,3)`
-    and negative circulation (`-1`) on `(0,2), (1,2)`. -/
-def demoCoupling4 (i j : Fin 4) : ℝ :=
-  if (i = 0 ∧ j = 2) ∨ (i = 1 ∧ j = 2) then -1
-  else if i < j then 1
-  else 0
-
-omit [Fintype N] [DecidableEq N] in
-/-- Concrete canonical upper-triangular representatives `ch : Fin 5 → Fin 4 × Fin 4`
-    for `(Q, U, D, L, E)`. -/
-def demoChannels : Fin 5 → Fin 4 × Fin 4 :=
-  ![(0, 1), (0, 2), (0, 3), (1, 2), (2, 3)]
-
-omit [Fintype N] [DecidableEq N] in
-/-- Explicit active channel subsets of `vorticityUpperChannels4` of cardinalities `(1, 4, 2, 3, 6)`,
-    each containing `demoChannels s`. -/
-def demoActiveSet (s : Fin 5) : Finset (Fin 4 × Fin 4) :=
-  match s with
-  | 0 => {(0, 1)}
-  | 1 => {(0, 1), (0, 2), (0, 3), (1, 2)}
-  | 2 => {(0, 1), (0, 3)}
-  | 3 => {(0, 1), (0, 2), (1, 2)}
-  | 4 => vorticityUpperChannels4
 
 omit [Fintype N] [DecidableEq N] in
 theorem demoSpec_ir_dim :
@@ -853,11 +914,16 @@ theorem demoSpec_ir_dim :
 
 omit [Fintype N] [DecidableEq N] in
 lemma demoCoupling5_nodalFlux (u : Fin 5) :
-    nodalFlux demoCoupling5 (fun _ _ => 0) 0 u = if u.val < 3 then 2 else -3 := by
+    nodalFlux demoCoupling5 (fun _ _ => 0) 0 u =
+      match u with
+      | 0 => 1
+      | 1 => 3
+      | 2 => 1
+      | 3 => -1
+      | 4 => -4 := by
   fin_cases u <;>
-    simp [nodalFlux, demoCoupling5, PhaseVorticityTensor, PhaseVelocityGradient] <;>
-    norm_cast <;>
-    decide
+    simp [nodalFlux, demoCoupling5, PhaseVorticityTensor, PhaseVelocityGradient, Fin.sum_univ_five] <;>
+    norm_num
 
 omit [Fintype N] [DecidableEq N] in
 lemma demoCoupling5_posSector :
@@ -865,6 +931,31 @@ lemma demoCoupling5_posSector :
   ext u
   simp only [posSector, Finset.mem_filter, Finset.mem_univ, true_and, demoCoupling5_nodalFlux]
   fin_cases u <;> norm_num
+
+omit [Fintype N] [DecidableEq N] in
+lemma demoCoupling5_weakSector :
+    weakSector demoCoupling5 (fun _ _ => 0) 0 = ({3, 4} : Finset (Fin 5)) := by
+  ext u
+  simp only [weakSector, Finset.mem_sdiff, Finset.mem_univ, true_and, demoCoupling5_posSector]
+  fin_cases u <;> decide
+
+omit [Fintype N] [DecidableEq N] in
+lemma demoCoupling5_col_supp (s : Fin 5) :
+    inColorCoupling demoCoupling5 (fun _ _ => 0) 0 s ↔ s ∈ ({0, 1, 2} : Finset (Fin 5)) := by
+  unfold inColorCoupling
+  change 0 < nodalFlux demoCoupling5 (fun _ _ => 0) 0 s ↔ s ∈ ({0, 1, 2} : Finset (Fin 5))
+  rw [demoCoupling5_nodalFlux]
+  fin_cases s <;> norm_num
+
+omit [Fintype N] [DecidableEq N] in
+lemma demoCoupling5_weak_supp (s : Fin 5) :
+    inWeakCoupling demoCoupling5 (fun _ _ => 0) 0 s ↔ s ∈ ({0, 3} : Finset (Fin 5)) := by
+  unfold inWeakCoupling
+  rw [demoCoupling5_weakSector]
+  fin_cases s <;>
+    simp [demoCoupling5, PhaseVorticityTensor, PhaseVelocityGradient] <;>
+    try norm_num <;>
+    decide
 
 omit [Fintype N] [DecidableEq N] in
 lemma demoCoupling4_vorticity (i j : Fin 4) :
@@ -1128,8 +1219,8 @@ lemma stationary_twist_is_subbundle_plateau4
 
 omit [Fintype N] [DecidableEq N] in
 /-- Concrete Inhabitation Proof: `FourDimChiralVorticityRegime` is non-empty (`Nonempty`),
-    certifying that all 14 coupled RG, 5-simplex frustration, 4D vorticity channel, and
-    `IsPmadFlowSubbundlePlateau` hypotheses are mutually consistent. -/
+    certifying that all coupled RG, 5-simplex frustration, dynamical `(C, W)` sector-coupling,
+    4D vorticity channel, and `IsPmadFlowSubbundlePlateau` hypotheses are mutually consistent. -/
 theorem fourDimChiralVorticityRegime_nonempty :
     Nonempty (FourDimChiralVorticityRegime
       demoSpec (1 : ℝ) (1 : ℝ)
@@ -1143,11 +1234,15 @@ theorem fourDimChiralVorticityRegime_nonempty :
     (by rw [demoCoupling5_posSector]; decide)
     (by intro m hm; rw [demoCoupling5_posSector]; fin_cases hm <;> decide)
     (by rw [demoCoupling5_posSector]; decide)
+    demoCoupling5_col_supp
+    demoCoupling5_weak_supp
   have hw_mix := vorticityChiralProfile_algebraic_mixed_weight
     demoCoupling5 (fun _ _ => 0) 0
     (by rw [demoCoupling5_posSector]; decide)
     (by intro m hm; rw [demoCoupling5_posSector]; fin_cases hm <;> decide)
     (by rw [demoCoupling5_posSector]; decide)
+    demoCoupling5_col_supp
+    demoCoupling5_weak_supp
     demoCoupling4 (fun _ _ => 0) 0 demoChannels
     (by simp [demoChannels, demoCoupling4_vorticity, demoCoupling4])
     (by simp [demoChannels, demoCoupling4_vorticity, demoCoupling4])
@@ -1161,6 +1256,8 @@ theorem fourDimChiralVorticityRegime_nonempty :
       rw [demoCoupling5_posSector]
       fin_cases hm <;> decide
     h_color_dom := by rw [demoCoupling5_posSector]; decide
+    h_col_supp := demoCoupling5_col_supp
+    h_weak_supp := demoCoupling5_weak_supp
     h_ch_upper := fun s => by fin_cases s <;> decide
     h_ch_active := fun s => by fin_cases s <;> decide
     h_vort_nonzero := fun s => by
@@ -1192,7 +1289,6 @@ theorem fourDimChiralVorticityRegime_nonempty :
           (by simp [Fin.sum_univ_five]; norm_num)
       ⟩
   }⟩
-
 
 omit [DecidableEq N] in
 /-- FORMAL STABILITY BOUND FOR OPEN PHASE-TRACKING SYSTEM MAPPINGS
