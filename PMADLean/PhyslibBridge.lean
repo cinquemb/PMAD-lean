@@ -1016,6 +1016,135 @@ theorem twelve_dim_attractor_predictions
     decide
   exact ⟨hc7, hw6, hcard66⟩
 
+/-! ### Universal Dimensional Sweep (`d = 3 .. 60`): Why `d = 4` Is Uniquely Selected -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Universal Chiral Anomaly Discriminant Theorem (Valid in Arbitrary Dimension):
+    For ANY subbundle ranks `2 ≤ n_c`, `2 ≤ n_w` and ANY integer hypercharges
+    `(y_Q, y_U, y_D, y_L, y_E)` satisfying the 4 chiral anomaly equations (`h_col`, `h_weak`,
+    `h_mix`, `h_cub`) with non-vanishing quark charges (`y_Q ≠ 0`),
+    the integer discriminant `3 * (3 * n_w ^ 2 + 4 * (n_c ^ 2 - 1) * (n_w ^ 2 - 1))`
+    MUST be a square `m ^ 2` with `(3 * n_w) ^ 2 < m ^ 2`. -/
+theorem chiral_anomaly_requires_square_discriminant
+    (n_c n_w y_Q y_U y_D y_L y_E : ℤ)
+    (hnc : 2 ≤ n_c) (hnw : 2 ≤ n_w)
+    (hyQ : y_Q ≠ 0)
+    (h_col : n_w * y_Q + y_U + y_D = 0)
+    (h_weak : n_c * y_Q + y_L = 0)
+    (h_mix : n_c * n_w * y_Q + n_c * y_U + n_c * y_D + n_w * y_L + y_E = 0)
+    (h_cub : n_c * n_w * y_Q ^ 3 + n_c * y_U ^ 3 + n_c * y_D ^ 3 + n_w * y_L ^ 3 + y_E ^ 3 = 0) :
+    ∃ m : ℤ,
+      m ^ 2 = 3 * (3 * n_w ^ 2 + 4 * (n_c ^ 2 - 1) * (n_w ^ 2 - 1)) ∧
+      (3 * n_w) ^ 2 < m ^ 2 := by
+  have hyL : y_L = -n_c * y_Q := by linarith
+  have hyD : y_D = -n_w * y_Q - y_U := by linarith
+  have hyE : y_E = n_c * n_w * y_Q := by
+    linear_combination h_mix - n_c * h_col - n_w * h_weak
+  have h_ident :
+      4 * (n_c * n_w * y_Q ^ 3 + n_c * y_U ^ 3 + n_c * y_D ^ 3 + n_w * y_L ^ 3 + y_E ^ 3) =
+      n_c * y_Q * (y_Q ^ 2 * (3 * n_w ^ 3 + 4 * n_w * (n_c ^ 2 - 1) * (n_w ^ 2 - 1)) -
+        3 * n_w * (y_U - y_D) ^ 2) := by
+    rw [hyL, hyD, hyE]
+    ring
+  have h_prod_zero :
+      n_c * y_Q * (y_Q ^ 2 * (3 * n_w ^ 3 + 4 * n_w * (n_c ^ 2 - 1) * (n_w ^ 2 - 1)) -
+        3 * n_w * (y_U - y_D) ^ 2) = 0 := by
+    rw [← h_ident, h_cub, mul_zero]
+  have hnc_ne : n_c ≠ 0 := by linarith
+  have hnw_ne : n_w ≠ 0 := by linarith
+  have h_inner_nw :
+      n_w * (3 * (y_U - y_D) ^ 2) =
+        n_w * (y_Q ^ 2 * (3 * n_w ^ 2 + 4 * (n_c ^ 2 - 1) * (n_w ^ 2 - 1))) := by
+    have h0 := (mul_eq_zero.mp h_prod_zero).resolve_left (mul_ne_zero hnc_ne hyQ)
+    linarith
+  have h_inner :
+      3 * (y_U - y_D) ^ 2 =
+        y_Q ^ 2 * (3 * n_w ^ 2 + 4 * (n_c ^ 2 - 1) * (n_w ^ 2 - 1)) :=
+    mul_left_cancel₀ hnw_ne h_inner_nw
+  have h_sq_eq :
+      (3 * (y_U - y_D)) ^ 2 =
+        y_Q ^ 2 * (3 * (3 * n_w ^ 2 + 4 * (n_c ^ 2 - 1) * (n_w ^ 2 - 1))) := by
+    linear_combination 3 * h_inner
+  let D : ℤ := 3 * (3 * n_w ^ 2 + 4 * (n_c ^ 2 - 1) * (n_w ^ 2 - 1))
+  have h_nc_gt : 3 ≤ n_c ^ 2 - 1 := by nlinarith
+  have h_nw_gt : 3 ≤ n_w ^ 2 - 1 := by nlinarith
+  have hD_gt : (3 * n_w) ^ 2 < D := by
+    dsimp only [D]
+    nlinarith
+  have h_nat_dvd_sq : Dvd.dvd (y_Q.natAbs ^ 2) ((3 * (y_U - y_D)).natAbs ^ 2) := by
+    refine ⟨D.natAbs, ?_⟩
+    have h_abs : ((3 * (y_U - y_D)) ^ 2).natAbs = (y_Q ^ 2 * D).natAbs :=
+      congrArg Int.natAbs h_sq_eq
+    simpa [Int.natAbs_mul, Int.natAbs_pow] using h_abs
+  have h_nat_dvd : Dvd.dvd y_Q.natAbs (3 * (y_U - y_D)).natAbs :=
+    (Nat.pow_dvd_pow_iff (by norm_num : 2 ≠ 0)).mp h_nat_dvd_sq
+  have h_dvd : Dvd.dvd y_Q (3 * (y_U - y_D)) := Int.natAbs_dvd_natAbs.mp h_nat_dvd
+  obtain ⟨m, hm⟩ := h_dvd
+  have hq2_ne : y_Q ^ 2 ≠ 0 := pow_ne_zero 2 hyQ
+  have hm_sq : m ^ 2 = D := by
+    have h1 : y_Q ^ 2 * m ^ 2 = y_Q ^ 2 * D := by
+      calc y_Q ^ 2 * m ^ 2 = (y_Q * m) ^ 2 := by ring
+        _ = (3 * (y_U - y_D)) ^ 2 := by rw [← hm]
+        _ = y_Q ^ 2 * D := h_sq_eq
+    exact mul_left_cancel₀ hq2_ne h1
+  exact ⟨m, hm_sq, by linarith⟩
+
+
+omit [Fintype N] [DecidableEq N] in
+/-- Computable minimal-frustration color sector size `n_c(d) = (d + 2) / 2` and weak sector size
+    `n_w(d) = d + 1 - n_c(d)` for `d`-simplices (`Fin (d + 1)`). -/
+def minFrustrationColorRank (d : ℕ) : ℕ := (d + 2) / 2
+def minFrustrationWeakRank (d : ℕ) : ℕ := d + 1 - minFrustrationColorRank d
+
+omit [Fintype N] [DecidableEq N] in
+/-- Computable integer discriminant `D_min(d) = 3 * (3 * n_w^2 + 4 * (n_c^2 - 1) * (n_w^2 - 1))`
+    at the minimal-frustration vacuum of dimension `d`. -/
+def minFrustrationAnomalyDisc (d : ℕ) : ℕ :=
+  let nc := minFrustrationColorRank d
+  let nw := minFrustrationWeakRank d
+  3 * (3 * nw ^ 2 + 4 * (nc ^ 2 - 1) * (nw ^ 2 - 1))
+
+omit [Fintype N] [DecidableEq N] in
+/-- `O(log n)` binary-search square test on `ℕ` (at most `12` steps for `n ≤ 10^7`). -/
+def isSquareBin : ℕ → ℕ → ℕ → ℕ → Bool
+  | 0, _, _, _ => false
+  | fuel + 1, lo, hi, n =>
+      if hi < lo then false
+      else
+        let mid := (lo + hi) / 2
+        if mid * mid == n then true
+        else if mid * mid < n then isSquareBin fuel (mid + 1) hi n
+        else if mid == 0 then false
+        else isSquareBin fuel lo (mid - 1) n
+
+omit [Fintype N] [DecidableEq N] in
+def isSquareNat (n : ℕ) : Bool :=
+  isSquareBin 32 0 (n + 1) n
+
+omit [Fintype N] [DecidableEq N] in
+/-- Exact `d = 3 .. 60` Minimal-Frustration Dimensional Sweep Theorem:
+    Exhaustively certifies across ALL 58 dimensions `d ∈ Finset.Icc 3 60` that:
+    1. `(minFrustrationColorRank d, minFrustrationWeakRank d)` globally minimizes
+       `simplexFrustrationDim d` across all bipartitions `1 ≤ k ≤ d`;
+    2. `minFrustrationAnomalyDisc d` is a square ONLY at:
+       - `d = 3` (`(2, 2)`, `D = 144 = 12^2`, ruled out by the 3-channel cutoff),
+       - `d = 4` (`(3, 2)`, `D = 324 = 18^2`, Standard Model `SU(3) × SU(2)`),
+       - `d = 6` (`(4, 3)`, `D = 1521 = 39^2`, `SU(4) × SU(3)`), and
+       - `d = 21` (`(11, 11)`, `D = 173889 = 417^2`, `SU(11) × SU(11)`)
+       —ruling out all other 54 dimensions up to `d = 60` (including `d = 5, 10, 11, 12, 26, 30, 60`); AND
+    3. **`d = 4` (`(3, 2)`) is the UNIQUE dimension in `3 .. 60`** whose minimal-frustration
+       vacuum simultaneously passes anomaly cancellation AND exhibits `SU(3)` color (`n_c = 3`)
+       with `SU(2)` weak doublets (`n_w = 2`)! -/
+theorem minimal_frustration_chiral_sweep_3_to_60 :
+    (∀ d ∈ Finset.Icc 3 60, ∀ k ∈ Finset.Icc 1 d,
+      simplexFrustrationDim d (minFrustrationColorRank d) ≤ simplexFrustrationDim d k) ∧
+    (∀ d ∈ Finset.Icc 3 60,
+      isSquareNat (minFrustrationAnomalyDisc d) = true ↔ d = 3 ∨ d = 4 ∨ d = 6 ∨ d = 21) ∧
+    (∀ d ∈ Finset.Icc 3 60,
+      (isSquareNat (minFrustrationAnomalyDisc d) = true ∧
+       minFrustrationColorRank d = 3 ∧ minFrustrationWeakRank d = 2) ↔ d = 4) := by
+  decide
+
 
 
 /-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
