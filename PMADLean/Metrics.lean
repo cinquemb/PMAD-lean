@@ -1,12 +1,16 @@
-import PMADLean.Axioms
-import PMADLean.Dynamics
-import PMADLean.Probability
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Data.Complex.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Topology.MetricSpace.Basic
-import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+module
+
+public import PMADLean.Axioms
+public import PMADLean.Dynamics
+public import PMADLean.Probability
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Data.Complex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+
+@[expose] public section
 
 namespace PMADLean.Metrics
 

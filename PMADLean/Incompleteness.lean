@@ -1,7 +1,11 @@
-import PMADLean.Axioms
-import PMADLean.Dynamics
-import PMADLean.Metrics
-import PMADLean.Probability
+module
+
+public import PMADLean.Axioms
+public import PMADLean.Dynamics
+public import PMADLean.Metrics
+public import PMADLean.Probability
+
+@[expose] public section
 
 namespace PMADLean.Incompleteness
 

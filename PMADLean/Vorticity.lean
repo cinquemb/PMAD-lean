@@ -1,11 +1,15 @@
-import PMADLean.Axioms
-import PMADLean.Dynamics
-import PMADLean.Metrics
-import PMADLean.Probability
-import PMADLean.Renormalization
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.LinearAlgebra.Matrix.PosDef
+module
+
+public import PMADLean.Axioms
+public import PMADLean.Dynamics
+public import PMADLean.Metrics
+public import PMADLean.Probability
+public import PMADLean.Renormalization
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+
+@[expose] public section
 
 namespace PMADLean.Vorticity
 

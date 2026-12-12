@@ -1,10 +1,14 @@
-import PMADLean.Axioms
-import PMADLean.Dynamics
-import PMADLean.Metrics
-import PMADLean.Probability
-import PMADLean.Renormalization
-import PMADLean.Incompleteness
-import PMADLean.Vorticity
+module
+
+public import PMADLean.Axioms
+public import PMADLean.Dynamics
+public import PMADLean.Metrics
+public import PMADLean.Probability
+public import PMADLean.Renormalization
+public import PMADLean.Incompleteness
+public import PMADLean.Vorticity
+
+@[expose] public section
 
 namespace PMADLean.Spectrum
 

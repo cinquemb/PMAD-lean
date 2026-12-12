@@ -1,11 +1,15 @@
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Monotone
-import Mathlib.Analysis.Complex.ExponentialBounds
-import PMADLean.Axioms
-import PMADLean.Dynamics
-import PMADLean.Metrics
-import PMADLean.Probability
-import PMADLean.Renormalization
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Monotone
+public import Mathlib.Analysis.Complex.ExponentialBounds
+public import PMADLean.Axioms
+public import PMADLean.Dynamics
+public import PMADLean.Metrics
+public import PMADLean.Probability
+public import PMADLean.Renormalization
+
+@[expose] public section
 
 namespace PMADLean.Test
 

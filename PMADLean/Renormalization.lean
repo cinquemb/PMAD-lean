@@ -1,8 +1,12 @@
-import PMADLean.Axioms
-import PMADLean.Dynamics
-import PMADLean.Metrics
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+module
+
+public import PMADLean.Axioms
+public import PMADLean.Dynamics
+public import PMADLean.Metrics
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+
+@[expose] public section
 
 namespace PMADLean.Renormalization
 

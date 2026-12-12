@@ -1,28 +1,31 @@
-import PMADLean.Axioms
-import PMADLean.Dynamics
-import PMADLean.Probability
-import PMADLean.Metrics
-import PMADLean.Renormalization
-import PMADLean.Vorticity
-import PMADLean.Spectrum
+module
 
-import Mathlib.RingTheory.RootsOfUnity.Complex
+public import PMADLean.Axioms
+public import PMADLean.Dynamics
+public import PMADLean.Probability
+public import PMADLean.Metrics
+public import PMADLean.Renormalization
+public import PMADLean.Vorticity
+public import PMADLean.Spectrum
+
+public import Mathlib.RingTheory.RootsOfUnity.Complex
 
 --QM
-import QuantumInfo.States.Pure.Braket
-import QuantumInfo.States.Pure.Qubit
-import QuantumInfo.Channels.Bundled
-import QuantumInfo.Channels.CPTP
-import QuantumInfo.Channels.Unbundled
+public import QuantumInfo.States.Pure.Braket
+public import QuantumInfo.States.Pure.Qubit
+public import QuantumInfo.Channels.Bundled
+public import QuantumInfo.Channels.CPTP
+public import QuantumInfo.Channels.Unbundled
 
 --HEP
-import Physlib.Particles.StandardModel.AnomalyCancellation.Basic
+public import Physlib.Particles.StandardModel.AnomalyCancellation.Basic
 
 --GR
-import PhyslibAlpha.Relativity.General.CoordinateMetric.Basic
-import PhyslibAlpha.Relativity.General.CoordinateMetric.Kretschmann
-import PhyslibAlpha.Relativity.General.CoordinateMetric.Einstein
+public import PhyslibAlpha.Relativity.General.CoordinateMetric.Basic
+public import PhyslibAlpha.Relativity.General.CoordinateMetric.Kretschmann
+public import PhyslibAlpha.Relativity.General.CoordinateMetric.Einstein
 
+@[expose] public section
 
 namespace PMADLean.PhyslibBridge
 
@@ -164,13 +167,15 @@ noncomputable def kuramotoWeightedTorque (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
   ∑ s : Fin 5, w s * Real.sin ((y s : ℝ) * θ)
 
 omit [Fintype N] [DecidableEq N] in
-/-- Stationary `IsPmadFlow` Arnold-Tongue Plateau for Subbundle Weight Profile `w : Fin 5 → ℝ`:
+/-- Order-`p` Stationary `IsPmadFlow` Arnold-Tongue Plateau for Subbundle Weight Profile `w : Fin 5 → ℝ`:
     States that across a local phase-twist neighborhood `θ ∈ (-δ, δ)` (`0 < δ`), there exists
     an `IsPmadFlow` trajectory on `Fin 6` (species `0..4` plus reference node `5`) with
     coupling weights `κ 5 s = κ_0 * w s` (`κ_0 ≠ 0`) and phase twists `ϕ t s - ϕ t 5 = (y s : ℝ) * θ`
-    such that the reference node remains stationary (`deriv (fun t' => ϕ t' 5) t = 0`). -/
-def IsPmadFlowSubbundlePlateau (w : Fin 5 → ℝ) (y : Fin 5 → ℤ) : Prop :=
-  ∃ (κ_0 δ : ℝ), κ_0 ≠ 0 ∧ 0 < δ ∧
+    such that the reference node drift satisfies `|deriv (fun t' => ϕ t' 5) t| ≤ C * |θ| ^ p`
+    (`p = 2` for linear dipole balance `∑ w_s y_s = 0`; `p = 4` for cubic octupole balance
+    `∑ w_s y_s^3 = 0`). -/
+def IsPmadFlowSubbundlePlateau (p : ℕ) (w : Fin 5 → ℝ) (y : Fin 5 → ℤ) : Prop :=
+  ∃ (κ_0 δ C : ℝ), κ_0 ≠ 0 ∧ 0 < δ ∧ 0 ≤ C ∧
     ∀ θ : ℝ, |θ| < δ →
       ∃ (ω : Fin 6 → ℝ) (κ : Fin 6 → Fin 6 → ℝ) (ξ : ℝ → Fin 6 → ℝ) (B : ℝ)
         (ϕ : Trajectory (Fin 6)) (t : ℝ),
@@ -178,7 +183,293 @@ def IsPmadFlowSubbundlePlateau (w : Fin 5 → ℝ) (y : Fin 5 → ℤ) : Prop :=
         ω 5 = 0 ∧ ξ t 5 = 0 ∧ κ 5 5 = 0 ∧
         (∀ s : Fin 5, κ 5 s.castSucc = κ_0 * w s) ∧
         (∀ s : Fin 5, ϕ t s.castSucc - ϕ t 5 = (y s : ℝ) * θ) ∧
-        deriv (fun t' => ϕ t' 5) t = 0
+
+        |deriv (fun t' => ϕ t' 5) t| ≤ C * |θ| ^ p
+
+omit [Fintype N] [DecidableEq N] in
+/-- Helper: Extracting `kuramotoWeightedTorque w y θ = O(|θ|^p)` from `IsPmadFlowSubbundlePlateau p w y`. -/
+lemma kuramotoWeightedTorque_bound_of_plateau
+    (p : ℕ) (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
+    (h_plat : IsPmadFlowSubbundlePlateau p w y) :
+    ∃ (δ M : ℝ), 0 < δ ∧ 0 ≤ M ∧
+      ∀ θ : ℝ, |θ| < δ → |kuramotoWeightedTorque w y θ| ≤ M * |θ| ^ p := by
+  obtain ⟨κ_0, δ, C, hκ_0, hδ, hC, h_plateau⟩ := h_plat
+  refine ⟨δ, C / |κ_0|, hδ, div_nonneg hC (abs_nonneg _), fun θ hθ => ?_⟩
+  obtain ⟨ω, κ, ξ, B, ϕ, t, h_flow, hω5, hξ5, hκ55, hκ5s, h_twist, h_stat⟩ := h_plateau θ hθ
+  have h_deriv_eq : deriv (fun t' => ϕ t' 5) t =
+      ω 5 + ∑ j : Fin 6, κ 5 j * Real.sin (ϕ t j - ϕ t 5) + ξ t 5 :=
+    (h_flow.2 t 5).deriv
+  rw [hω5, hξ5, zero_add, add_zero, Fin.sum_univ_castSucc] at h_deriv_eq
+  have h_last : κ 5 (Fin.last 5) * Real.sin (ϕ t (Fin.last 5) - ϕ t 5) = 0 := by
+    change κ 5 5 * Real.sin (ϕ t 5 - ϕ t 5) = 0
+    rw [hκ55, zero_mul]
+  rw [h_last, add_zero] at h_deriv_eq
+  have h_sum : ∑ s : Fin 5, κ 5 s.castSucc * Real.sin (ϕ t s.castSucc - ϕ t 5) =
+      κ_0 * kuramotoWeightedTorque w y θ := by
+    unfold kuramotoWeightedTorque
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro s _
+    rw [hκ5s s, h_twist s]
+    ring
+  rw [h_sum] at h_deriv_eq
+  have h_abs : |κ_0| * |kuramotoWeightedTorque w y θ| ≤ C * |θ| ^ p := by
+    rw [← abs_mul, ← h_deriv_eq]
+    exact h_stat
+  have h_div := (le_div_iff₀' (abs_pos.mpr hκ_0)).mpr h_abs
+  simpa [div_mul_eq_mul_div] using h_div
+
+omit [Fintype N] [DecidableEq N] in
+/-- Helper: 5th-order Taylor remainder bound for `kuramotoWeightedTorque w y θ`. -/
+lemma kuramotoWeightedTorque_taylor5_bound (w : Fin 5 → ℝ) (y : Fin 5 → ℤ) :
+    ∃ (δ_unit K5_rem : ℝ), 0 < δ_unit ∧ 0 ≤ K5_rem ∧
+      ∀ θ : ℝ, |θ| ≤ δ_unit →
+        |kuramotoWeightedTorque w y θ -
+          ((∑ s : Fin 5, w s * (y s : ℝ)) * θ - (∑ s : Fin 5, w s * (y s : ℝ) ^ 3) / 6 * θ ^ 3)| ≤
+          K5_rem * |θ| ^ 5 := by
+  let L : ℝ := ∑ s : Fin 5, w s * (y s : ℝ)
+  let Q : ℝ := ∑ s : Fin 5, w s * (y s : ℝ) ^ 3
+  let K5_rem : ℝ := ∑ s : Fin 5, |w s| * |(y s : ℝ)| ^ 5
+  let Y_sum : ℝ := ∑ s : Fin 5, |(y s : ℝ)|
+  let δ_unit : ℝ := 1 / (Y_sum + 1)
+  have hY_nonneg : 0 ≤ Y_sum := Finset.sum_nonneg (fun s _ => abs_nonneg _)
+  refine ⟨δ_unit, K5_rem, div_pos zero_lt_one (by linarith),
+    Finset.sum_nonneg (fun s _ => by positivity), fun θ hθ_u => ?_⟩
+  have h_split : kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3) =
+      ∑ s : Fin 5, w s * (Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6)) := by
+    simp only [kuramotoWeightedTorque, L, Q, Finset.sum_mul, Finset.sum_div, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro s _
+    ring
+  rw [h_split]
+  refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+  dsimp only [K5_rem]
+  rw [Finset.sum_mul]
+  apply Finset.sum_le_sum
+  intro s _
+  rw [abs_mul]
+  have hx_le : |(y s : ℝ) * θ| ≤ 1 := by
+    rw [abs_mul]
+    have hys_le : |(y s : ℝ)| ≤ Y_sum + 1 := by
+      have hmem : |(y s : ℝ)| ≤ ∑ i : Fin 5, |(y i : ℝ)| :=
+        Finset.single_le_sum (f := fun i : Fin 5 => |(y i : ℝ)|) (fun i _ => abs_nonneg _) (Finset.mem_univ s)
+      dsimp only [Y_sum]
+      linarith
+    calc |(y s : ℝ)| * |θ| ≤ (Y_sum + 1) * δ_unit :=
+          mul_le_mul hys_le hθ_u (abs_nonneg _) (by linarith)
+      _ = 1 := by dsimp only [δ_unit]; field_simp [show Y_sum + 1 ≠ 0 by linarith]
+  have h_sin5 : |Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6)| ≤
+
+      |(y s : ℝ) * θ| ^ 5 / 100 :=
+    Real.sin_bound hx_le
+  have h_le1 : |(y s : ℝ) * θ| ^ 5 / 100 ≤ |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by
+    rw [abs_mul, mul_pow]
+    have h_nonneg : 0 ≤ |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by positivity
+    linarith
+  calc |w s| * |Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6)|
+    _ ≤ |w s| * (|(y s : ℝ)| ^ 5 * |θ| ^ 5) :=
+        mul_le_mul_of_nonneg_left (le_trans h_sin5 h_le1) (abs_nonneg _)
+    _ = |w s| * |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by ring
+
+omit [Fintype N] [DecidableEq N] in
+/-- Linear (`k = 1`) Subbundle Balance Theorem:
+    For ANY weight profile `w : Fin 5 → ℝ`, an order-2 plateau `IsPmadFlowSubbundlePlateau 2 w y`
+    forces linear torque balance `∑ s : Fin 5, w s * (y s : ℝ) = 0`. -/
+theorem pmad_flow_subbundle_plateau_derives_linear_balance
+    (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
+    (h_plat : IsPmadFlowSubbundlePlateau 2 w y) :
+    ∑ s : Fin 5, w s * (y s : ℝ) = 0 := by
+  obtain ⟨δ, M, hδ, hM, h_torque_O2⟩ := kuramotoWeightedTorque_bound_of_plateau 2 w y h_plat
+  obtain ⟨δ_unit, K5_rem, hδ_unit, hK5, h_rem⟩ := kuramotoWeightedTorque_taylor5_bound w y
+  let L : ℝ := ∑ s : Fin 5, w s * (y s : ℝ)
+  let Q : ℝ := ∑ s : Fin 5, w s * (y s : ℝ) ^ 3
+  by_contra hL
+  have hL_pos : 0 < |L| := abs_pos.mpr hL
+  let A : ℝ := |Q| / 6 + M + K5_rem + 1
+  have hA_pos : 0 < A := by positivity
+  let θ : ℝ := min (min (min (δ / 2) 1) δ_unit) (|L| / (2 * A))
+  have hθ_pos : 0 < θ :=
+    lt_min (lt_min (lt_min (half_pos hδ) zero_lt_one) hδ_unit) (div_pos hL_pos (by linarith))
+  have hθ_le1 : θ ≤ 1 :=
+    le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (min_le_right _ _))
+  have hθ_le_u : |θ| ≤ δ_unit := by
+    rw [abs_of_pos hθ_pos]
+    exact le_trans (min_le_left _ _) (min_le_right _ _)
+  have hθ_lt_δ : |θ| < δ := by
+    rw [abs_of_pos hθ_pos]
+    exact lt_of_le_of_lt
+      (le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (min_le_left _ _)))
+      (half_lt_self hδ)
+  have h_bound1 : |L| * θ ≤ A * θ ^ 2 := by
+    have heq : L * θ = kuramotoWeightedTorque w y θ -
+        (kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3)) + Q / 6 * θ ^ 3 := by ring
+    have htri : |L * θ| ≤ |kuramotoWeightedTorque w y θ| +
+
+        |kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3)| + |Q / 6 * θ ^ 3| := by
+      calc |L * θ|
+        _ = |kuramotoWeightedTorque w y θ -
+              (kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3)) + Q / 6 * θ ^ 3| := by rw [← heq]
+        _ ≤ |kuramotoWeightedTorque w y θ -
+              (kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3))| + |Q / 6 * θ ^ 3| := abs_add_le _ _
+        _ ≤ |kuramotoWeightedTorque w y θ| +
+
+              |kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3)| + |Q / 6 * θ ^ 3| := by
+            linarith [abs_sub (kuramotoWeightedTorque w y θ)
+              (kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3))]
+    rw [abs_mul, abs_of_pos hθ_pos] at htri
+    have hr1 := h_rem θ hθ_le_u
+    have hr2 := h_torque_O2 θ hθ_lt_δ
+    rw [abs_of_pos hθ_pos] at hr1 hr2
+    have hq_abs : |Q / 6 * θ ^ 3| = |Q| / 6 * θ ^ 3 := by
+      rw [abs_mul, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 6), abs_pow, abs_of_pos hθ_pos]
+    have hp3 : θ ^ 3 ≤ θ ^ 2 := by nlinarith
+    have hp5 : θ ^ 5 ≤ θ ^ 2 := by nlinarith
+    have h_terms : M * θ ^ 2 + K5_rem * θ ^ 5 + |Q| / 6 * θ ^ 3 ≤ A * θ ^ 2 := by
+      dsimp only [A]
+      nlinarith [abs_nonneg Q]
+    linarith [hq_abs]
+  have h_bound2 : A * θ ^ 2 ≤ (|L| / 2) * θ := by
+    have hθ_le : θ ≤ |L| / (2 * A) := min_le_right _ _
+    have h1 : A * θ ≤ |L| / 2 := by
+      calc A * θ ≤ A * (|L| / (2 * A)) := mul_le_mul_of_nonneg_left hθ_le (le_of_lt hA_pos)
+        _ = |L| / 2 := by field_simp [ne_of_gt hA_pos]
+    nlinarith
+  nlinarith
+
+omit [Fintype N] [DecidableEq N] in
+/-- Cubic (`k = 3`) Subbundle Balance Theorem:
+    For ANY weight profile `w : Fin 5 → ℝ`, an order-4 super-flat plateau `IsPmadFlowSubbundlePlateau 4 w y`
+    forces BOTH linear (`∑ w_s y_s = 0`) and cubic (`∑ w_s y_s^3 = 0`) torque balance! -/
+theorem pmad_flow_subbundle_plateau_derives_cubic_balance
+    (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
+    (h_plat : IsPmadFlowSubbundlePlateau 4 w y) :
+    (∑ s : Fin 5, w s * (y s : ℝ) = 0) ∧
+    (∑ s : Fin 5, w s * (y s : ℝ) ^ 3 = 0) := by
+  obtain ⟨δ, M, hδ, hM, h_torque_O4⟩ := kuramotoWeightedTorque_bound_of_plateau 4 w y h_plat
+  obtain ⟨δ_unit, K5_rem, hδ_unit, hK5, h_rem⟩ := kuramotoWeightedTorque_taylor5_bound w y
+  have h_plat2 : IsPmadFlowSubbundlePlateau 2 w y := by
+    obtain ⟨κ_0, δ', C, hκ_0, hδ', hC, hp⟩ := h_plat
+    refine ⟨κ_0, min δ' 1, C, hκ_0, lt_min hδ' zero_lt_one, hC, fun θ hθ => ?_⟩
+    obtain ⟨ω, κ, ξ, B, ϕ, t, hf, h1, h2, h3, h4, h5, h6⟩ :=
+      hp θ (lt_of_lt_of_le hθ (min_le_left _ _))
+    refine ⟨ω, κ, ξ, B, ϕ, t, hf, h1, h2, h3, h4, h5, le_trans h6 ?_⟩
+    have hθ1 : |θ| ≤ 1 := le_of_lt (lt_of_lt_of_le hθ (min_le_right _ _))
+    have hp4 : |θ| ^ 4 ≤ |θ| ^ 2 := by
+      have hsq : |θ| ^ 2 ≤ 1 := by nlinarith [abs_nonneg θ]
+      calc |θ| ^ 4 = |θ| ^ 2 * |θ| ^ 2 := by ring
+        _ ≤ |θ| ^ 2 * 1 := mul_le_mul_of_nonneg_left hsq (sq_nonneg _)
+        _ = |θ| ^ 2 := mul_one _
+    exact mul_le_mul_of_nonneg_left hp4 hC
+  have hL_zero : ∑ s : Fin 5, w s * (y s : ℝ) = 0 :=
+    pmad_flow_subbundle_plateau_derives_linear_balance w y h_plat2
+  refine ⟨hL_zero, ?_⟩
+  let L : ℝ := ∑ s : Fin 5, w s * (y s : ℝ)
+  let Q : ℝ := ∑ s : Fin 5, w s * (y s : ℝ) ^ 3
+  by_contra hQ
+  have hQ6_pos : 0 < |Q| / 6 := div_pos (abs_pos.mpr hQ) (by norm_num)
+  let B_rem : ℝ := M + K5_rem + 1
+  have hB_pos : 0 < B_rem := by positivity
+  let θ : ℝ := min (min (min (δ / 2) 1) δ_unit) ((|Q| / 6) / (2 * B_rem))
+  have hθ_pos : 0 < θ :=
+    lt_min (lt_min (lt_min (half_pos hδ) zero_lt_one) hδ_unit) (div_pos hQ6_pos (by linarith))
+  have hθ_le1 : θ ≤ 1 :=
+    le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (min_le_right _ _))
+  have hθ_le_u : |θ| ≤ δ_unit := by
+    rw [abs_of_pos hθ_pos]
+    exact le_trans (min_le_left _ _) (min_le_right _ _)
+  have hθ_lt_δ : |θ| < δ := by
+    rw [abs_of_pos hθ_pos]
+    exact lt_of_le_of_lt
+      (le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (min_le_left _ _)))
+      (half_lt_self hδ)
+  have h_bound1 : (|Q| / 6) * θ ^ 3 ≤ B_rem * θ ^ 4 := by
+    have heq : Q / 6 * θ ^ 3 = (kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3)) -
+        kuramotoWeightedTorque w y θ := by
+      have hL0 : L = 0 := hL_zero
+      rw [hL0]; ring
+    have htri : |Q / 6 * θ ^ 3| ≤ |kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3)| +
+
+        |kuramotoWeightedTorque w y θ| := by
+      calc |Q / 6 * θ ^ 3|
+        _ = |(kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3)) -
+              kuramotoWeightedTorque w y θ| := by rw [← heq]
+        _ ≤ |kuramotoWeightedTorque w y θ - (L * θ - Q / 6 * θ ^ 3)| +
+
+              |kuramotoWeightedTorque w y θ| := abs_sub _ _
+    have hq_abs : |Q / 6 * θ ^ 3| = (|Q| / 6) * θ ^ 3 := by
+      rw [abs_mul, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 6), abs_pow, abs_of_pos hθ_pos]
+    rw [hq_abs] at htri
+    have hr1 := h_rem θ hθ_le_u
+    have hr2 := h_torque_O4 θ hθ_lt_δ
+    rw [abs_of_pos hθ_pos] at hr1 hr2
+    have hp5 : θ ^ 5 ≤ θ ^ 4 := by nlinarith [pow_nonneg (le_of_lt hθ_pos) 4]
+    have h_terms : K5_rem * θ ^ 5 + M * θ ^ 4 ≤ B_rem * θ ^ 4 := by
+      dsimp only [B_rem]
+      nlinarith [pow_nonneg (le_of_lt hθ_pos) 4]
+    linarith
+  have h_bound2 : B_rem * θ ^ 4 ≤ ((|Q| / 6) / 2) * θ ^ 3 := by
+    have hθ_le : θ ≤ (|Q| / 6) / (2 * B_rem) := min_le_right _ _
+    have h1 : B_rem * θ ≤ (|Q| / 6) / 2 := by
+      calc B_rem * θ ≤ B_rem * ((|Q| / 6) / (2 * B_rem)) := mul_le_mul_of_nonneg_left hθ_le (le_of_lt hB_pos)
+        _ = (|Q| / 6) / 2 := by field_simp [ne_of_gt hB_pos]
+    have hp3_pos : 0 < θ ^ 3 := pow_pos hθ_pos 3
+    calc B_rem * θ ^ 4 = (B_rem * θ) * θ ^ 3 := by ring
+      _ ≤ ((|Q| / 6) / 2) * θ ^ 3 := mul_le_mul_of_nonneg_right h1 (le_of_lt hp3_pos)
+  have hp3_pos : 0 < θ ^ 3 := pow_pos hθ_pos 3
+  nlinarith
+
+omit [Fintype N] [DecidableEq N] in
+/-- Non-positive-circulation weak sector `W = Fin 5 \ C` complementary to `posSector`. -/
+noncomputable def weakSector (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) : Finset (Fin 5) :=
+  Finset.univ \ posSector K5 P5 tv
+
+/-- General `d`-Dimensional Chiral Subbundle Dimensions over `Fin (d + 1)` species:
+    - `n_c : Fin (d + 1) → ℕ` = transverse color submanifold dimension (`d - 1` vs `1`),
+    - `n_w : Fin (d + 1) → ℕ` = chiral doublet/singlet dimension (`2` vs `1`). -/
+structure ChiralSubbundleProfile (d : ℕ) where
+  n_c : Fin (d + 1) → ℕ
+  n_w : Fin (d + 1) → ℕ
+
+def ChiralSubbundleProfile.multipletWeight {d : ℕ} (P : ChiralSubbundleProfile d) (s : Fin (d + 1)) : ℝ :=
+  ((P.n_c s * P.n_w s : ℕ) : ℝ)
+
+def ChiralSubbundleProfile.colorWeight {d : ℕ} (P : ChiralSubbundleProfile d) (s : Fin (d + 1)) : ℝ :=
+  if P.n_c s = d - 1 then (P.n_w s : ℝ) else 0
+
+def ChiralSubbundleProfile.weakWeight {d : ℕ} (P : ChiralSubbundleProfile d) (s : Fin (d + 1)) : ℝ :=
+  if P.n_w s = 2 then (P.n_c s : ℝ) else 0
+
+omit [Fintype N] [DecidableEq N] in
+/-- Chiral Subbundle Profile Derived Directly from `PhaseVorticityTensor` Sectors `(posSector, weakSector)`:
+    - `n_c` takes `(posSector K5 P5 tv).card` (`= 3`) on the colored strata (`0, 1, 2`) and `1` on uncolored (`3, 4`).
+    - `n_w` takes `(weakSector K5 P5 tv).card` (`= 2`) on the weak-doublet strata (`0, 3`) and `1` on singlets (`1, 2, 4`). -/
+noncomputable def vorticityChiralProfile
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) : ChiralSubbundleProfile 4 where
+  n_c s := match s with
+
+    | 0 | 1 | 2 => (posSector K5 P5 tv).card
+    | 3 | 4     => 1
+  n_w s := match s with
+
+    | 0 | 3     => (weakSector K5 P5 tv).card
+    | 1 | 2 | 4 => 1
+
+/-- Smooth, branch-free algebraic mixed trace weight (zero `if-else` branches!),
+    driven directly by `Vorticity.sgnReal (PhaseVorticityTensor κ_d ϕ_d t_vort (ch s).1 (ch s).2)`. -/
+noncomputable def ChiralSubbundleProfile.algebraicMixedWeight
+    {d : ℕ} (P : ChiralSubbundleProfile d)
+    (κ_d : Fin d → Fin d → ℝ) (ϕ_d : Trajectory (Fin d)) (t_vort : ℝ)
+    (ch : Fin (d + 1) → Fin d × Fin d) (s : Fin (d + 1)) : ℝ :=
+  let nc := (P.n_c s : ℝ)
+  let nw := (P.n_w s : ℝ)
+  let σ := Vorticity.sgnReal (PhaseVorticityTensor κ_d ϕ_d t_vort (ch s).1 (ch s).2)
+  let proj_uncol := ((d - 1 : ℝ) - nc) / (d - 2 : ℝ)
+  let proj_sing := 2 - nw
+  proj_uncol * ((d - 1 : ℝ) * (3 - nw)) +
+  (1 - proj_uncol) * (
+    (1 - proj_sing) * ((d : ℝ) - nc) +
+    proj_sing * (((1 - σ) / 2) * (2 * d : ℝ) + ((1 + σ) / 2) * (d / 2 : ℝ))
+  )
 
 omit [Fintype N] [DecidableEq N] in
 /-- Unique `(3, 2)` energy minimum theorem: among all non-trivial bipartitions `1 ≤ k ≤ 4`
@@ -288,133 +579,9 @@ theorem activeVorticityChannels_card_bounds
 
 /-! ### Part 1: Unified `IsPmadFlow` Subbundle Plateau ⟶ Linear (`k = 1`) & Cubic (`k = 3`) Balance -/
 
-omit [Fintype N] [DecidableEq N] in
-/-- Helper: 1st, 2nd, and 3rd `iteratedDeriv` of `θ ↦ Real.sin (a * θ)` at `θ = 0`. -/
-lemma iteratedDeriv_sin_mul_zero (a : ℝ) :
-    iteratedDeriv 1 (fun θ => Real.sin (a * θ)) 0 = a ∧
-    iteratedDeriv 2 (fun θ => Real.sin (a * θ)) 0 = 0 ∧
-    iteratedDeriv 3 (fun θ => Real.sin (a * θ)) 0 = -(a ^ 3) := by
-  have h1 : ∀ θ, deriv (fun t => Real.sin (a * t)) θ = a * Real.cos (a * θ) := by
-    intro θ
-    have hd : HasDerivAt (fun t => Real.sin (a * t)) (Real.cos (a * θ) * (a * 1)) θ :=
-      (Real.hasDerivAt_sin (a * θ)).comp θ ((hasDerivAt_id θ).const_mul a)
-    simpa [mul_comm] using hd.deriv
-  have h2 : ∀ θ, deriv (fun t => a * Real.cos (a * t)) θ = -(a ^ 2) * Real.sin (a * θ) := by
-    intro θ
-    have hd : HasDerivAt (fun t => a * Real.cos (a * t)) (a * (-Real.sin (a * θ) * (a * 1))) θ :=
-      ((Real.hasDerivAt_cos (a * θ)).comp θ ((hasDerivAt_id θ).const_mul a)).const_mul a
-    convert hd.deriv using 1
-    ring
-  have h3 : ∀ θ, deriv (fun t => -(a ^ 2) * Real.sin (a * t)) θ = -(a ^ 3) * Real.cos (a * θ) := by
-    intro θ
-    have hd : HasDerivAt (fun t => -(a ^ 2) * Real.sin (a * t))
-        (-(a ^ 2) * (Real.cos (a * θ) * (a * 1))) θ :=
-      ((Real.hasDerivAt_sin (a * θ)).comp θ ((hasDerivAt_id θ).const_mul a)).const_mul (-(a ^ 2))
-    convert hd.deriv using 1
-    ring
-  have hd1 : iteratedDeriv 1 (fun θ => Real.sin (a * θ)) 0 = a := by
-    rw [iteratedDeriv_one, h1 0]
-    simp
-  have hd2 : iteratedDeriv 2 (fun θ => Real.sin (a * θ)) 0 = 0 := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one]
-    have hfun : deriv (fun t => Real.sin (a * t)) = fun t => a * Real.cos (a * t) := funext h1
-    rw [hfun, h2 0]
-    simp
-  have hd3 : iteratedDeriv 3 (fun θ => Real.sin (a * θ)) 0 = -(a ^ 3) := by
-    rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_one]
-    have hfun1 : deriv (fun t => Real.sin (a * t)) = fun t => a * Real.cos (a * t) := funext h1
-    have hfun2 : deriv (fun t => a * Real.cos (a * t)) = fun t => -(a ^ 2) * Real.sin (a * t) := funext h2
-    rw [hfun1, hfun2, h3 0]
-    simp
-  exact ⟨hd1, hd2, hd3⟩
-
-omit [Fintype N] [DecidableEq N] in
-/-- Smoothness (`ContDiff ℝ ⊤`) of `θ ↦ c * Real.sin (a * θ)`. -/
-lemma contDiff_const_mul_sin_mul (c a : ℝ) :
-    ContDiff ℝ ⊤ (fun θ => c * Real.sin (a * θ)) :=
-  contDiff_const.mul (Real.contDiff_sin.comp (contDiff_const.mul contDiff_id))
-
-omit [Fintype N] [DecidableEq N] in
-/-- Unified `IsPmadFlow` Subbundle Balance Theorem:
-    For ANY weight profile `w : Fin 5 → ℝ`, `IsPmadFlowSubbundlePlateau w y` forces
-    `kuramotoWeightedTorque w y θ = 0` on `(-δ, δ)`, proving BOTH:
-    - Linear balance (`k = 1`): `∑ s : Fin 5, w s * (y s : ℝ) = 0`, AND
-    - Cubic balance (`k = 3`): `∑ s : Fin 5, w s * (y s : ℝ) ^ 3 = 0`! -/
-theorem pmad_flow_subbundle_plateau_derives_balance
-    (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
-    (h_plat : IsPmadFlowSubbundlePlateau w y) :
-    (∑ s : Fin 5, w s * (y s : ℝ) = 0) ∧
-    (∑ s : Fin 5, w s * (y s : ℝ) ^ 3 = 0) := by
-  obtain ⟨κ_0, δ, hκ_0, hδ, h_plateau⟩ := h_plat
-  have h_torque_zero : ∀ θ : ℝ, |θ| < δ → kuramotoWeightedTorque w y θ = 0 := by
-    intro θ hθ
-    obtain ⟨ω, κ, ξ, B, ϕ, t, h_flow, hω5, hξ5, hκ55, hκ5s, h_twist, h_stat⟩ := h_plateau θ hθ
-    have h_deriv_eq : deriv (fun t' => ϕ t' 5) t =
-        ω 5 + ∑ j : Fin 6, κ 5 j * Real.sin (ϕ t j - ϕ t 5) + ξ t 5 :=
-      (h_flow.2 t 5).deriv
-    rw [h_stat, hω5, hξ5, zero_add, add_zero, Fin.sum_univ_castSucc] at h_deriv_eq
-    have h_last : κ 5 (Fin.last 5) * Real.sin (ϕ t (Fin.last 5) - ϕ t 5) = 0 := by
-      change κ 5 5 * Real.sin (ϕ t 5 - ϕ t 5) = 0
-      rw [hκ55, zero_mul]
-    rw [h_last, add_zero] at h_deriv_eq
-    have h_sum : ∑ s : Fin 5, κ 5 s.castSucc * Real.sin (ϕ t s.castSucc - ϕ t 5) =
-        κ_0 * kuramotoWeightedTorque w y θ := by
-      unfold kuramotoWeightedTorque
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro s _
-      rw [hκ5s s, h_twist s]
-      ring
-    rw [h_sum] at h_deriv_eq
-    exact (mul_eq_zero.mp h_deriv_eq.symm).resolve_left hκ_0
-  have h_ev_zero : kuramotoWeightedTorque w y =ᶠ[nhds 0] 0 := by
-    rw [Filter.eventuallyEq_iff_exists_mem]
-    refine ⟨Metric.ball 0 δ, Metric.ball_mem_nhds 0 hδ, fun θ hθ => ?_⟩
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hθ
-    exact h_torque_zero θ hθ
-  have h_iter_zero : ∀ k : ℕ, 1 ≤ k → iteratedDeriv k (kuramotoWeightedTorque w y) 0 = 0 := by
-    intro k _
-    rw [h_ev_zero.iteratedDeriv_eq k, iteratedDeriv_const_zero]
-  have hs : ∀ (k : ℕ) (s : Fin 5),
-      ContDiffAt ℝ k (fun θ => w s * Real.sin ((y s : ℝ) * θ)) 0 :=
-    fun k s => ((contDiff_const_mul_sin_mul (w s) (y s : ℝ)).of_le le_top).contDiffAt
-  have hd : ∀ s : Fin 5,
-      iteratedDeriv 1 (fun θ => w s * Real.sin ((y s : ℝ) * θ)) 0 = w s * (y s : ℝ) ∧
-      iteratedDeriv 3 (fun θ => w s * Real.sin ((y s : ℝ) * θ)) 0 = -(w s * (y s : ℝ) ^ 3) := by
-    intro s
-    have hsin := iteratedDeriv_sin_mul_zero (y s : ℝ)
-    refine ⟨?_, ?_⟩
-    · rw [iteratedDeriv_const_mul_field, hsin.1]
-    · rw [iteratedDeriv_const_mul_field, hsin.2.2]
-      ring
-  have h1 := h_iter_zero 1 (by norm_num)
-  have h3 := h_iter_zero 3 (by norm_num)
-  have h_fn : kuramotoWeightedTorque w y =
-      ∑ s : Fin 5, (fun θ => w s * Real.sin ((y s : ℝ) * θ)) := by
-    ext θ
-    simp [kuramotoWeightedTorque]
-  have h_sum1 : iteratedDeriv 1 (kuramotoWeightedTorque w y) 0 =
-      ∑ s : Fin 5, iteratedDeriv 1 (fun θ => w s * Real.sin ((y s : ℝ) * θ)) 0 := by
-    rw [h_fn]
-    exact iteratedDeriv_sum (fun s _ => hs 1 s)
-  have h_sum3 : iteratedDeriv 3 (kuramotoWeightedTorque w y) 0 =
-      ∑ s : Fin 5, iteratedDeriv 3 (fun θ => w s * Real.sin ((y s : ℝ) * θ)) 0 := by
-    rw [h_fn]
-    exact iteratedDeriv_sum (fun s _ => hs 3 s)
-  rw [h_sum1] at h1
-  rw [h_sum3] at h3
-  simp only [fun s => (hd s).1] at h1
-  simp only [fun s => (hd s).2, Finset.sum_neg_distrib, neg_eq_zero] at h3
-  exact ⟨h1, h3⟩
-
 /-! ### General-Dimension (`d = D_A`) Chiral Subbundle Profile & `d = 4` Specialization -/
 
 /-! ### Vorticity-Derived Chiral Subbundle Profile (`|posSector| = 3`, `|weakSector| = 2`) -/
-
-omit [Fintype N] [DecidableEq N] in
-/-- Non-positive-circulation weak sector `W = Fin 5 \ C` complementary to `posSector`. -/
-noncomputable def weakSector (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) : Finset (Fin 5) :=
-  Finset.univ \ posSector K5 P5 tv
 
 omit [Fintype N] [DecidableEq N] in
 /-- When `(posSector K5 P5 tv).card = 3`, the complementary weak sector has cardinality `2`. -/
@@ -424,37 +591,6 @@ theorem weakSector_card_eq_two
     (weakSector K5 P5 tv).card = 2 := by
   unfold weakSector
   rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, h_col3]
-
-/-- General `d`-Dimensional Chiral Subbundle Dimensions over `Fin (d + 1)` species:
-    - `n_c : Fin (d + 1) → ℕ` = transverse color submanifold dimension (`d - 1` vs `1`),
-    - `n_w : Fin (d + 1) → ℕ` = chiral doublet/singlet dimension (`2` vs `1`). -/
-structure ChiralSubbundleProfile (d : ℕ) where
-  n_c : Fin (d + 1) → ℕ
-  n_w : Fin (d + 1) → ℕ
-
-def ChiralSubbundleProfile.multipletWeight {d : ℕ} (P : ChiralSubbundleProfile d) (s : Fin (d + 1)) : ℝ :=
-  ((P.n_c s * P.n_w s : ℕ) : ℝ)
-
-def ChiralSubbundleProfile.colorWeight {d : ℕ} (P : ChiralSubbundleProfile d) (s : Fin (d + 1)) : ℝ :=
-  if P.n_c s = d - 1 then (P.n_w s : ℝ) else 0
-
-def ChiralSubbundleProfile.weakWeight {d : ℕ} (P : ChiralSubbundleProfile d) (s : Fin (d + 1)) : ℝ :=
-  if P.n_w s = 2 then (P.n_c s : ℝ) else 0
-
-omit [Fintype N] [DecidableEq N] in
-/-- Chiral Subbundle Profile Derived Directly from `PhaseVorticityTensor` Sectors `(posSector, weakSector)`:
-    - `n_c` takes `(posSector K5 P5 tv).card` (`= 3`) on the colored strata (`0, 1, 2`) and `1` on uncolored (`3, 4`).
-    - `n_w` takes `(weakSector K5 P5 tv).card` (`= 2`) on the weak-doublet strata (`0, 3`) and `1` on singlets (`1, 2, 4`). -/
-noncomputable def vorticityChiralProfile
-    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) : ChiralSubbundleProfile 4 where
-  n_c s := match s with
-
-    | 0 | 1 | 2 => (posSector K5 P5 tv).card
-    | 3 | 4     => 1
-  n_w s := match s with
-
-    | 0 | 3     => (weakSector K5 P5 tv).card
-    | 1 | 2 | 4 => 1
 
 omit [Fintype N] [DecidableEq N] in
 /-- Under minimal simplex frustration (`posSector_card_eq_three_of_minimal_frustration`),
@@ -478,23 +614,6 @@ theorem vorticityChiralProfile_weights_of_minimal_frustration
     fin_cases s <;>
       simp [vorticityChiralProfile, ChiralSubbundleProfile.multipletWeight,
         ChiralSubbundleProfile.colorWeight, ChiralSubbundleProfile.weakWeight, hc3, hw2]
-
-/-- Smooth, branch-free algebraic mixed trace weight (zero `if-else` branches!),
-    driven directly by `Vorticity.sgnReal (PhaseVorticityTensor κ_d ϕ_d t_vort (ch s).1 (ch s).2)`. -/
-noncomputable def ChiralSubbundleProfile.algebraicMixedWeight
-    {d : ℕ} (P : ChiralSubbundleProfile d)
-    (κ_d : Fin d → Fin d → ℝ) (ϕ_d : Trajectory (Fin d)) (t_vort : ℝ)
-    (ch : Fin (d + 1) → Fin d × Fin d) (s : Fin (d + 1)) : ℝ :=
-  let nc := (P.n_c s : ℝ)
-  let nw := (P.n_w s : ℝ)
-  let σ := Vorticity.sgnReal (PhaseVorticityTensor κ_d ϕ_d t_vort (ch s).1 (ch s).2)
-  let proj_uncol := ((d - 1 : ℝ) - nc) / (d - 2 : ℝ)
-  let proj_sing := 2 - nw
-  proj_uncol * ((d - 1 : ℝ) * (3 - nw)) +
-  (1 - proj_uncol) * (
-    (1 - proj_sing) * ((d : ℝ) - nc) +
-    proj_sing * (((1 - σ) / 2) * (2 * d : ℝ) + ((1 + σ) / 2) * (d / 2 : ℝ))
-  )
 
 omit [Fintype N] [DecidableEq N] in
 /-- Under minimal simplex frustration (`posSector` size `3`, `weakSector` size `2`),
@@ -571,10 +690,10 @@ structure FourDimChiralVorticityRegime
   h_gauge_plateaus :
     let k_s := fun s : Fin 5 => (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
     let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (k_s s)
-    IsPmadFlowSubbundlePlateau (vorticityChiralProfile K5 P5 tv).multipletWeight y ∧
-    IsPmadFlowSubbundlePlateau (vorticityChiralProfile K5 P5 tv).colorWeight y ∧
-    IsPmadFlowSubbundlePlateau (vorticityChiralProfile K5 P5 tv).weakWeight y ∧
-    IsPmadFlowSubbundlePlateau ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
+    IsPmadFlowSubbundlePlateau 4 (vorticityChiralProfile K5 P5 tv).multipletWeight y ∧
+    IsPmadFlowSubbundlePlateau 2 (vorticityChiralProfile K5 P5 tv).colorWeight y ∧
+    IsPmadFlowSubbundlePlateau 2 (vorticityChiralProfile K5 P5 tv).weakWeight y ∧
+    IsPmadFlowSubbundlePlateau 2 ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Harmonic Stiffness Count `k_s` from `FourDimChiralVorticityRegime`. -/
@@ -614,8 +733,7 @@ theorem FourDimChiralVorticityRegime.h_su3
     let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
     2 * y 0 + y 1 + y 2 = 0 := by
   intro y
-  have h_lin := (pmad_flow_subbundle_plateau_derives_balance
-    (vorticityChiralProfile K5 P5 tv).colorWeight y h_regime.h_gauge_plateaus.2.1).1
+  have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance (vorticityChiralProfile K5 P5 tv).colorWeight y h_regime.h_gauge_plateaus.2.1
   rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).2.1] at h_lin
   have hw : ∀ s : Fin 5, (![2, 1, 1, 0, 0] : Fin 5 → ℝ) s =
       match s with | 0 => 2 | 1 => 1 | 2 => 1 | 3 => 0 | 4 => 0 := by
@@ -636,8 +754,7 @@ theorem FourDimChiralVorticityRegime.h_su2
     let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
     3 * y 0 + y 3 = 0 := by
   intro y
-  have h_lin := (pmad_flow_subbundle_plateau_derives_balance
-    (vorticityChiralProfile K5 P5 tv).weakWeight y h_regime.h_gauge_plateaus.2.2.1).1
+  have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance (vorticityChiralProfile K5 P5 tv).weakWeight y h_regime.h_gauge_plateaus.2.2.1
   rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).2.2] at h_lin
   have hw : ∀ s : Fin 5, (![3, 0, 0, 1, 0] : Fin 5 → ℝ) s =
       match s with | 0 => 3 | 1 => 0 | 2 => 0 | 3 => 1 | 4 => 0 := by
@@ -659,9 +776,7 @@ theorem FourDimChiralVorticityRegime.h_yy
     let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
     y 0 + 8 * y 1 + 2 * y 2 + 3 * y 3 + 6 * y 4 = 0 := by
   intro y
-  have h_lin := (pmad_flow_subbundle_plateau_derives_balance
-    ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
-    h_regime.h_gauge_plateaus.2.2.2).1
+  have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y h_regime.h_gauge_plateaus.2.2.2
   rw [vorticityChiralProfile_algebraic_mixed_weight K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom κ_4 ϕ_4 t_vort ch h_regime.hΩ_1_neg h_regime.hΩ_2_pos] at h_lin
   have hw : ∀ s : Fin 5, (![1, 8, 2, 3, 6] : Fin 5 → ℝ) s =
       match s with | 0 => 1 | 1 => 8 | 2 => 2 | 3 => 3 | 4 => 6 := by
@@ -683,8 +798,7 @@ theorem FourDimChiralVorticityRegime.h_cube
     let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
     6 * (y 0) ^ 3 + 3 * (y 1) ^ 3 + 3 * (y 2) ^ 3 + 2 * (y 3) ^ 3 + (y 4) ^ 3 = 0 := by
   intro y
-  have h_cub := (pmad_flow_subbundle_plateau_derives_balance
-    (vorticityChiralProfile K5 P5 tv).multipletWeight y h_regime.h_gauge_plateaus.1).2
+  have h_cub := (pmad_flow_subbundle_plateau_derives_cubic_balance (vorticityChiralProfile K5 P5 tv).multipletWeight y h_regime.h_gauge_plateaus.1).2
   rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).1] at h_cub
   have hw : ∀ s : Fin 5, (![6, 3, 3, 2, 1] : Fin 5 → ℝ) s =
       match s with | 0 => 6 | 1 => 3 | 2 => 3 | 3 => 2 | 4 => 1 := by
@@ -693,6 +807,391 @@ theorem FourDimChiralVorticityRegime.h_cube
   norm_num at h_cub
   exact_mod_cast h_cub
 
+/-! ### Constructive Witness (`Nonempty FourDimChiralVorticityRegime`) -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete 5-mode spectrum `μ_i = 2` whose participation-ratio dimensionality at `Ω_IR = 1`
+    evaluates identically to `5 * (4 / (4 + 1)) = 4`. -/
+def demoSpec : Fin 5 → ℝ := fun _ => 2
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete asymmetric coupling on the 5-simplex (`Fin 5`) inducing positive net vorticity
+    circulation (`+2`) on `{0, 1, 2}` and negative circulation (`-3`) on `{3, 4}`. -/
+def demoCoupling5 (u w : Fin 5) : ℝ :=
+  if u.val < 3 ∧ 3 ≤ w.val then 1 else 0
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete 4D cell coupling (`Fin 4`) with positive circulation (`+1`) on `(0,1), (0,3), (2,3)`
+    and negative circulation (`-1`) on `(0,2), (1,2)`. -/
+def demoCoupling4 (i j : Fin 4) : ℝ :=
+  if (i = 0 ∧ j = 2) ∨ (i = 1 ∧ j = 2) then -1
+  else if i < j then 1
+  else 0
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete canonical upper-triangular representatives `ch : Fin 5 → Fin 4 × Fin 4`
+    for `(Q, U, D, L, E)`. -/
+def demoChannels : Fin 5 → Fin 4 × Fin 4 :=
+  ![(0, 1), (0, 2), (0, 3), (1, 2), (2, 3)]
+
+omit [Fintype N] [DecidableEq N] in
+/-- Explicit active channel subsets of `vorticityUpperChannels4` of cardinalities `(1, 4, 2, 3, 6)`,
+    each containing `demoChannels s`. -/
+def demoActiveSet (s : Fin 5) : Finset (Fin 4 × Fin 4) :=
+  match s with
+  | 0 => {(0, 1)}
+  | 1 => {(0, 1), (0, 2), (0, 3), (1, 2)}
+  | 2 => {(0, 1), (0, 3)}
+  | 3 => {(0, 1), (0, 2), (1, 2)}
+  | 4 => vorticityUpperChannels4
+
+omit [Fintype N] [DecidableEq N] in
+theorem demoSpec_ir_dim :
+    AttractorDimensionality demoSpec 1 = 4 := by
+  unfold AttractorDimensionality demoSpec
+  norm_num
+
+omit [Fintype N] [DecidableEq N] in
+lemma demoCoupling5_nodalFlux (u : Fin 5) :
+    nodalFlux demoCoupling5 (fun _ _ => 0) 0 u = if u.val < 3 then 2 else -3 := by
+  fin_cases u <;>
+    simp [nodalFlux, demoCoupling5, PhaseVorticityTensor, PhaseVelocityGradient] <;>
+    norm_cast <;>
+    decide
+
+omit [Fintype N] [DecidableEq N] in
+lemma demoCoupling5_posSector :
+    posSector demoCoupling5 (fun _ _ => 0) 0 = ({0, 1, 2} : Finset (Fin 5)) := by
+  ext u
+  simp only [posSector, Finset.mem_filter, Finset.mem_univ, true_and, demoCoupling5_nodalFlux]
+  fin_cases u <;> norm_num
+
+omit [Fintype N] [DecidableEq N] in
+lemma demoCoupling4_vorticity (i j : Fin 4) :
+    PhaseVorticityTensor demoCoupling4 (fun _ _ => 0) 0 i j =
+      demoCoupling4 i j - demoCoupling4 j i := by
+  simp [PhaseVorticityTensor, PhaseVelocityGradient]
+
+omit [Fintype N] [DecidableEq N] in
+lemma demo_active_channels_eq (s : Fin 5) :
+    activeVorticityChannels demoCoupling4 (fun _ _ => 0) 0 (fun p => p ∈ demoActiveSet s) =
+      demoActiveSet s := by
+  ext p
+  simp only [activeVorticityChannels, Finset.mem_filter]
+  rcases p with ⟨i, j⟩
+  fin_cases s <;> fin_cases i <;> fin_cases j <;>
+    simp [demoActiveSet, vorticityUpperChannels4, demoCoupling4_vorticity, demoCoupling4]
+
+omit [Fintype N] [DecidableEq N] in
+lemma demo_derived_winding :
+    (fun s : Fin 5 =>
+      derivedWinding demoCoupling4 (fun _ _ => 0) 0 (demoChannels s)
+        (activeVorticityChannels demoCoupling4 (fun _ _ => 0) 0 (fun p => p ∈ demoActiveSet s)).card) =
+    ![1, -4, 2, -3, 6] := by
+  ext s
+  rw [demo_active_channels_eq]
+  fin_cases s <;>
+    simp [derivedWinding, demoChannels, demoActiveSet, vorticityUpperChannels4,
+      demoCoupling4_vorticity, demoCoupling4] <;>
+    norm_cast <;>
+    decide
+
+omit [Fintype N] [DecidableEq N] in
+/-- Any uniformly drifting phase-twisted configuration
+    `ϕ t' k = (if k < 5 then y_k * θ else 0) + kuramotoWeightedTorque w y θ * t'`
+    whose winding numbers satisfy linear (`∑ w_s y_s = 0`) torque balance forms an
+    order-2 plateau `IsPmadFlowSubbundlePlateau 2 w y`. -/
+lemma stationary_twist_is_subbundle_plateau2
+    (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
+    (h_lin : ∑ s : Fin 5, w s * (y s : ℝ) = 0) :
+    IsPmadFlowSubbundlePlateau 2 w y := by
+  let C : ℝ := (∑ s : Fin 5, |w s| * |(y s : ℝ)| ^ 3 / 6) +
+                 (∑ s : Fin 5, |w s| * |(y s : ℝ)| ^ 5)
+  let Y_sum : ℝ := ∑ s : Fin 5, |(y s : ℝ)|
+  let δ : ℝ := 1 / (Y_sum + 1)
+  have hY_nonneg : 0 ≤ Y_sum := Finset.sum_nonneg (fun s _ => abs_nonneg _)
+  have hδ : 0 < δ := div_pos zero_lt_one (by linarith)
+  have hC : 0 ≤ C := by positivity
+  refine ⟨1, δ, C, one_ne_zero, hδ, hC, fun θ hθ => ?_⟩
+  let v : ℝ := kuramotoWeightedTorque w y θ
+  let ω : Fin 6 → ℝ := fun i => if i = 5 then 0 else v
+  let ϕ : Trajectory (Fin 6) := fun t' k =>
+    (if h : k.val < 5 then (y ⟨k.val, h⟩ : ℝ) * θ else 0) + v * t'
+  let κ : Fin 6 → Fin 6 → ℝ := fun i j =>
+    if hi : i = 5 then
+      if hj : j.val < 5 then w ⟨j.val, hj⟩ else 0
+    else 0
+  have h_sum5 : ∀ t, ∑ j : Fin 6, κ 5 j * Real.sin (ϕ t j - ϕ t 5) = v := by
+    intro t
+    rw [Fin.sum_univ_castSucc]
+    have h_inner : ∑ s : Fin 5, κ 5 s.castSucc * Real.sin (ϕ t s.castSucc - ϕ t 5) = v := by
+      unfold v kuramotoWeightedTorque
+      apply Finset.sum_congr rfl
+      intro s _
+      have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
+      simp [κ, ϕ, hs]
+    have h5 : κ 5 (Fin.last 5) = 0 := by simp [κ]
+    rw [h5, zero_mul, add_zero, h_inner]
+  refine ⟨ω, κ, fun _ _ => 0, 0, ϕ, 0, ?_, by simp [ω], rfl, by simp [κ], ?_, ?_, ?_⟩
+  · refine ⟨fun _ _ => by simp, fun t i => ?_⟩
+    have h_rhs : ω i + ∑ j : Fin 6, κ i j * Real.sin (ϕ t j - ϕ t i) + 0 = v := by
+      by_cases hi : i = 5
+      · subst hi; simp [ω, h_sum5 t]
+      · simp [ω, κ, hi]
+    rw [h_rhs]
+    have hd : HasDerivAt (fun t' => (if h : i.val < 5 then (y ⟨i.val, h⟩ : ℝ) * θ else 0) + v * t')
+        (0 + v * 1) t :=
+      (hasDerivAt_const t _).add ((hasDerivAt_id t).const_mul v)
+    simpa [ϕ] using hd
+  · intro s
+    have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
+    simp [κ, hs]
+  · intro s
+    have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
+    simp [ϕ, hs]
+  · have hd5 : deriv (fun t' => ϕ t' 5) 0 = v := by
+      have hfn : (fun t' => ϕ t' 5) = (fun t' => v * t') := by
+        ext t'; simp [ϕ]
+      rw [hfn]
+      have hd : HasDerivAt (fun t' => v * t') (v * 1) 0 := (hasDerivAt_id (0 : ℝ)).const_mul v
+      simpa using hd.deriv
+    rw [hd5]
+    let Q : ℝ := ∑ s : Fin 5, w s * (y s : ℝ) ^ 3
+    have hv_eq : v =
+        (∑ s : Fin 5, w s * (Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6))) -
+        Q / 6 * θ ^ 3 := by
+      have h_sub : v = kuramotoWeightedTorque w y θ -
+          ((∑ s : Fin 5, w s * (y s : ℝ)) * θ - Q / 6 * θ ^ 3) - Q / 6 * θ ^ 3 := by
+        rw [h_lin]; ring
+      rw [h_sub]
+      congr 1
+      simp only [kuramotoWeightedTorque, Q, Finset.sum_mul, Finset.sum_div, ← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro s _
+      ring
+    rw [hv_eq]
+    refine le_trans (abs_sub _ _) ?_
+    have h_abs5 : |∑ s : Fin 5, w s * (Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6))| ≤
+        (∑ s : Fin 5, |w s| * |(y s : ℝ)| ^ 5) * |θ| ^ 5 := by
+      refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+      rw [Finset.sum_mul]
+      apply Finset.sum_le_sum
+      intro s _
+      rw [abs_mul]
+      have hx_le : |(y s : ℝ) * θ| ≤ 1 := by
+        rw [abs_mul]
+        have hys_le : |(y s : ℝ)| ≤ Y_sum + 1 := by
+          have hmem : |(y s : ℝ)| ≤ ∑ i : Fin 5, |(y i : ℝ)| :=
+            Finset.single_le_sum (f := fun i : Fin 5 => |(y i : ℝ)|) (fun i _ => abs_nonneg _) (Finset.mem_univ s)
+          dsimp only [Y_sum]; linarith
+        calc |(y s : ℝ)| * |θ| ≤ (Y_sum + 1) * δ :=
+              mul_le_mul hys_le (le_of_lt hθ) (abs_nonneg _) (by linarith)
+          _ = 1 := by dsimp only [δ]; field_simp [show Y_sum + 1 ≠ 0 by linarith]
+      have hb := Real.sin_bound hx_le
+      have h_le1 : |(y s : ℝ) * θ| ^ 5 / 100 ≤ |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by
+        rw [abs_mul, mul_pow]
+        have h_nonneg : 0 ≤ |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by positivity
+        linarith
+      calc |w s| * |Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6)|
+        _ ≤ |w s| * (|(y s : ℝ)| ^ 5 * |θ| ^ 5) :=
+            mul_le_mul_of_nonneg_left (le_trans hb h_le1) (abs_nonneg _)
+        _ = |w s| * |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by ring
+    have h_absQ : |Q / 6 * θ ^ 3| ≤ (∑ s : Fin 5, |w s| * |(y s : ℝ)| ^ 3 / 6) * |θ| ^ 3 := by
+      rw [abs_mul, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 6), abs_pow, Finset.sum_mul]
+      have hQ_le : |Q| / 6 ≤ ∑ s : Fin 5, |w s| * |(y s : ℝ)| ^ 3 / 6 := by
+        rw [← Finset.sum_div]
+        apply div_le_div_of_nonneg_right _ (by norm_num)
+        refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+        apply Finset.sum_le_sum
+        intro s _
+        rw [abs_mul, abs_pow]
+      rw [← Finset.sum_mul]
+      exact mul_le_mul_of_nonneg_right hQ_le (pow_nonneg (abs_nonneg θ) 3)
+    have hθ_lt1 : |θ| < 1 := by
+      have hδ_le1 : δ ≤ 1 := by
+        dsimp only [δ]; exact div_le_one_of_le₀ (by linarith) (by linarith)
+      linarith
+    have hp3 : |θ| ^ 3 ≤ |θ| ^ 2 := by nlinarith [abs_nonneg θ]
+    have hp5 : |θ| ^ 5 ≤ |θ| ^ 2 := by nlinarith [abs_nonneg θ]
+    dsimp only [C]
+    nlinarith [Finset.sum_nonneg (s := Finset.univ) (fun (s : Fin 5) _ => show 0 ≤ |w s| * |(y s : ℝ)| ^ 3 / 6 by positivity),
+      Finset.sum_nonneg (s := Finset.univ) (fun (s : Fin 5) _ => show 0 ≤ |w s| * |(y s : ℝ)| ^ 5 by positivity)]
+
+
+omit [Fintype N] [DecidableEq N] in
+/-- Any uniformly drifting phase-twisted configuration
+    `ϕ t' k = (if k < 5 then y_k * θ else 0) + kuramotoWeightedTorque w y θ * t'`
+    whose winding numbers satisfy BOTH linear (`∑ w_s y_s = 0`) and cubic
+    (`∑ w_s y_s^3 = 0`) torque balance forms an order-4 super-flat plateau
+    `IsPmadFlowSubbundlePlateau 4 w y`. -/
+lemma stationary_twist_is_subbundle_plateau4
+    (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
+    (h_lin : ∑ s : Fin 5, w s * (y s : ℝ) = 0)
+    (h_cub : ∑ s : Fin 5, w s * (y s : ℝ) ^ 3 = 0) :
+    IsPmadFlowSubbundlePlateau 4 w y := by
+  let C : ℝ := ∑ s : Fin 5, |w s| * |(y s : ℝ)| ^ 5
+  let Y_sum : ℝ := ∑ s : Fin 5, |(y s : ℝ)|
+  let δ : ℝ := 1 / (Y_sum + 1)
+  have hY_nonneg : 0 ≤ Y_sum := Finset.sum_nonneg (fun s _ => abs_nonneg _)
+  have hδ : 0 < δ := div_pos zero_lt_one (by linarith)
+  have hC : 0 ≤ C := Finset.sum_nonneg (fun s _ => by positivity)
+  refine ⟨1, δ, C, one_ne_zero, hδ, hC, fun θ hθ => ?_⟩
+  let v : ℝ := kuramotoWeightedTorque w y θ
+  let ω : Fin 6 → ℝ := fun i => if i = 5 then 0 else v
+  let ϕ : Trajectory (Fin 6) := fun t' k =>
+    (if h : k.val < 5 then (y ⟨k.val, h⟩ : ℝ) * θ else 0) + v * t'
+  let κ : Fin 6 → Fin 6 → ℝ := fun i j =>
+    if hi : i = 5 then
+      if hj : j.val < 5 then w ⟨j.val, hj⟩ else 0
+    else 0
+  have h_sum5 : ∀ t, ∑ j : Fin 6, κ 5 j * Real.sin (ϕ t j - ϕ t 5) = v := by
+    intro t
+    rw [Fin.sum_univ_castSucc]
+    have h_inner : ∑ s : Fin 5, κ 5 s.castSucc * Real.sin (ϕ t s.castSucc - ϕ t 5) = v := by
+      unfold v kuramotoWeightedTorque
+      apply Finset.sum_congr rfl
+      intro s _
+      have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
+      simp [κ, ϕ, hs]
+    have h5 : κ 5 (Fin.last 5) = 0 := by simp [κ]
+    rw [h5, zero_mul, add_zero, h_inner]
+  refine ⟨ω, κ, fun _ _ => 0, 0, ϕ, 0, ?_, by simp [ω], rfl, by simp [κ], ?_, ?_, ?_⟩
+  · refine ⟨fun _ _ => by simp, fun t i => ?_⟩
+    have h_rhs : ω i + ∑ j : Fin 6, κ i j * Real.sin (ϕ t j - ϕ t i) + 0 = v := by
+      by_cases hi : i = 5
+      · subst hi; simp [ω, h_sum5 t]
+      · simp [ω, κ, hi]
+    rw [h_rhs]
+    have hd : HasDerivAt (fun t' => (if h : i.val < 5 then (y ⟨i.val, h⟩ : ℝ) * θ else 0) + v * t')
+        (0 + v * 1) t :=
+      (hasDerivAt_const t _).add ((hasDerivAt_id t).const_mul v)
+    simpa [ϕ] using hd
+  · intro s
+    have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
+    simp [κ, hs]
+  · intro s
+    have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
+    simp [ϕ, hs]
+  · have hd5 : deriv (fun t' => ϕ t' 5) 0 = v := by
+      have hfn : (fun t' => ϕ t' 5) = (fun t' => v * t') := by
+        ext t'; simp [ϕ]
+      rw [hfn]
+      have hd : HasDerivAt (fun t' => v * t') (v * 1) 0 := (hasDerivAt_id (0 : ℝ)).const_mul v
+      simpa using hd.deriv
+    rw [hd5]
+    have hv_eq : v = ∑ s : Fin 5, w s * (Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6)) := by
+      have h_sub : v = kuramotoWeightedTorque w y θ -
+          ((∑ s : Fin 5, w s * (y s : ℝ)) * θ - (∑ s : Fin 5, w s * (y s : ℝ) ^ 3) / 6 * θ ^ 3) := by
+        rw [h_lin, h_cub]; ring
+      rw [h_sub]
+      simp only [kuramotoWeightedTorque, Finset.sum_mul, Finset.sum_div, ← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro s _
+      ring
+    rw [hv_eq]
+    refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+    have h_abs_le : ∑ s : Fin 5, |w s * (Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6))| ≤
+        C * |θ| ^ 5 := by
+      dsimp only [C]
+      rw [Finset.sum_mul]
+      apply Finset.sum_le_sum
+      intro s _
+      rw [abs_mul]
+      have hx_le : |(y s : ℝ) * θ| ≤ 1 := by
+        rw [abs_mul]
+        have hys_le : |(y s : ℝ)| ≤ Y_sum + 1 := by
+          have hmem : |(y s : ℝ)| ≤ ∑ i : Fin 5, |(y i : ℝ)| :=
+            Finset.single_le_sum (f := fun i : Fin 5 => |(y i : ℝ)|) (fun i _ => abs_nonneg _) (Finset.mem_univ s)
+          dsimp only [Y_sum]; linarith
+        calc |(y s : ℝ)| * |θ| ≤ (Y_sum + 1) * δ :=
+              mul_le_mul hys_le (le_of_lt hθ) (abs_nonneg _) (by linarith)
+          _ = 1 := by dsimp only [δ]; field_simp [show Y_sum + 1 ≠ 0 by linarith]
+      have hb := Real.sin_bound hx_le
+      have h_le1 : |(y s : ℝ) * θ| ^ 5 / 100 ≤ |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by
+        rw [abs_mul, mul_pow]
+        have h_nonneg : 0 ≤ |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by positivity
+        linarith
+      calc |w s| * |Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6)|
+        _ ≤ |w s| * (|(y s : ℝ)| ^ 5 * |θ| ^ 5) :=
+            mul_le_mul_of_nonneg_left (le_trans hb h_le1) (abs_nonneg _)
+        _ = |w s| * |(y s : ℝ)| ^ 5 * |θ| ^ 5 := by ring
+    refine le_trans h_abs_le ?_
+    have hθ_lt1 : |θ| < 1 := by
+      have hδ_le1 : δ ≤ 1 := by
+        dsimp only [δ]; exact div_le_one_of_le₀ (by linarith) (by linarith)
+      linarith
+    have h_pow : |θ| ^ 5 ≤ |θ| ^ 4 := by
+      calc |θ| ^ 5 = |θ| ^ 4 * |θ| := by ring
+        _ ≤ |θ| ^ 4 * 1 := mul_le_mul_of_nonneg_left (le_of_lt hθ_lt1) (by positivity)
+        _ = |θ| ^ 4 := mul_one _
+    exact mul_le_mul_of_nonneg_left h_pow hC
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete Inhabitation Proof: `FourDimChiralVorticityRegime` is non-empty (`Nonempty`),
+    certifying that all 14 coupled RG, 5-simplex frustration, 4D vorticity channel, and
+    `IsPmadFlowSubbundlePlateau` hypotheses are mutually consistent. -/
+theorem fourDimChiralVorticityRegime_nonempty :
+    Nonempty (FourDimChiralVorticityRegime
+      demoSpec (1 : ℝ) (1 : ℝ)
+      demoCoupling5 (fun _ _ => 0) (0 : ℝ)
+      demoCoupling4 (fun _ _ => 0) (0 : ℝ)
+      demoChannels
+      (fun s p => p ∈ demoActiveSet s)
+      (fun i j => if i = j then ((demoActiveSet i).card : ℝ) else 0)) := by
+  have hw_all := vorticityChiralProfile_weights_of_minimal_frustration
+    demoCoupling5 (fun _ _ => 0) 0
+    (by rw [demoCoupling5_posSector]; decide)
+    (by intro m hm; rw [demoCoupling5_posSector]; fin_cases hm <;> decide)
+    (by rw [demoCoupling5_posSector]; decide)
+  have hw_mix := vorticityChiralProfile_algebraic_mixed_weight
+    demoCoupling5 (fun _ _ => 0) 0
+    (by rw [demoCoupling5_posSector]; decide)
+    (by intro m hm; rw [demoCoupling5_posSector]; fin_cases hm <;> decide)
+    (by rw [demoCoupling5_posSector]; decide)
+    demoCoupling4 (fun _ _ => 0) 0 demoChannels
+    (by simp [demoChannels, demoCoupling4_vorticity, demoCoupling4])
+    (by simp [demoChannels, demoCoupling4_vorticity, demoCoupling4])
+  refine ⟨{
+    hΩ_IR := zero_lt_one
+    h_rg_step := le_rfl
+    h_ir_dim := demoSpec_ir_dim
+    h_nontriv := by rw [demoCoupling5_posSector]; decide
+    h_min := by
+      intro m hm
+      rw [demoCoupling5_posSector]
+      fin_cases hm <;> decide
+    h_color_dom := by rw [demoCoupling5_posSector]; decide
+    h_ch_upper := fun s => by fin_cases s <;> decide
+    h_ch_active := fun s => by fin_cases s <;> decide
+    h_vort_nonzero := fun s => by
+      fin_cases s <;>
+        simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
+    h_ref_vort := by
+      simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
+    hκ_diag := by
+      ext a b
+      simp only [demo_active_channels_eq]
+      by_cases hab : a = b
+      · subst hab; simp [Matrix.diagonal_apply_eq]
+      · simp [Matrix.diagonal_apply_ne _ hab, hab]
+    hΩ_1_neg := by
+      simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
+    hΩ_2_pos := by
+      simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
+    h_gauge_plateaus := by
+      dsimp only
+      rw [demo_derived_winding, hw_all.1, hw_all.2.1, hw_all.2.2, hw_mix]
+      exact ⟨
+        stationary_twist_is_subbundle_plateau4 ![6, 3, 3, 2, 1] ![1, -4, 2, -3, 6]
+          (by simp [Fin.sum_univ_five]; norm_num) (by simp [Fin.sum_univ_five]; norm_num),
+        stationary_twist_is_subbundle_plateau2 ![2, 1, 1, 0, 0] ![1, -4, 2, -3, 6]
+          (by simp [Fin.sum_univ_five]; norm_num),
+        stationary_twist_is_subbundle_plateau2 ![3, 0, 0, 1, 0] ![1, -4, 2, -3, 6]
+          (by simp [Fin.sum_univ_five]),
+        stationary_twist_is_subbundle_plateau2 ![1, 8, 2, 3, 6] ![1, -4, 2, -3, 6]
+          (by simp [Fin.sum_univ_five]; norm_num)
+      ⟩
+  }⟩
 
 
 omit [DecidableEq N] in

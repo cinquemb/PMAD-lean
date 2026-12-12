@@ -1,7 +1,11 @@
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Order.Filter.Basic
-import Mathlib.Topology.Basic
-import Mathlib.Analysis.SpecialFunctions.Exp
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Order.Filter.Basic
+public import Mathlib.Topology.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
+
+@[expose] public section
 
 namespace PMADLean.Axioms
 
