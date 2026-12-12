@@ -104,6 +104,82 @@ def simplexFrustration (k : ℕ) : ℕ :=
   Nat.choose k 2 + Nat.choose (5 - k) 2 +
   2 * (Nat.choose k 3 + Nat.choose (5 - k) 3)
 
+/-- Predicate asserting that every rational multiplet ratio in `assignment : Fin 5 → Fin n → ℚ`
+    is realized in magnitude `|(assignment s f : ℝ)| * ω_ref = ω_hit` inside `resonanceScan K_eff cfg`
+    within the IR domain-of-validity band `[0, cfg.ω_max]`. -/
+def RealizedBySpectralScan
+    (K_eff : DynamicStiffnessOperator N) (cfg : SpectralScanConfig)
+    (ω_ref : ℝ) (assignment : Fin 5 → Fin n → ℚ) : Prop :=
+  cfg.D_A = 4 ∧ 0 < ω_ref ∧
+  ∀ (s : Fin 5) (f : Fin n),
+    ∃ ω_hit ∈ resonanceScan K_eff cfg,
+      0 ≤ ω_hit ∧ ω_hit ≤ cfg.ω_max ∧
+
+      |(assignment s f : ℝ)| * ω_ref = ω_hit
+
+
+omit [Fintype N] [DecidableEq N] in
+/-- Independent Vorticity Channels on a 4D Fixed-Point Cell (`Fin 4`):
+    Canonical upper-triangular 2-plane index set `{ (i, j) : Fin 4 × Fin 4 | i < j }` of
+    cardinality `6`. By `Vorticity.vorticity_tensor_antisymmetric`, every diagonal entry
+    `PhaseVorticityTensor κ ϕ t i i` vanishes and every lower-triangular entry `j < i`
+    equals `-PhaseVorticityTensor κ ϕ t j i`, so all `16` components of `PhaseVorticityTensor`
+    on `Fin 4` are uniquely determined by these `6` channels. -/
+def vorticityUpperChannels4 : Finset (Fin 4 × Fin 4) :=
+  Finset.univ.filter (fun p : Fin 4 × Fin 4 => p.1 < p.2)
+
+/-- PMAD Dynamic Stiffness Operator constructed directly from the
+    full `TimeAveragedStiffnessMatrix κ ϕ T` (`Dynamics.lean`) and effective attractor
+    dimensionality `D_A` (`Metrics.lean` / `Renormalization.lean`):
+    `K_eff(D_A, ω) = (ω • 1 - TimeAveragedStiffnessMatrix κ ϕ T) + (D_A - 4)^2 • 1`. -/
+noncomputable def pmadDynamicStiffness
+    (κ : N → N → ℝ) (ϕ : Trajectory N) (T : ℝ) : DynamicStiffnessOperator N :=
+  fun D_A ω =>
+    (ω • (1 : Matrix N N ℝ) - TimeAveragedStiffnessMatrix κ ϕ T) +
+      ((D_A - 4) ^ 2) • (1 : Matrix N N ℝ)
+
+
+omit [Fintype N] [DecidableEq N] in
+/-- Signed Winding Number Derived Directly from Harmonic Stiffness `k : ℕ` and
+    `PhaseVorticityTensor` Circulation Orientation (Zero Circularity). -/
+noncomputable def derivedWinding
+    (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
+    (ch : Fin 4 × Fin 4) (k : ℕ) : ℤ :=
+  if 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort ch.1 ch.2 then (k : ℤ) else -(k : ℤ)
+
+/-- Active Independent Vorticity Channels for Mode `P` on `Fin 4`:
+    Filters the `6` antisymmetry-reduced upper-triangular 2-planes (`vorticityUpperChannels4`)
+    to those carrying non-zero circulation `PhaseVorticityTensor κ ϕ t p.1 p.2 ≠ 0` and
+    satisfying the mode-selection predicate `P p`. -/
+noncomputable def activeVorticityChannels
+    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ)
+    (P : Fin 4 × Fin 4 → Prop) : Finset (Fin 4 × Fin 4) := by
+  classical
+  exact vorticityUpperChannels4.filter (fun p => PhaseVorticityTensor κ ϕ t p.1 p.2 ≠ 0 ∧ P p)
+
+omit [Fintype N] [DecidableEq N] in
+/-- Weighted Kuramoto Subbundle Torque across the 5 Chiral Species (`Q, U, D, L, E`):
+    `T_w(y, θ) = ∑_{s : Fin 5} w s * sin(y s * θ)`. -/
+noncomputable def kuramotoWeightedTorque (w : Fin 5 → ℝ) (y : Fin 5 → ℤ) (θ : ℝ) : ℝ :=
+  ∑ s : Fin 5, w s * Real.sin ((y s : ℝ) * θ)
+
+omit [Fintype N] [DecidableEq N] in
+/-- Stationary `IsPmadFlow` Arnold-Tongue Plateau for Subbundle Weight Profile `w : Fin 5 → ℝ`:
+    States that across a local phase-twist neighborhood `θ ∈ (-δ, δ)` (`0 < δ`), there exists
+    an `IsPmadFlow` trajectory on `Fin 6` (species `0..4` plus reference node `5`) with
+    coupling weights `κ 5 s = κ_0 * w s` (`κ_0 ≠ 0`) and phase twists `ϕ t s - ϕ t 5 = (y s : ℝ) * θ`
+    such that the reference node remains stationary (`deriv (fun t' => ϕ t' 5) t = 0`). -/
+def IsPmadFlowSubbundlePlateau (w : Fin 5 → ℝ) (y : Fin 5 → ℤ) : Prop :=
+  ∃ (κ_0 δ : ℝ), κ_0 ≠ 0 ∧ 0 < δ ∧
+    ∀ θ : ℝ, |θ| < δ →
+      ∃ (ω : Fin 6 → ℝ) (κ : Fin 6 → Fin 6 → ℝ) (ξ : ℝ → Fin 6 → ℝ) (B : ℝ)
+        (ϕ : Trajectory (Fin 6)) (t : ℝ),
+        IsPmadFlow ϕ ω κ ξ B ∧
+        ω 5 = 0 ∧ ξ t 5 = 0 ∧ κ 5 5 = 0 ∧
+        (∀ s : Fin 5, κ 5 s.castSucc = κ_0 * w s) ∧
+        (∀ s : Fin 5, ϕ t s.castSucc - ϕ t 5 = (y s : ℝ) * θ) ∧
+        deriv (fun t' => ϕ t' 5) t = 0
+
 omit [Fintype N] [DecidableEq N] in
 /-- Unique `(3, 2)` energy minimum theorem: among all non-trivial bipartitions `1 ≤ k ≤ 4`
     of `Fin 5`, `simplexFrustration` uniquely minimizes at `k = 3` (and its dual `k = 2`),
@@ -154,33 +230,8 @@ theorem generation_count_locked_to_three
     Fintype.card (GenerationSector K5 P5 tv) = 3 := by
   rw [Fintype.card_coe]
   exact posSector_card_eq_three_of_minimal_frustration K5 P5 tv h_nontriv h_min h_color_dom
-
-/-- Predicate asserting that every rational multiplet ratio in `assignment : Fin 5 → Fin n → ℚ`
-    is realized in magnitude `|(assignment s f : ℝ)| * ω_ref = ω_hit` inside `resonanceScan K_eff cfg`
-    within the IR domain-of-validity band `[0, cfg.ω_max]`. -/
-def RealizedBySpectralScan
-    (K_eff : DynamicStiffnessOperator N) (cfg : SpectralScanConfig)
-    (ω_ref : ℝ) (assignment : Fin 5 → Fin n → ℚ) : Prop :=
-  cfg.D_A = 4 ∧ 0 < ω_ref ∧
-  ∀ (s : Fin 5) (f : Fin n),
-    ∃ ω_hit ∈ resonanceScan K_eff cfg,
-      0 ≤ ω_hit ∧ ω_hit ≤ cfg.ω_max ∧
-
-      |(assignment s f : ℝ)| * ω_ref = ω_hit
-
   
 /-! ### PMAD RG Flow & PhaseVorticityTensor Chiral Spectrum Emergence -/
-
-
-omit [Fintype N] [DecidableEq N] in
-/-- Independent Vorticity Channels on a 4D Fixed-Point Cell (`Fin 4`):
-    Canonical upper-triangular 2-plane index set `{ (i, j) : Fin 4 × Fin 4 | i < j }` of
-    cardinality `6`. By `Vorticity.vorticity_tensor_antisymmetric`, every diagonal entry
-    `PhaseVorticityTensor κ ϕ t i i` vanishes and every lower-triangular entry `j < i`
-    equals `-PhaseVorticityTensor κ ϕ t j i`, so all `16` components of `PhaseVorticityTensor`
-    on `Fin 4` are uniquely determined by these `6` channels. -/
-def vorticityUpperChannels4 : Finset (Fin 4 × Fin 4) :=
-  Finset.univ.filter (fun p : Fin 4 × Fin 4 => p.1 < p.2)
 
 /-- Diagonal vanishing of `PhaseVorticityTensor` derived directly from
     `Vorticity.vorticity_tensor_antisymmetric`. -/
@@ -210,36 +261,6 @@ theorem phaseVorticityTensor_determined_by_upper4
     refine ⟨(j, i), ?_, Or.inr (Vorticity.vorticity_tensor_antisymmetric κ ϕ t i j)⟩
     simp [vorticityUpperChannels4, hji]
 
-/-- PMAD Dynamic Stiffness Operator constructed directly from the
-    full `TimeAveragedStiffnessMatrix κ ϕ T` (`Dynamics.lean`) and effective attractor
-    dimensionality `D_A` (`Metrics.lean` / `Renormalization.lean`):
-    `K_eff(D_A, ω) = (ω • 1 - TimeAveragedStiffnessMatrix κ ϕ T) + (D_A - 4)^2 • 1`. -/
-noncomputable def pmadDynamicStiffness
-    (κ : N → N → ℝ) (ϕ : Trajectory N) (T : ℝ) : DynamicStiffnessOperator N :=
-  fun D_A ω =>
-    (ω • (1 : Matrix N N ℝ) - TimeAveragedStiffnessMatrix κ ϕ T) +
-      ((D_A - 4) ^ 2) • (1 : Matrix N N ℝ)
-
-
-omit [Fintype N] [DecidableEq N] in
-/-- Signed Winding Number Derived Directly from Harmonic Stiffness `k : ℕ` and
-    `PhaseVorticityTensor` Circulation Orientation (Zero Circularity). -/
-noncomputable def derivedWinding
-    (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
-    (ch : Fin 4 × Fin 4) (k : ℕ) : ℤ :=
-  if 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort ch.1 ch.2 then (k : ℤ) else -(k : ℤ)
-
-
-/-- Active Independent Vorticity Channels for Mode `P` on `Fin 4`:
-    Filters the `6` antisymmetry-reduced upper-triangular 2-planes (`vorticityUpperChannels4`)
-    to those carrying non-zero circulation `PhaseVorticityTensor κ ϕ t p.1 p.2 ≠ 0` and
-    satisfying the mode-selection predicate `P p`. -/
-noncomputable def activeVorticityChannels
-    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ)
-    (P : Fin 4 × Fin 4 → Prop) : Finset (Fin 4 × Fin 4) := by
-  classical
-  exact vorticityUpperChannels4.filter (fun p => PhaseVorticityTensor κ ϕ t p.1 p.2 ≠ 0 ∧ P p)
-
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Channel-Saturation Bounds (`1 ≤ k_s ≤ 6`):
     Proves that whenever a species' primary channel `ch_primary ∈ vorticityUpperChannels4`
@@ -266,29 +287,6 @@ theorem activeVorticityChannels_card_bounds
     exact Finset.card_filter_le _ _    
 
 /-! ### Part 1: Unified `IsPmadFlow` Subbundle Plateau ⟶ Linear (`k = 1`) & Cubic (`k = 3`) Balance -/
-
-omit [Fintype N] [DecidableEq N] in
-/-- Weighted Kuramoto Subbundle Torque across the 5 Chiral Species (`Q, U, D, L, E`):
-    `T_w(y, θ) = ∑_{s : Fin 5} w s * sin(y s * θ)`. -/
-noncomputable def kuramotoWeightedTorque (w : Fin 5 → ℝ) (y : Fin 5 → ℤ) (θ : ℝ) : ℝ :=
-  ∑ s : Fin 5, w s * Real.sin ((y s : ℝ) * θ)
-
-omit [Fintype N] [DecidableEq N] in
-/-- Stationary `IsPmadFlow` Arnold-Tongue Plateau for Subbundle Weight Profile `w : Fin 5 → ℝ`:
-    States that across a local phase-twist neighborhood `θ ∈ (-δ, δ)` (`0 < δ`), there exists
-    an `IsPmadFlow` trajectory on `Fin 6` (species `0..4` plus reference node `5`) with
-    coupling weights `κ 5 s = κ_0 * w s` (`κ_0 ≠ 0`) and phase twists `ϕ t s - ϕ t 5 = (y s : ℝ) * θ`
-    such that the reference node remains stationary (`deriv (fun t' => ϕ t' 5) t = 0`). -/
-def IsPmadFlowSubbundlePlateau (w : Fin 5 → ℝ) (y : Fin 5 → ℤ) : Prop :=
-  ∃ (κ_0 δ : ℝ), κ_0 ≠ 0 ∧ 0 < δ ∧
-    ∀ θ : ℝ, |θ| < δ →
-      ∃ (ω : Fin 6 → ℝ) (κ : Fin 6 → Fin 6 → ℝ) (ξ : ℝ → Fin 6 → ℝ) (B : ℝ)
-        (ϕ : Trajectory (Fin 6)) (t : ℝ),
-        IsPmadFlow ϕ ω κ ξ B ∧
-        ω 5 = 0 ∧ ξ t 5 = 0 ∧ κ 5 5 = 0 ∧
-        (∀ s : Fin 5, κ 5 s.castSucc = κ_0 * w s) ∧
-        (∀ s : Fin 5, ϕ t s.castSucc - ϕ t 5 = (y s : ℝ) * θ) ∧
-        deriv (fun t' => ϕ t' 5) t = 0
 
 omit [Fintype N] [DecidableEq N] in
 /-- Helper: 1st, 2nd, and 3rd `iteratedDeriv` of `θ ↦ Real.sin (a * θ)` at `θ = 0`. -/
@@ -411,6 +409,22 @@ theorem pmad_flow_subbundle_plateau_derives_balance
 
 /-! ### General-Dimension (`d = D_A`) Chiral Subbundle Profile & `d = 4` Specialization -/
 
+/-! ### Vorticity-Derived Chiral Subbundle Profile (`|posSector| = 3`, `|weakSector| = 2`) -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Non-positive-circulation weak sector `W = Fin 5 \ C` complementary to `posSector`. -/
+noncomputable def weakSector (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) : Finset (Fin 5) :=
+  Finset.univ \ posSector K5 P5 tv
+
+omit [Fintype N] [DecidableEq N] in
+/-- When `(posSector K5 P5 tv).card = 3`, the complementary weak sector has cardinality `2`. -/
+theorem weakSector_card_eq_two
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (h_col3 : (posSector K5 P5 tv).card = 3) :
+    (weakSector K5 P5 tv).card = 2 := by
+  unfold weakSector
+  rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, h_col3]
+
 /-- General `d`-Dimensional Chiral Subbundle Dimensions over `Fin (d + 1)` species:
     - `n_c : Fin (d + 1) → ℕ` = transverse color submanifold dimension (`d - 1` vs `1`),
     - `n_w : Fin (d + 1) → ℕ` = chiral doublet/singlet dimension (`2` vs `1`). -/
@@ -427,26 +441,43 @@ def ChiralSubbundleProfile.colorWeight {d : ℕ} (P : ChiralSubbundleProfile d) 
 def ChiralSubbundleProfile.weakWeight {d : ℕ} (P : ChiralSubbundleProfile d) (s : Fin (d + 1)) : ℝ :=
   if P.n_w s = 2 then (P.n_c s : ℝ) else 0
 
-/-- Canonical `d`-Dimensional Chiral Subbundle Population (`d + 1` species):
-    - Colored sector (`s ≤ d - 2`, `d - 1` species): `n_c = d - 1` (`1` doublet at `s = 0`, `d - 2` singlets),
-    - Uncolored sector (`s ≥ d - 1`, `2` species): `n_c = 1` (`1` doublet at `s = d - 1`, `1` singlet at `s = d`). -/
-def canonicalChiralProfile (d : ℕ) : ChiralSubbundleProfile d where
-  n_c s := if s.val ≤ d - 2 then d - 1 else 1
-  n_w s := if s.val = 0 ∨ s.val = d - 1 then 2 else 1
+omit [Fintype N] [DecidableEq N] in
+/-- Chiral Subbundle Profile Derived Directly from `PhaseVorticityTensor` Sectors `(posSector, weakSector)`:
+    - `n_c` takes `(posSector K5 P5 tv).card` (`= 3`) on the colored strata (`0, 1, 2`) and `1` on uncolored (`3, 4`).
+    - `n_w` takes `(weakSector K5 P5 tv).card` (`= 2`) on the weak-doublet strata (`0, 3`) and `1` on singlets (`1, 2, 4`). -/
+noncomputable def vorticityChiralProfile
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ) : ChiralSubbundleProfile 4 where
+  n_c s := match s with
+
+    | 0 | 1 | 2 => (posSector K5 P5 tv).card
+    | 3 | 4     => 1
+  n_w s := match s with
+
+    | 0 | 3     => (weakSector K5 P5 tv).card
+    | 1 | 2 | 4 => 1
 
 omit [Fintype N] [DecidableEq N] in
-/-- At `d = 4` (`d + 1 = 5` species), `canonicalChiralProfile 4` automatically generates the
-    exact Standard Model multiplet `(6, 3, 3, 2, 1)`, `SU(3)` color `(2, 1, 1, 0, 0)`, and
-    `SU(2)` weak `(3, 0, 0, 1, 0)` weight vectors with zero hardcoded arrays. -/
-theorem canonicalChiralProfile_four_weights :
-    (canonicalChiralProfile 4).multipletWeight = ![6, 3, 3, 2, 1] ∧
-    (canonicalChiralProfile 4).colorWeight = ![2, 1, 1, 0, 0] ∧
-    (canonicalChiralProfile 4).weakWeight = ![3, 0, 0, 1, 0] := by
+/-- Under minimal simplex frustration (`posSector_card_eq_three_of_minimal_frustration`),
+    `vorticityChiralProfile K5 P5 tv` derives `(6, 3, 3, 2, 1)`, `(2, 1, 1, 0, 0)`, and `(3, 0, 0, 1, 0)`
+    directly from the cardinalities of `posSector` (`3`) and `weakSector` (`2`). -/
+theorem vorticityChiralProfile_weights_of_minimal_frustration
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (h_nontriv : (posSector K5 P5 tv).card ∈ ({1, 2, 3, 4} : Finset ℕ))
+    (h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
+      simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m)
+    (h_color_dom : 2 < (posSector K5 P5 tv).card) :
+    (vorticityChiralProfile K5 P5 tv).multipletWeight = ![6, 3, 3, 2, 1] ∧
+    (vorticityChiralProfile K5 P5 tv).colorWeight = ![2, 1, 1, 0, 0] ∧
+    (vorticityChiralProfile K5 P5 tv).weakWeight = ![3, 0, 0, 1, 0] := by
+  have hc3 : (posSector K5 P5 tv).card = 3 :=
+    posSector_card_eq_three_of_minimal_frustration K5 P5 tv h_nontriv h_min h_color_dom
+  have hw2 : (weakSector K5 P5 tv).card = 2 :=
+    weakSector_card_eq_two K5 P5 tv hc3
   refine ⟨?_, ?_, ?_⟩ <;>
   · ext s
     fin_cases s <;>
-      simp [canonicalChiralProfile, ChiralSubbundleProfile.multipletWeight,
-        ChiralSubbundleProfile.colorWeight, ChiralSubbundleProfile.weakWeight]
+      simp [vorticityChiralProfile, ChiralSubbundleProfile.multipletWeight,
+        ChiralSubbundleProfile.colorWeight, ChiralSubbundleProfile.weakWeight, hc3, hw2]
 
 /-- Smooth, branch-free algebraic mixed trace weight (zero `if-else` branches!),
     driven directly by `Vorticity.sgnReal (PhaseVorticityTensor κ_d ϕ_d t_vort (ch s).1 (ch s).2)`. -/
@@ -466,15 +497,23 @@ noncomputable def ChiralSubbundleProfile.algebraicMixedWeight
   )
 
 omit [Fintype N] [DecidableEq N] in
-/-- At `d = 4`, `canonicalChiralProfile 4` with antiparallel up-type vorticity (`Ω_1 < 0`) and
-    parallel down-type vorticity (`0 < Ω_2`) evaluates `algebraicMixedWeight` to `![1, 8, 2, 3, 6]`
-    purely via smooth algebraic projection and `Vorticity.sgnReal`. -/
-theorem canonicalChiralProfile_four_algebraic_mixed_weight
+/-- Under minimal simplex frustration (`posSector` size `3`, `weakSector` size `2`),
+    `(vorticityChiralProfile K5 P5 tv).algebraicMixedWeight` evaluates to `![1, 8, 2, 3, 6]`. -/
+theorem vorticityChiralProfile_algebraic_mixed_weight
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (h_nontriv : (posSector K5 P5 tv).card ∈ ({1, 2, 3, 4} : Finset ℕ))
+    (h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
+      simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m)
+    (h_color_dom : 2 < (posSector K5 P5 tv).card)
     (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
     (ch : Fin 5 → Fin 4 × Fin 4)
     (hΩ_1_neg : PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2 < 0)
     (hΩ_2_pos : 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 2).1 (ch 2).2) :
-    (canonicalChiralProfile 4).algebraicMixedWeight κ_4 ϕ_4 t_vort ch = ![1, 8, 2, 3, 6] := by
+    (vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch = ![1, 8, 2, 3, 6] := by
+  have hc3 : (posSector K5 P5 tv).card = 3 :=
+    posSector_card_eq_three_of_minimal_frustration K5 P5 tv h_nontriv h_min h_color_dom
+  have hw2 : (weakSector K5 P5 tv).card = 2 :=
+    weakSector_card_eq_two K5 P5 tv hc3
   have hσ1 : Vorticity.sgnReal (PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2) = -1 := by
     unfold Vorticity.sgnReal
     rw [ite_eq_right (not_lt.mpr (le_of_lt hΩ_1_neg)), ite_eq_left hΩ_1_neg]
@@ -483,8 +522,9 @@ theorem canonicalChiralProfile_four_algebraic_mixed_weight
     rw [ite_eq_left hΩ_2_pos]
   ext s
   fin_cases s <;>
-    simp [canonicalChiralProfile, ChiralSubbundleProfile.algebraicMixedWeight, hσ1, hσ2] <;>
+    simp [vorticityChiralProfile, ChiralSubbundleProfile.algebraicMixedWeight, hc3, hw2, hσ1, hσ2] <;>
     norm_num
+
 
 /-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
     (Zero `hk_bounds`, Zero Branching Weights, and `n = 3` Generation Locking):
@@ -531,11 +571,10 @@ structure FourDimChiralVorticityRegime
   h_gauge_plateaus :
     let k_s := fun s : Fin 5 => (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
     let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (k_s s)
-    IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).multipletWeight y ∧
-    IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).colorWeight y ∧
-    IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).weakWeight y ∧
-    IsPmadFlowSubbundlePlateau ((canonicalChiralProfile 4).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
-
+    IsPmadFlowSubbundlePlateau (vorticityChiralProfile K5 P5 tv).multipletWeight y ∧
+    IsPmadFlowSubbundlePlateau (vorticityChiralProfile K5 P5 tv).colorWeight y ∧
+    IsPmadFlowSubbundlePlateau (vorticityChiralProfile K5 P5 tv).weakWeight y ∧
+    IsPmadFlowSubbundlePlateau ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Harmonic Stiffness Count `k_s` from `FourDimChiralVorticityRegime`. -/
@@ -576,8 +615,8 @@ theorem FourDimChiralVorticityRegime.h_su3
     2 * y 0 + y 1 + y 2 = 0 := by
   intro y
   have h_lin := (pmad_flow_subbundle_plateau_derives_balance
-    (canonicalChiralProfile 4).colorWeight y h_regime.h_gauge_plateaus.2.1).1
-  rw [canonicalChiralProfile_four_weights.2.1] at h_lin
+    (vorticityChiralProfile K5 P5 tv).colorWeight y h_regime.h_gauge_plateaus.2.1).1
+  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).2.1] at h_lin
   have hw : ∀ s : Fin 5, (![2, 1, 1, 0, 0] : Fin 5 → ℝ) s =
       match s with | 0 => 2 | 1 => 1 | 2 => 1 | 3 => 0 | 4 => 0 := by
     intro s; fin_cases s <;> rfl
@@ -598,8 +637,8 @@ theorem FourDimChiralVorticityRegime.h_su2
     3 * y 0 + y 3 = 0 := by
   intro y
   have h_lin := (pmad_flow_subbundle_plateau_derives_balance
-    (canonicalChiralProfile 4).weakWeight y h_regime.h_gauge_plateaus.2.2.1).1
-  rw [canonicalChiralProfile_four_weights.2.2] at h_lin
+    (vorticityChiralProfile K5 P5 tv).weakWeight y h_regime.h_gauge_plateaus.2.2.1).1
+  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).2.2] at h_lin
   have hw : ∀ s : Fin 5, (![3, 0, 0, 1, 0] : Fin 5 → ℝ) s =
       match s with | 0 => 3 | 1 => 0 | 2 => 0 | 3 => 1 | 4 => 0 := by
     intro s; fin_cases s <;> rfl
@@ -609,7 +648,7 @@ theorem FourDimChiralVorticityRegime.h_su2
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Mixed `U(1)_Y²` Balance (`y_0 + 8*y_1 + 2*y_2 + 3*y_3 + 6*y_4 = 0`)
-    from `IsPmadFlowSubbundlePlateau ((canonicalChiralProfile 4).algebraicMixedWeight κ_4 ϕ_4 t_vort ch)`. -/
+    from `IsPmadFlowSubbundlePlateau ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch)`. -/
 theorem FourDimChiralVorticityRegime.h_yy
     {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
     {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
@@ -621,10 +660,9 @@ theorem FourDimChiralVorticityRegime.h_yy
     y 0 + 8 * y 1 + 2 * y 2 + 3 * y 3 + 6 * y 4 = 0 := by
   intro y
   have h_lin := (pmad_flow_subbundle_plateau_derives_balance
-    ((canonicalChiralProfile 4).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
+    ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
     h_regime.h_gauge_plateaus.2.2.2).1
-  rw [canonicalChiralProfile_four_algebraic_mixed_weight κ_4 ϕ_4 t_vort ch
-    h_regime.hΩ_1_neg h_regime.hΩ_2_pos] at h_lin
+  rw [vorticityChiralProfile_algebraic_mixed_weight K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom κ_4 ϕ_4 t_vort ch h_regime.hΩ_1_neg h_regime.hΩ_2_pos] at h_lin
   have hw : ∀ s : Fin 5, (![1, 8, 2, 3, 6] : Fin 5 → ℝ) s =
       match s with | 0 => 1 | 1 => 8 | 2 => 2 | 3 => 3 | 4 => 6 := by
     intro s; fin_cases s <;> rfl
@@ -634,7 +672,7 @@ theorem FourDimChiralVorticityRegime.h_yy
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Cubic Anomaly Balance (`6*y_0^3 + 3*y_1^3 + 3*y_2^3 + 2*y_3^3 + y_4^3 = 0`)
-    from the `k = 3` Derivative of `IsPmadFlowSubbundlePlateau (canonicalChiralProfile 4).multipletWeight`. -/
+    from the `k = 3` Derivative of `IsPmadFlowSubbundlePlateau (vorticityChiralProfile K5 P5 tv).multipletWeight`. -/
 theorem FourDimChiralVorticityRegime.h_cube
     {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
     {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
@@ -646,8 +684,8 @@ theorem FourDimChiralVorticityRegime.h_cube
     6 * (y 0) ^ 3 + 3 * (y 1) ^ 3 + 3 * (y 2) ^ 3 + 2 * (y 3) ^ 3 + (y 4) ^ 3 = 0 := by
   intro y
   have h_cub := (pmad_flow_subbundle_plateau_derives_balance
-    (canonicalChiralProfile 4).multipletWeight y h_regime.h_gauge_plateaus.1).2
-  rw [canonicalChiralProfile_four_weights.1] at h_cub
+    (vorticityChiralProfile K5 P5 tv).multipletWeight y h_regime.h_gauge_plateaus.1).2
+  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom).1] at h_cub
   have hw : ∀ s : Fin 5, (![6, 3, 3, 2, 1] : Fin 5 → ℝ) s =
       match s with | 0 => 6 | 1 => 3 | 2 => 3 | 3 => 2 | 4 => 1 := by
     intro s; fin_cases s <;> rfl
