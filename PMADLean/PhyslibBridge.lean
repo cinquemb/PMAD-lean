@@ -1285,6 +1285,73 @@ theorem orthogonal_hidden_sector_preserves_visible_anomaly_cancellation
   simp only [h_orth, zero_mul, Finset.sum_const_zero, add_zero] at h_full_lin h_full_cub
   exact ⟨h_full_lin, h_full_cub⟩
 
+omit [Fintype N] [DecidableEq N] in
+/-- Overlap-Weighted Bulk Subbundle Coupling:
+    Couples a bulk higher-dimensional mode `v_bulk : M → ℝ` (`D_A > 4`) into a visible
+    4D subbundle (`v_vis : M → ℝ`) proportionally to `Spectrum.normalizedModeOverlap v_vis v_bulk`. -/
+noncomputable def overlapBulkWeight
+    {M : Type*} [Fintype M] (g : ℝ) (v_vis v_bulk : M → ℝ) : ℝ :=
+  g * normalizedModeOverlap v_vis v_bulk
+
+omit [Fintype N] [DecidableEq N] in
+/-- Direct Bridge (`Spectrum.normalizedModeOverlap` ⟶ Callan–Harvey Anomaly Inflow):
+    When the `K` auxiliary-dimension modes couple into the visible 4D subbundles via
+    `w_bulk h := overlapBulkWeight (g h) v_vis (v_bulk h)`, the residual 4D linear and cubic
+    anomaly inflow is quantitatively bounded by `∑ h, |g h| * normalizedModeOverlap v_vis (v_bulk h)`. -/
+theorem overlap_weighted_anomaly_inflow
+    {M : Type*} [Fintype M] {K : ℕ}
+    (v_vis : M → ℝ) (v_bulk : Fin K → M → ℝ) (g : Fin K → ℝ)
+    (w_vis : Fin 5 → ℝ) (y_vis : Fin 5 → ℤ) (y_bulk : Fin K → ℤ)
+    (h_full_lin : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ)) +
+                  (∑ h : Fin K, overlapBulkWeight (g h) v_vis (v_bulk h) * (y_bulk h : ℝ)) = 0)
+    (h_full_cub : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3) +
+                  (∑ h : Fin K, overlapBulkWeight (g h) v_vis (v_bulk h) * (y_bulk h : ℝ) ^ 3) = 0)
+    (Y_max : ℝ) (hY_nonneg : 0 ≤ Y_max)
+    (h_bulk_bound : ∀ h : Fin K, |(y_bulk h : ℝ)| ≤ Y_max) :
+    (|∑ s : Fin 5, w_vis s * (y_vis s : ℝ)| ≤
+      (∑ h : Fin K, |g h| * normalizedModeOverlap v_vis (v_bulk h)) * Y_max) ∧
+    (|∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3| ≤
+      (∑ h : Fin K, |g h| * normalizedModeOverlap v_vis (v_bulk h)) * Y_max ^ 3) := by
+  obtain ⟨_, _, h_b1, h_b3⟩ :=
+    projected_subbundle_anomaly_inflow w_vis y_vis
+      (fun h => overlapBulkWeight (g h) v_vis (v_bulk h)) y_bulk
+      h_full_lin h_full_cub Y_max hY_nonneg h_bulk_bound
+  have h_abs_eq : (∑ h : Fin K, |overlapBulkWeight (g h) v_vis (v_bulk h)|) =
+      ∑ h : Fin K, |g h| * normalizedModeOverlap v_vis (v_bulk h) := by
+    apply Finset.sum_congr rfl
+    intro h _
+    unfold overlapBulkWeight
+    rw [abs_mul, abs_of_nonneg (normalizedModeOverlap_nonneg v_vis (v_bulk h))]
+  rw [h_abs_eq] at h_b1 h_b3
+  exact ⟨h_b1, h_b3⟩
+
+omit [Fintype N] [DecidableEq N] in
+/-- Orthogonal Dark-Sector Unification (`Spectrum.orthogonal_modes_decouple` + 4D Anomaly Cancellation):
+    When all `K` auxiliary-dimension modes satisfy `phaseInnerProduct v_vis (v_bulk h) = 0`,
+    `Spectrum.orthogonal_modes_decouple` forbids cross-dimensional portal overlap AND all
+    anomaly inflow vanishes identically (`= 0`), locking the `5` visible species to exact 4D
+    anomaly cancellation. -/
+theorem orthogonal_bulk_modes_zero_inflow
+    {M : Type*} [Fintype M] {K : ℕ}
+    (v_vis : M → ℝ) (v_bulk : Fin K → M → ℝ) (g : Fin K → ℝ)
+    (ω_vis : ℝ) (ω_bulk : Fin K → ℝ) (Δω : ℝ)
+    (w_vis : Fin 5 → ℝ) (y_vis : Fin 5 → ℤ) (y_bulk : Fin K → ℤ)
+    (h_orth : ∀ h : Fin K, phaseInnerProduct v_vis (v_bulk h) = 0)
+    (h_full_lin : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ)) +
+                  (∑ h : Fin K, overlapBulkWeight (g h) v_vis (v_bulk h) * (y_bulk h : ℝ)) = 0)
+    (h_full_cub : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3) +
+                  (∑ h : Fin K, overlapBulkWeight (g h) v_vis (v_bulk h) * (y_bulk h : ℝ) ^ 3) = 0) :
+    (∀ h : Fin K, ¬ HasCrossDimensionalOverlap v_vis (v_bulk h) ω_vis (ω_bulk h) Δω) ∧
+    (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) = 0) ∧
+    (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3 = 0) := by
+  refine ⟨fun h => orthogonal_modes_decouple v_vis (v_bulk h) ω_vis (ω_bulk h) Δω (h_orth h), ?_⟩
+  apply orthogonal_hidden_sector_preserves_visible_anomaly_cancellation
+    w_vis y_vis (fun h => overlapBulkWeight (g h) v_vis (v_bulk h)) y_bulk h_full_lin h_full_cub
+  intro h
+  unfold overlapBulkWeight normalizedModeOverlap
+  rw [h_orth h, abs_zero, zero_div, mul_zero]
+
+
 /-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
     (Zero `hk_bounds`, Zero Branching Weights, and `n = 3` Generation Locking):
     - Uses `Vorticity.vorticity_tensor_antisymmetric` (`phaseVorticityTensor_determined_by_upper4`)
