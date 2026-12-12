@@ -79,7 +79,7 @@ theorem compliance_floor_bounds_rg_spectrum (ε : ℝ) (h_ε : ε > 0) (i : N) :
     (EmergentComplianceMetric (0 : Matrix N N ℝ) ε h_ε) i i ≤ ε⁻¹ := by
   rw [metric_singularity_censorship ε h_ε]
   rw [Matrix.smul_apply, Matrix.one_apply]
-  simp only [if_true, smul_eq_mul, mul_one, le_refl]
+  simp only [ite_true, smul_eq_mul, mul_one, le_refl]
 
 omit [DecidableEq N] in
 /-- THE INTER-MODULE TRANSPORT ARROW (Dynamics ⟶ Renormalization)

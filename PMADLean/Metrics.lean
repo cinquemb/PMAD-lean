@@ -5,7 +5,7 @@ public import PMADLean.Dynamics
 public import PMADLean.Probability
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Algebra.BigOperators.Intervals
-public import Mathlib.Data.Complex.Basic
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
@@ -363,7 +363,7 @@ theorem uniform_kuramoto_clv_orthogonal_compliance
     exact hv_ne hv_mem
   have h_angle : SubspaceHyperAngle split t = Real.pi / 2 := by
     unfold SubspaceHyperAngle
-    exact if_neg h_empty
+    exact ite_eq_right h_empty
   refine ⟨h_angle, ?_⟩
   unfold CLVComplianceFloor ComplianceFloor
   rw [h_angle, Real.cos_pi_div_two, zero_div, mul_zero]
@@ -545,7 +545,7 @@ theorem sheared_clv_compliance_floor_pos
     exact Set.singleton_nonempty _
   have h_angle : SubspaceHyperAngle split t = Real.arccos (1 / Real.sqrt 10) := by
     dsimp [SubspaceHyperAngle]
-    rw [if_pos h_nonempty]
+    rw [ite_eq_left h_nonempty]
     change Real.arccos (sSup ratios) = Real.arccos (1 / Real.sqrt 10)
     rw [h_ratios_eq, csSup_singleton]
   have h_sqrt10_gt_one : 1 < Real.sqrt 10 := by

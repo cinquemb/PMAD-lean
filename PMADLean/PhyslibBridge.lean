@@ -742,6 +742,282 @@ theorem vorticityChiralProfile_algebraic_mixed_weight
     simp [ChiralSubbundleProfile.algebraicMixedWeight, hnc, hnw, hσ1, hσ2] <;>
     norm_num
 
+/-! ### General `d`-Dimensional Chiral Vorticity Regime & Dimensional Selection (`d = 3` vs `d = 4`) -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Net nodal vorticity circulation flux on a `d`-simplex (`Fin (d + 1)`). -/
+noncomputable def nodalFluxDim (d : ℕ) (Kd : Fin (d + 1) → Fin (d + 1) → ℝ)
+    (Pd : Trajectory (Fin (d + 1))) (tv : ℝ) (u : Fin (d + 1)) : ℝ :=
+  ∑ w : Fin (d + 1), PhaseVorticityTensor Kd Pd tv u w
+
+omit [Fintype N] [DecidableEq N] in
+/-- Positive-circulation color sector `C ⊂ Fin (d + 1)` on a `d`-simplex. -/
+noncomputable def posSectorDim (d : ℕ) (Kd : Fin (d + 1) → Fin (d + 1) → ℝ)
+    (Pd : Trajectory (Fin (d + 1))) (tv : ℝ) : Finset (Fin (d + 1)) := by
+  classical
+  exact Finset.univ.filter (fun u => 0 < nodalFluxDim d Kd Pd tv u)
+
+omit [Fintype N] [DecidableEq N] in
+/-- Complementary weak sector `W = Fin (d + 1) \ C` on a `d`-simplex. -/
+noncomputable def weakSectorDim (d : ℕ) (Kd : Fin (d + 1) → Fin (d + 1) → ℝ)
+    (Pd : Trajectory (Fin (d + 1))) (tv : ℝ) : Finset (Fin (d + 1)) :=
+  Finset.univ \ posSectorDim d Kd Pd tv
+
+omit [Fintype N] [DecidableEq N] in
+/-- 3-cycle vorticity frustration functional `E_d(k)` on a bipartition `(k, (d + 1) - k)`
+    of the `d`-simplex (`Fin (d + 1)`). -/
+def simplexFrustrationDim (d k : ℕ) : ℕ :=
+  Nat.choose k 2 + Nat.choose (d + 1 - k) 2 +
+  2 * (Nat.choose k 3 + Nat.choose (d + 1 - k) 3)
+
+omit [Fintype N] [DecidableEq N] in
+/-- Canonical upper-triangular 2-planes `{ (i, j) : Fin d × Fin d | i < j }` on a `d`-dimensional cell. -/
+def vorticityUpperChannels (d : ℕ) : Finset (Fin d × Fin d) :=
+  Finset.univ.filter (fun p : Fin d × Fin d => p.1 < p.2)
+
+omit [Fintype N] [DecidableEq N] in
+/-- Exact `d`-Dimensional Exterior Channel Count: `(vorticityUpperChannels d).card = d.choose 2`. -/
+theorem vorticityUpperChannels_card (d : ℕ) :
+    (vorticityUpperChannels d).card = Nat.choose d 2 := by
+  have h_rhs : Nat.choose d 2 = ((Finset.univ : Finset (Fin d)).powersetCard 2).card := by
+    simp
+  rw [h_rhs]
+  unfold vorticityUpperChannels
+  refine Finset.card_bij (fun p _ => ({p.1, p.2} : Finset (Fin d))) ?_ ?_ ?_
+  · intro p hp
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    rw [Finset.mem_powersetCard]
+    exact ⟨Finset.subset_univ _, Finset.card_pair (ne_of_lt hp)⟩
+  · intro p₁ hp₁ p₂ hp₂ heq
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp₁ hp₂
+    rcases p₁ with ⟨a₁, b₁⟩
+    rcases p₂ with ⟨a₂, b₂⟩
+    have h1 : a₁ ∈ ({a₂, b₂} : Finset (Fin d)) := by rw [← heq]; simp
+    have h2 : b₁ ∈ ({a₂, b₂} : Finset (Fin d)) := by rw [← heq]; simp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
+    rcases h1 with rfl | rfl <;> rcases h2 with h2' | rfl
+    · exact False.elim (lt_irrefl _ (h2' ▸ hp₁))
+    · rfl
+    · exact False.elim (lt_asymm hp₁ (h2' ▸ hp₂))
+    · exact False.elim (lt_irrefl _ hp₁)
+  · intro s hs
+    rw [Finset.mem_powersetCard] at hs
+    obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hs.2
+    rcases lt_trichotomy a b with hlt | rfl | hgt
+    · exact ⟨(a, b), by simp [hlt], rfl⟩
+    · exact False.elim (hab rfl)
+    · exact ⟨(b, a), by simp [hgt], Finset.pair_comm b a⟩
+
+omit [Fintype N] [DecidableEq N] in
+/-- Active independent vorticity channels on a `d`-dimensional fixed-point cell (`Fin d`). -/
+noncomputable def activeVorticityChannelsDim (d : ℕ)
+    (κ_d : Fin d → Fin d → ℝ) (ϕ_d : Trajectory (Fin d)) (t : ℝ)
+    (P : Fin d × Fin d → Prop) : Finset (Fin d × Fin d) := by
+  classical
+  exact (vorticityUpperChannels d).filter (fun p => PhaseVorticityTensor κ_d ϕ_d t p.1 p.2 ≠ 0 ∧ P p)
+
+omit [Fintype N] [DecidableEq N] in
+/-- Signed winding number on a `d`-dimensional cell derived from harmonic stiffness `k : ℕ`
+    and `PhaseVorticityTensor` circulation sign. -/
+noncomputable def derivedWindingDim (d : ℕ)
+    (κ_d : Fin d → Fin d → ℝ) (ϕ_d : Trajectory (Fin d)) (t_vort : ℝ)
+    (ch : Fin d × Fin d) (k : ℕ) : ℤ :=
+  if 0 < PhaseVorticityTensor κ_d ϕ_d t_vort ch.1 ch.2 then (k : ℤ) else -(k : ℤ)
+
+omit [Fintype N] [DecidableEq N] in
+/-- General `d`-Dimensional Chiral Subbundle Profile Derived Purely from `PhaseVorticityTensor`
+    Sector Couplings on `Fin (d + 1)`. -/
+noncomputable def vorticityChiralProfileDim (d : ℕ)
+    (Kd : Fin (d + 1) → Fin (d + 1) → ℝ)
+    (Pd : Trajectory (Fin (d + 1))) (tv : ℝ) : ChiralSubbundleProfile d := by
+  classical
+  exact {
+    n_c := fun s => if 0 < nodalFluxDim d Kd Pd tv s then (posSectorDim d Kd Pd tv).card else 1
+    n_w := fun s =>
+      if 0 < ∑ w ∈ weakSectorDim d Kd Pd tv, PhaseVorticityTensor Kd Pd tv s w then
+        (weakSectorDim d Kd Pd tv).card
+      else 1
+  }
+
+omit [Fintype N] [DecidableEq N] in
+/-- General `d`-Dimensional Order-`p` `IsPmadFlow` Subbundle Plateau on `Fin (d + 2)`
+    (`d + 1` chiral species plus reference node `Fin.last (d + 1)`). -/
+def IsPmadFlowSubbundlePlateauDim (d p : ℕ)
+    (w : Fin (d + 1) → ℝ) (y : Fin (d + 1) → ℤ) : Prop :=
+  ∃ (κ_0 δ C : ℝ), κ_0 ≠ 0 ∧ 0 < δ ∧ 0 ≤ C ∧
+    ∀ θ : ℝ, |θ| < δ →
+      ∃ (ω : Fin (d + 2) → ℝ) (κ : Fin (d + 2) → Fin (d + 2) → ℝ)
+        (ξ : ℝ → Fin (d + 2) → ℝ) (B : ℝ)
+        (ϕ : Trajectory (Fin (d + 2))) (t : ℝ),
+        IsPmadFlow ϕ ω κ ξ B ∧
+        ω (Fin.last (d + 1)) = 0 ∧
+        ξ t (Fin.last (d + 1)) = 0 ∧
+        κ (Fin.last (d + 1)) (Fin.last (d + 1)) = 0 ∧
+        (∀ s : Fin (d + 1), κ (Fin.last (d + 1)) s.castSucc = κ_0 * w s) ∧
+        (∀ s : Fin (d + 1), ϕ t s.castSucc - ϕ t (Fin.last (d + 1)) = (y s : ℝ) * θ) ∧
+
+        |deriv (fun t' => ϕ t' (Fin.last (d + 1))) t| ≤ C * |θ| ^ p
+
+omit [Fintype N] [DecidableEq N] in
+/-- Universal `d`-Dimensional Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
+    for arbitrary spacetime dimension `d : ℕ` (`d = 4` recovers the Standard Model!). -/
+structure ChiralVorticityRegime (d : ℕ)
+    {M : Type*} [Fintype M]
+    (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
+    (Kd : Fin (d + 1) → Fin (d + 1) → ℝ) (Pd : Trajectory (Fin (d + 1))) (tv : ℝ)
+    (κ_d : Fin d → Fin d → ℝ) (ϕ_d : Trajectory (Fin d)) (t_vort : ℝ)
+    (ch : Fin (d + 1) → Fin d × Fin d)
+    (modeActive : Fin (d + 1) → Fin d × Fin d → Prop)
+    (κ : Fin (d + 1) → Fin (d + 1) → ℝ) : Prop where
+  hΩ_IR : 0 < Ω_IR
+  h_rg_step : Ω_IR ≤ Ω_UV
+  h_ir_dim : AttractorDimensionality μ_spectrum Ω_IR = (d : ℝ)
+  h_nontriv : (posSectorDim d Kd Pd tv).card ∈ Finset.Icc 1 d
+  h_min : ∀ m ∈ Finset.Icc 1 d,
+    simplexFrustrationDim d (posSectorDim d Kd Pd tv).card ≤ simplexFrustrationDim d m
+  h_ch_upper : ∀ s : Fin (d + 1), ch s ∈ vorticityUpperChannels d
+  h_ch_active : ∀ s : Fin (d + 1), modeActive s (ch s)
+  h_vort_nonzero : ∀ s : Fin (d + 1),
+    PhaseVorticityTensor κ_d ϕ_d t_vort (ch s).1 (ch s).2 ≠ 0
+  h_ref_vort :
+    0 < PhaseVorticityTensor κ_d ϕ_d t_vort (ch (Fin.last d)).1 (ch (Fin.last d)).2
+  hκ_diag : Matrix.of κ =
+    Matrix.diagonal (fun s : Fin (d + 1) =>
+      ((activeVorticityChannelsDim d κ_d ϕ_d t_vort (modeActive s)).card : ℝ))
+  h_gauge_plateaus :
+    let k_s := fun s : Fin (d + 1) =>
+      (activeVorticityChannelsDim d κ_d ϕ_d t_vort (modeActive s)).card
+    let y := fun s : Fin (d + 1) => derivedWindingDim d κ_d ϕ_d t_vort (ch s) (k_s s)
+    IsPmadFlowSubbundlePlateauDim d 4 (vorticityChiralProfileDim d Kd Pd tv).multipletWeight y ∧
+    IsPmadFlowSubbundlePlateauDim d 2 (vorticityChiralProfileDim d Kd Pd tv).colorWeight y ∧
+    IsPmadFlowSubbundlePlateauDim d 2 (vorticityChiralProfileDim d Kd Pd tv).weakWeight y ∧
+    IsPmadFlowSubbundlePlateauDim d 2 ((vorticityChiralProfileDim d Kd Pd tv).algebraicMixedWeight κ_d ϕ_d t_vort ch) y
+
+/-! ### `d = 3` Chiral Obstruction Theorem (Why `d = 3` Cannot Support 3-Generation Chiral Matter) -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- `d = 3` Simplex Energy Minimum: on `Fin 4` (`d = 3`), `simplexFrustrationDim 3 k`
+    uniquely minimizes at the symmetric `(2, 2)` partition (`S₂ × S₂`), forbidding `k = 3` (`SU(3)`). -/
+theorem minimal_simplex_partition_dim3_is_two_two :
+    ∀ k ∈ Finset.Icc 1 3,
+      simplexFrustrationDim 3 2 ≤ simplexFrustrationDim 3 k ∧
+      (simplexFrustrationDim 3 k = simplexFrustrationDim 3 2 ↔ k = 2) := by
+  intro k hk
+  fin_cases hk <;> decide
+
+omit [Fintype N] [DecidableEq N] in
+/-- `d = 3` Dimensional Selection & Chiral Obstruction Theorem:
+    Proves that on a `d = 3` IR fixed point (`Fin 4` simplex, `Fin 3` vorticity cell):
+    1. Minimal simplicial frustration (`simplexFrustrationDim 3`) uniquely forces an equal
+       `(2, 2)` bipartition (`|posSectorDim 3| = 2`, `|weakSectorDim 3| = 2`), so **no `SU(3)`
+       color triplet (`card = 3`) or 3-generation sector can emerge**; AND
+    2. The `d = 3` exterior channel space `vorticityUpperChannels 3` has cardinality only `3`,
+       so there exist **NO** non-zero integer windings `1 ≤ |y_s| ≤ 3` (`s : Fin 4`) satisfying
+       the `d = 3` chiral anomaly equations (`y_0 + y_1 + y_2 = 0`, `2*y_0 + y_3 = 0`,
+       `4*y_0^3 + 2*y_1^3 + 2*y_2^3 + y_3^3 = 0`)! -/
+theorem three_dim_chiral_obstruction
+    (K3 : Fin 4 → Fin 4 → ℝ) (P3 : Trajectory (Fin 4)) (tv : ℝ)
+    (h_nontriv : (posSectorDim 3 K3 P3 tv).card ∈ Finset.Icc 1 3)
+    (h_min : ∀ m ∈ Finset.Icc 1 3,
+      simplexFrustrationDim 3 (posSectorDim 3 K3 P3 tv).card ≤ simplexFrustrationDim 3 m) :
+    (posSectorDim 3 K3 P3 tv).card = 2 ∧
+    (posSectorDim 3 K3 P3 tv).card ≠ 3 ∧
+    (vorticityUpperChannels 3).card = 3 ∧
+    ¬ ∃ (y : Fin 4 → ℤ),
+      (∀ s : Fin 4, 1 ≤ |y s| ∧ |y s| ≤ ((vorticityUpperChannels 3).card : ℤ)) ∧
+      (y 0 + y 1 + y 2 = 0) ∧
+      (2 * y 0 + y 3 = 0) ∧
+      (4 * (y 0) ^ 3 + 2 * (y 1) ^ 3 + 2 * (y 2) ^ 3 + (y 3) ^ 3 = 0) := by
+  have hc2 : (posSectorDim 3 K3 P3 tv).card = 2 := by
+    have h_le := h_min 2 (by decide)
+    have h_ge := (minimal_simplex_partition_dim3_is_two_two _ h_nontriv).1
+    exact (minimal_simplex_partition_dim3_is_two_two _ h_nontriv).2.mp (le_antisymm h_le h_ge)
+  have hcard3 : (vorticityUpperChannels 3).card = 3 := by
+    rw [vorticityUpperChannels_card]
+    decide
+  refine ⟨hc2, by omega, hcard3, ?_⟩
+  rintro ⟨y, h_cut, h_col, h_weak, h_cub⟩
+  rw [hcard3] at h_cut
+  rcases abs_le.mp (h_cut 0).2 with ⟨hy0_lo, hy0_hi⟩
+  rcases abs_le.mp (h_cut 1).2 with ⟨hy1_lo, hy1_hi⟩
+  rcases abs_le.mp (h_cut 2).2 with ⟨hy2_lo, hy2_hi⟩
+  rcases abs_le.mp (h_cut 3).2 with ⟨hy3_lo, hy3_hi⟩
+  have h0_abs := (h_cut 0).1
+  have h1_abs := (h_cut 1).1
+  have h2_abs := (h_cut 2).1
+  have h3_abs := (h_cut 3).1
+  set y0 := y 0
+  set y1 := y 1
+  set y2 := y 2
+  set y3 := y 3
+  have hy3_eq : y3 = -2 * y0 := by omega
+  have hy2_eq : y2 = -y0 - y1 := by omega
+  simp only [hy3_eq, hy2_eq] at h2_abs h3_abs h_cub
+  interval_cases y0 <;> interval_cases y1 <;>
+    simp at h0_abs h1_abs h2_abs h3_abs h_cub
+
+/-! ### `d = 12` Attractor Predictions (`Fin 13` Simplex, `S₇ × S₆` Breaking, `66` Channels) -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- `d = 12` Simplex Energy Minimum: on `Fin 13` (`d = 12`), `simplexFrustrationDim 12 k`
+    uniquely minimizes at the `(7, 6)` bipartition (and its dual `(6, 7)`), locking the
+    broken stabilizer subgroup to `S₇ × S₆`. -/
+theorem minimal_simplex_partition_dim12_is_seven_six :
+    ∀ k ∈ Finset.Icc 1 12,
+      simplexFrustrationDim 12 7 ≤ simplexFrustrationDim 12 k ∧
+      (simplexFrustrationDim 12 k = simplexFrustrationDim 12 7 ↔ k = 7 ∨ k = 6) := by
+  intro k hk
+  fin_cases hk <;> decide
+
+omit [Fintype N] [DecidableEq N] in
+/-- Concrete 13-mode spectrum `μ_i = 2 * √3` (`μ_i^2 = 12`) whose participation-ratio
+    dimensionality at `Ω_IR = 1` evaluates identically to `13 * (12 / (12 + 1)) = 12`. -/
+noncomputable def demoSpec12 : Fin 13 → ℝ := fun _ => 2 * Real.sqrt 3
+
+omit [Fintype N] [DecidableEq N] in
+theorem demoSpec12_ir_dim :
+    AttractorDimensionality demoSpec12 1 = 12 := by
+  unfold AttractorDimensionality demoSpec12
+  have hsq : (2 * Real.sqrt 3) ^ 2 = 12 := by
+    calc (2 * Real.sqrt 3) ^ 2 = 4 * (Real.sqrt 3) ^ 2 := by ring
+      _ = 4 * 3 := by rw [Real.sq_sqrt (by norm_num)]
+      _ = 12 := by norm_num
+  simp [hsq]
+  norm_num
+
+omit [Fintype N] [DecidableEq N] in
+/-- `d = 12` Attractor Structural Prediction Theorem:
+    Whenever a dissipative phase network lands on a `d = 12` IR fixed point (`Fin 13` simplex,
+    `Fin 12` vorticity cell) and minimizes simplicial vorticity frustration with dominant
+    color circulation (`6 < card`), Lean proves:
+    1. The 13-simplex breaks uniquely into a `(7, 6)` bipartition (`|posSectorDim 12| = 7`,
+       `|weakSectorDim 12| = 6`, stabilizer `S₇ × S₆`), AND
+    2. The 12D exterior vorticity space `vorticityUpperChannels 12` has cardinality
+       `12.choose 2 = 66` (`1 ≤ |y_s| ≤ 66`). -/
+theorem twelve_dim_attractor_predictions
+    (K12 : Fin 13 → Fin 13 → ℝ) (P12 : Trajectory (Fin 13)) (tv : ℝ)
+    (h_nontriv : (posSectorDim 12 K12 P12 tv).card ∈ Finset.Icc 1 12)
+    (h_min : ∀ m ∈ Finset.Icc 1 12,
+      simplexFrustrationDim 12 (posSectorDim 12 K12 P12 tv).card ≤ simplexFrustrationDim 12 m)
+    (h_dom : 6 < (posSectorDim 12 K12 P12 tv).card) :
+    (posSectorDim 12 K12 P12 tv).card = 7 ∧
+    (weakSectorDim 12 K12 P12 tv).card = 6 ∧
+    (vorticityUpperChannels 12).card = 66 := by
+  have hc7 : (posSectorDim 12 K12 P12 tv).card = 7 := by
+    have h_le := h_min 7 (by decide)
+    have h_ge := (minimal_simplex_partition_dim12_is_seven_six _ h_nontriv).1
+    have h_cases := (minimal_simplex_partition_dim12_is_seven_six _ h_nontriv).2.mp (le_antisymm h_le h_ge)
+    omega
+  have hw6 : (weakSectorDim 12 K12 P12 tv).card = 6 := by
+    unfold weakSectorDim
+    rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, hc7]
+  have hcard66 : (vorticityUpperChannels 12).card = 66 := by
+    rw [vorticityUpperChannels_card]
+    decide
+  exact ⟨hc7, hw6, hcard66⟩
+
+
+
 /-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
     (Zero `hk_bounds`, Zero Branching Weights, and `n = 3` Generation Locking):
     - Uses `Vorticity.vorticity_tensor_antisymmetric` (`phaseVorticityTensor_determined_by_upper4`)

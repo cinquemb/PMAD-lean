@@ -20,8 +20,9 @@ def PhaseState := N → ℝ
 def Trajectory := ℝ → PhaseState N
 
 -- Synthesize the Pi topology natively for PhaseState so Lean never throws an instance error
-instance [TopologicalSpace ℝ] : TopologicalSpace (PhaseState N) := 
+instance : TopologicalSpace (PhaseState N) := 
   Pi.topologicalSpace
+
 
 
 -- =========================================================================
