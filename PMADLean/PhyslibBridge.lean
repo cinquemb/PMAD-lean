@@ -1235,7 +1235,7 @@ theorem projected_subbundle_anomaly_inflow
                   (∑ h : Fin K, w_bulk h * (y_bulk h : ℝ)) = 0)
     (h_full_cub : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3) +
                   (∑ h : Fin K, w_bulk h * (y_bulk h : ℝ) ^ 3) = 0)
-    (Y_max : ℝ) (hY_nonneg : 0 ≤ Y_max)
+    (Y_max : ℝ)
     (h_bulk_bound : ∀ h : Fin K, |(y_bulk h : ℝ)| ≤ Y_max) :
     -- 1. Exact linear and cubic Callan–Harvey inflow equations
     (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) = -∑ h : Fin K, w_bulk h * (y_bulk h : ℝ)) ∧
@@ -1306,7 +1306,7 @@ theorem overlap_weighted_anomaly_inflow
                   (∑ h : Fin K, overlapBulkWeight (g h) v_vis (v_bulk h) * (y_bulk h : ℝ)) = 0)
     (h_full_cub : (∑ s : Fin 5, w_vis s * (y_vis s : ℝ) ^ 3) +
                   (∑ h : Fin K, overlapBulkWeight (g h) v_vis (v_bulk h) * (y_bulk h : ℝ) ^ 3) = 0)
-    (Y_max : ℝ) (hY_nonneg : 0 ≤ Y_max)
+    (Y_max : ℝ)
     (h_bulk_bound : ∀ h : Fin K, |(y_bulk h : ℝ)| ≤ Y_max) :
     (|∑ s : Fin 5, w_vis s * (y_vis s : ℝ)| ≤
       (∑ h : Fin K, |g h| * normalizedModeOverlap v_vis (v_bulk h)) * Y_max) ∧
@@ -1315,7 +1315,7 @@ theorem overlap_weighted_anomaly_inflow
   obtain ⟨_, _, h_b1, h_b3⟩ :=
     projected_subbundle_anomaly_inflow w_vis y_vis
       (fun h => overlapBulkWeight (g h) v_vis (v_bulk h)) y_bulk
-      h_full_lin h_full_cub Y_max hY_nonneg h_bulk_bound
+      h_full_lin h_full_cub Y_max h_bulk_bound
   have h_abs_eq : (∑ h : Fin K, |overlapBulkWeight (g h) v_vis (v_bulk h)|) =
       ∑ h : Fin K, |g h| * normalizedModeOverlap v_vis (v_bulk h) := by
     apply Finset.sum_congr rfl
@@ -1563,9 +1563,8 @@ lemma demoCoupling5_weak_supp (s : Fin 5) :
   unfold inWeakCoupling
   rw [demoCoupling5_weakSector]
   fin_cases s <;>
-    simp [demoCoupling5, PhaseVorticityTensor, PhaseVelocityGradient] <;>
-    try norm_num <;>
-    decide
+    simp [demoCoupling5, PhaseVorticityTensor, PhaseVelocityGradient];
+    norm_num;
 
 omit [Fintype N] [DecidableEq N] in
 lemma demoCoupling4_vorticity (i j : Fin 4) :
@@ -1593,9 +1592,8 @@ lemma demo_derived_winding :
   rw [demo_active_channels_eq]
   fin_cases s <;>
     simp [derivedWinding, demoChannels, demoActiveSet, vorticityUpperChannels4,
-      demoCoupling4_vorticity, demoCoupling4] <;>
-    norm_cast <;>
-    decide
+      demoCoupling4_vorticity, demoCoupling4];
+    norm_cast
 
 omit [Fintype N] [DecidableEq N] in
 /-- Any uniformly drifting phase-twisted configuration
@@ -1629,8 +1627,7 @@ lemma stationary_twist_is_subbundle_plateau2
       unfold v kuramotoWeightedTorque
       apply Finset.sum_congr rfl
       intro s _
-      have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
-      simp [κ, ϕ, hs]
+      simp [κ, ϕ]
     have h5 : κ 5 (Fin.last 5) = 0 := by simp [κ]
     rw [h5, zero_mul, add_zero, h_inner]
   refine ⟨ω, κ, fun _ _ => 0, 0, ϕ, 0, ?_, by simp [ω], rfl, by simp [κ], ?_, ?_, ?_⟩
@@ -1645,17 +1642,15 @@ lemma stationary_twist_is_subbundle_plateau2
       (hasDerivAt_const t _).add ((hasDerivAt_id t).const_mul v)
     simpa [ϕ] using hd
   · intro s
-    have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
-    simp [κ, hs]
+    simp [κ]
   · intro s
-    have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
-    simp [ϕ, hs]
+    simp [ϕ]
   · have hd5 : deriv (fun t' => ϕ t' 5) 0 = v := by
       have hfn : (fun t' => ϕ t' 5) = (fun t' => v * t') := by
         ext t'; simp [ϕ]
       rw [hfn]
       have hd : HasDerivAt (fun t' => v * t') (v * 1) 0 := (hasDerivAt_id (0 : ℝ)).const_mul v
-      simpa using hd.deriv
+      simp
     rw [hd5]
     let Q : ℝ := ∑ s : Fin 5, w s * (y s : ℝ) ^ 3
     have hv_eq : v =
@@ -1752,8 +1747,7 @@ lemma stationary_twist_is_subbundle_plateau4
       unfold v kuramotoWeightedTorque
       apply Finset.sum_congr rfl
       intro s _
-      have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
-      simp [κ, ϕ, hs]
+      simp [κ, ϕ]
     have h5 : κ 5 (Fin.last 5) = 0 := by simp [κ]
     rw [h5, zero_mul, add_zero, h_inner]
   refine ⟨ω, κ, fun _ _ => 0, 0, ϕ, 0, ?_, by simp [ω], rfl, by simp [κ], ?_, ?_, ?_⟩
@@ -1768,17 +1762,15 @@ lemma stationary_twist_is_subbundle_plateau4
       (hasDerivAt_const t _).add ((hasDerivAt_id t).const_mul v)
     simpa [ϕ] using hd
   · intro s
-    have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
-    simp [κ, hs]
+    simp [κ]
   · intro s
-    have hs : (s.castSucc : Fin 6).val < 5 := s.isLt
-    simp [ϕ, hs]
+    simp [ϕ]
   · have hd5 : deriv (fun t' => ϕ t' 5) 0 = v := by
       have hfn : (fun t' => ϕ t' 5) = (fun t' => v * t') := by
         ext t'; simp [ϕ]
       rw [hfn]
       have hd : HasDerivAt (fun t' => v * t') (v * 1) 0 := (hasDerivAt_id (0 : ℝ)).const_mul v
-      simpa using hd.deriv
+      simp
     rw [hd5]
     have hv_eq : v = ∑ s : Fin 5, w s * (Real.sin ((y s : ℝ) * θ) - ((y s : ℝ) * θ - ((y s : ℝ) * θ) ^ 3 / 6)) := by
       have h_sub : v = kuramotoWeightedTorque w y θ -
@@ -1880,7 +1872,7 @@ theorem fourDimChiralVorticityRegime_nonempty :
       simp only [demo_active_channels_eq]
       by_cases hab : a = b
       · subst hab; simp [Matrix.diagonal_apply_eq]
-      · simp [Matrix.diagonal_apply_ne _ hab, hab]
+      · simp [hab]
     hΩ_1_neg := by
       simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
     hΩ_2_pos := by
@@ -2257,15 +2249,7 @@ theorem emergent_chiral_vorticity_and_sm_spectrum
   have hD_sub : y_D = -2 * y_Q - y_U := by omega
   subst hL_sub hD_sub
   have h_sol : y_Q = 1 ∧ y_U = -4 ∧ -2 * y_Q - y_U = 2 ∧ -3 * y_Q = -3 ∧ y_E = 6 := by
-    interval_cases y_Q <;> interval_cases y_E <;> interval_cases y_U
-    all_goals
-      try norm_num at h_cube
-      try norm_num at h_yy
-      try norm_num at h_cut_L
-      try norm_num at h_cut_D
-      try norm_num at h_cut_Q
-      try norm_num at h_cut_U
-      try norm_num
+    interval_cases y_Q <;> interval_cases y_E <;> interval_cases y_U <;> norm_num at *
   rcases h_sol with ⟨hQ1, hU4, _, _, hE6⟩
   subst hQ1 hU4 hE6
   norm_num at h_vort_Q h_vort_U h_vort_D h_vort_L
@@ -2447,13 +2431,13 @@ theorem pmad_flow_spectrum_satisfies_sm_accs
           rw [h_da]
           fin_cases s <;>
             simp [k, cfg, h_card6, SpectralScanConfig.freqAt, SpectralScanConfig.Δω, Fin.prod_univ_five] <;>
-            try norm_num
-      · fin_cases s <;> simp [k, cfg, h_card6, SpectralScanConfig.freqAt, SpectralScanConfig.Δω] <;> try norm_num
-      · fin_cases s <;> simp [k, cfg, h_card6, SpectralScanConfig.freqAt, SpectralScanConfig.Δω] <;> try norm_num
+            norm_num
+      · fin_cases s <;> simp [k, cfg, h_card6, SpectralScanConfig.freqAt, SpectralScanConfig.Δω]
+      · fin_cases s <;> simp [k, cfg, h_card6, SpectralScanConfig.freqAt, SpectralScanConfig.Δω] <;> norm_num
       · fin_cases s <;>
           simp [k, cfg, h_card6, SpectralScanConfig.freqAt, SpectralScanConfig.Δω, emergentAssignment,
             hy0, hy1, hy2, hy3, hy4] <;>
-          try norm_num
+          norm_num
   -- 5. Close all 6 `Physlib` Standard Model anomaly equations on `toThreeGenSMCharges`
   refine ⟨h_real, ?_⟩
   have h_accs3 :
