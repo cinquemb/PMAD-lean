@@ -2763,49 +2763,87 @@ theorem pmad_flow_emergent_metric_vacuum_einstein_and_kretschmann_flat
     g_t.kretschmann_const x h_const⟩
 
 open GeneralRelativity GeneralRelativity.Metrics.Spherical in
-/-- Direct Bridge to Upstream `PhyslibAlpha` Schwarzschild Spacetime (`PR #2310`):
-    Proves that when a 4D (`d = 3` spatial dimensions) PMAD emergent metric data `m`
-    realizes the static spherically symmetric exterior Schwarzschild profile `f(r) = 1 - 2M/r`
-    at `x = pointAt r θ` (`r ≠ 0`, `1 - 2M/r ≠ 0`, `Real.sin θ ≠ 0`), its lifted
-    `CoordinateMetric 3` matches upstream `toCoordinateMetric (schwarzschild M)` entry-by-entry
-    (both covariant `gComp` and contravariant `ginvComp`), and at `r = 4 * M, θ = π / 2`
-    inherits upstream `schwarzschild_ricciComp_eq_zero` and `schwarzschild_einsteinComp_eq_zero`. -/
-theorem pmad_emergent_metric_recovers_upstream_schwarzschild
-    (M r θ : ℝ) (hr : r ≠ 0) (hf : 1 - 2 * M / r ≠ 0) (hθ : Real.sin θ ≠ 0)
-    (m : EmergentCoordinateMetricData 3)
-    (h_match_g : ∀ μ ν : Fin 1 ⊕ Fin 3,
-      m.gComp (lorentzIdxToFin 3 μ) (lorentzIdxToFin 3 ν) =
-        (toCoordinateMetric (schwarzschild M)).gComp (pointAt r θ) μ ν)
-    (h_match_ginv : ∀ μ ν : Fin 1 ⊕ Fin 3,
-      m.ginvComp (lorentzIdxToFin 3 μ) (lorentzIdxToFin 3 ν) =
-        (toCoordinateMetric (schwarzschild M)).ginvComp (pointAt r θ) μ ν) :
-    let g_pmad := toPhyslibCoordinateMetric m
+/-- Diagonal emergent metric eigenvalues `(-f(r), f(r)⁻¹, r², r² sin² θ)` from radial stiffness `f`. -/
+noncomputable def pmadSphericalDiag (f : ℝ → ℝ) (x : SpaceTime 3) : Fin 1 ⊕ Fin 3 → ℝ
+  | Sum.inl _ => -f (radius x)
+  | Sum.inr ⟨0, _⟩ => (f (radius x))⁻¹
+  | Sum.inr ⟨1, _⟩ => (radius x) ^ 2
+  | Sum.inr ⟨2, _⟩ => (radius x) ^ 2 * (Real.sin (polar x)) ^ 2
+
+open GeneralRelativity GeneralRelativity.Metrics.Spherical in
+/-- Constructive `CoordinateMetric 3` built from the emergent spherical profile `f`. -/
+noncomputable def pmadSphericalCoordinateMetric (f : ℝ → ℝ) : CoordinateMetric 3 :=
+  CoordinateMetric.ofComponents
+    (fun x μ ν => if μ = ν then pmadSphericalDiag f x μ else 0)
+    (fun x μ ν => if μ = ν then (pmadSphericalDiag f x μ)⁻¹ else 0)
+    {x : SpaceTime 3 | radius x ≠ 0 ∧ f (radius x) ≠ 0 ∧ Real.sin (polar x) ≠ 0}
+    (fun _ μ ν => by by_cases h : μ = ν <;> simp [h, eq_comm])
+    (fun x hx μ ν => by
+      simp only [Set.mem_ofPred_eq] at hx
+      rcases hx with ⟨hr, hf, hθ⟩
+      have h_nz : ∀ σ, pmadSphericalDiag f x σ ≠ 0 := by
+        intro σ
+        rcases σ with ⟨_, _⟩ | ⟨k, hk⟩
+        · simp [pmadSphericalDiag, hf]
+        · interval_cases k <;> simp [pmadSphericalDiag, hr, hf, hθ]
+      by_cases hμν : μ = ν
+      · subst hμν
+        rw [Finset.sum_eq_single μ]
+        · simp [mul_inv_cancel₀ (h_nz μ)]
+        · intro b _ hb; simp [Ne.symm hb]
+        · intro hmem; exact False.elim (hmem (Finset.mem_univ μ))
+      · rw [Finset.sum_eq_zero]
+        · simp [hμν]
+        · intro b _
+          by_cases hμb : μ = b
+          · subst hμb; simp [hμν]
+          · simp [hμb])
+
+open GeneralRelativity GeneralRelativity.Metrics.Spherical in
+/-- Unified CLV-Stiffness & Upstream Schwarzschild Equivalence (`PR #2310`):
+    Proves that when microscale radial stiffness plus the endogenous CLV compliance floor
+    balances the exterior Schwarzschild profile (`MicroscaleStiffnessOp 3 κ ϕ t 1 1 +
+    CLVComplianceFloor α split t = 1 - 2 * M / (4 * M)`) at `x = pointAt (4 * M) (Real.pi / 2)`
+    (`M ≠ 0`), `pmadSphericalCoordinateMetric` matches upstream `toCoordinateMetric (schwarzschild M)`
+    entry-by-entry (`gComp` and `ginvComp`), locks `g_rr` directly to `(C_rr + ε_CLV)⁻¹`, and
+    inherits vanishing off-diagonal Ricci and Einstein components from upstream. -/
+theorem pmad_emergent_spherical_profile_recovers_upstream_schwarzschild
+    {lambda_s : ℝ} (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t M : ℝ) (hM : M ≠ 0)
+    (h_radial_balance :
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t = 1 - 2 * M / (4 * M)) :
+    let f : ℝ → ℝ := fun r => 1 - 2 * M / r
+    let g_pmad := pmadSphericalCoordinateMetric f
     let g_schw := toCoordinateMetric (schwarzschild M)
-    let x := pointAt r θ
+    let x := pointAt (4 * M) (Real.pi / 2)
+    (g_pmad.gComp x (Sum.inr 0) (Sum.inr 0) =
+      (MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t)⁻¹) ∧
     (∀ μ ν : Fin 1 ⊕ Fin 3, g_pmad.gComp x μ ν = g_schw.gComp x μ ν) ∧
     (∀ μ ν : Fin 1 ⊕ Fin 3, g_pmad.ginvComp x μ ν = g_schw.ginvComp x μ ν) ∧
-    (x ∈ regular (schwarzschild M)) ∧
     (∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.ricciComp x σ ν = 0) ∧
     (∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.einsteinComp x σ ν = 0) := by
-  intro g_pmad g_schw x
-  have hx_reg : x ∈ regular (schwarzschild M) := by
-    refine ⟨?_, ?_, ?_⟩
-    · simpa [x] using hr
-    · simpa [x, schwarzschild] using hf
-    · simpa [x] using hθ
-  refine ⟨?_, ?_, hx_reg, ?_, ?_⟩
-  · intro μ ν
-    dsimp only [g_pmad, toPhyslibCoordinateMetric]
+  intro f g_pmad g_schw x
+  have hx_reg : x ∈ regular (schwarzschild M) :=
+    schwarzschild_pointAt_mem_regular M hM
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · dsimp only [g_pmad, pmadSphericalCoordinateMetric]
     rw [CoordinateMetric.ofComponents_gComp]
-    exact h_match_g μ ν
+    simp [pmadSphericalDiag, f, x, h_radial_balance]
   · intro μ ν
-    dsimp only [g_pmad, toPhyslibCoordinateMetric]
-    rw [CoordinateMetric.ofComponents_ginvComp]
-    exact h_match_ginv μ ν
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_schw, toCoordinateMetric]
+    rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
+    fin_cases μ <;> fin_cases ν <;> simp [pmadSphericalDiag, gComp, spatialDiag, f, schwarzschild]
+  · intro μ ν
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_schw, toCoordinateMetric]
+    rw [CoordinateMetric.ofComponents_ginvComp, CoordinateMetric.ofComponents_ginvComp]
+    fin_cases μ <;> fin_cases ν <;>
+      simp [pmadSphericalDiag, ginvComp, spatialDiagInv, f, schwarzschild, mul_comm]
+    have hneg : M * 2 / radius x - 1 = -(1 - M * 2 / radius x) := by ring
+    rw [hneg, inv_neg]
   · intro σ ν hσν
     exact schwarzschild_ricciComp_eq_zero M x hx_reg hσν
   · intro σ ν hσν
     exact schwarzschild_einsteinComp_eq_zero M x hx_reg hσν
-
 
 end PMADLean.PhyslibBridge
