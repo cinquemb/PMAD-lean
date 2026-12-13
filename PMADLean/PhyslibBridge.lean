@@ -24,6 +24,7 @@ public import Physlib.Particles.StandardModel.AnomalyCancellation.Basic
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Basic
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Kretschmann
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Einstein
+public import PhyslibAlpha.Relativity.General.Metrics.Spherical.Schwarzschild
 
 @[expose] public section
 
@@ -2760,6 +2761,51 @@ theorem pmad_flow_emergent_metric_vacuum_einstein_and_kretschmann_flat
     Filter.Eventually.of_forall fun _ => rfl
   exact ⟨fun σ ν => g_t.einsteinComp_const x h_const σ ν,
     g_t.kretschmann_const x h_const⟩
+
+open GeneralRelativity GeneralRelativity.Metrics.Spherical in
+/-- Direct Bridge to Upstream `PhyslibAlpha` Schwarzschild Spacetime (`PR #2310`):
+    Proves that when a 4D (`d = 3` spatial dimensions) PMAD emergent metric data `m`
+    realizes the static spherically symmetric exterior Schwarzschild profile `f(r) = 1 - 2M/r`
+    at `x = pointAt r θ` (`r ≠ 0`, `1 - 2M/r ≠ 0`, `Real.sin θ ≠ 0`), its lifted
+    `CoordinateMetric 3` matches upstream `toCoordinateMetric (schwarzschild M)` entry-by-entry
+    (both covariant `gComp` and contravariant `ginvComp`), and at `r = 4 * M, θ = π / 2`
+    inherits upstream `schwarzschild_ricciComp_eq_zero` and `schwarzschild_einsteinComp_eq_zero`. -/
+theorem pmad_emergent_metric_recovers_upstream_schwarzschild
+    (M r θ : ℝ) (hr : r ≠ 0) (hf : 1 - 2 * M / r ≠ 0) (hθ : Real.sin θ ≠ 0)
+    (m : EmergentCoordinateMetricData 3)
+    (h_match_g : ∀ μ ν : Fin 1 ⊕ Fin 3,
+      m.gComp (lorentzIdxToFin 3 μ) (lorentzIdxToFin 3 ν) =
+        (toCoordinateMetric (schwarzschild M)).gComp (pointAt r θ) μ ν)
+    (h_match_ginv : ∀ μ ν : Fin 1 ⊕ Fin 3,
+      m.ginvComp (lorentzIdxToFin 3 μ) (lorentzIdxToFin 3 ν) =
+        (toCoordinateMetric (schwarzschild M)).ginvComp (pointAt r θ) μ ν) :
+    let g_pmad := toPhyslibCoordinateMetric m
+    let g_schw := toCoordinateMetric (schwarzschild M)
+    let x := pointAt r θ
+    (∀ μ ν : Fin 1 ⊕ Fin 3, g_pmad.gComp x μ ν = g_schw.gComp x μ ν) ∧
+    (∀ μ ν : Fin 1 ⊕ Fin 3, g_pmad.ginvComp x μ ν = g_schw.ginvComp x μ ν) ∧
+    (x ∈ regular (schwarzschild M)) ∧
+    (∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.ricciComp x σ ν = 0) ∧
+    (∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.einsteinComp x σ ν = 0) := by
+  intro g_pmad g_schw x
+  have hx_reg : x ∈ regular (schwarzschild M) := by
+    refine ⟨?_, ?_, ?_⟩
+    · simpa [x] using hr
+    · simpa [x, schwarzschild] using hf
+    · simpa [x] using hθ
+  refine ⟨?_, ?_, hx_reg, ?_, ?_⟩
+  · intro μ ν
+    dsimp only [g_pmad, toPhyslibCoordinateMetric]
+    rw [CoordinateMetric.ofComponents_gComp]
+    exact h_match_g μ ν
+  · intro μ ν
+    dsimp only [g_pmad, toPhyslibCoordinateMetric]
+    rw [CoordinateMetric.ofComponents_ginvComp]
+    exact h_match_ginv μ ν
+  · intro σ ν hσν
+    exact schwarzschild_ricciComp_eq_zero M x hx_reg hσν
+  · intro σ ν hσν
+    exact schwarzschild_einsteinComp_eq_zero M x hx_reg hσν
 
 
 end PMADLean.PhyslibBridge
