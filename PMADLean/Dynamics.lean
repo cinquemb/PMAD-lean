@@ -211,19 +211,6 @@ def IsClassOneStable (ϕ : Trajectory N) (seed : ClusterSeed N) (ω : N → ℝ)
 def IsGloballyAcyclic (seed : ClusterSeed N) : Prop :=
   ∀ i j k, ¬(seed.B_matrix i k > 0 ∧ seed.B_matrix k j > 0 ∧ seed.B_matrix j i > 0)
 
-
-def IsMullerLocallyAcyclic (R : Type*) [CommRing R] (seed : ClusterSeed N) : Prop :=
-  ∃ s : Finset R,
-    Ideal.span (s : Set R) = ⊤ ∧
-    ∀ f ∈ s,
-      ∃ S : Type*,
-        ∃ (_ : CommRing S),
-          ∃ (_ : Algebra R S),
-            IsLocalization.Away f S ∧
-            ∃ localizedSeed : ClusterSeed N,
-              IsGloballyAcyclic localizedSeed
-
-        
 /-- Definition: A quiver seed is locally acyclic at vertex k iff the existence 
     of a directed path i → k → j guarantees that the cross-arrow does not oppose the flow. -/
 def IsLocallyAcyclicAt (seed : ClusterSeed N) (k : N) : Prop :=
@@ -1089,7 +1076,7 @@ Under a detuning + noise threshold condition ensuring effective dissipation at r
 `|ϕ 0 i - ϕ 0 j| < 1` contracts exponentially for all `lambda_bound ∈ [lambda_phys, 0]`. -/
 theorem kuramoto_detuning_spectral_contraction
     (ω : N → ℝ) (κ : N → N → ℝ) (ξ : ℝ → N → ℝ) (B : ℝ)
-    (lambda_phys : ℝ) (h_lambda_phys : lambda_phys ≤ 0)
+    (lambda_phys : ℝ)
     (ϕ : Trajectory N) (h_flow : IsPmadFlow ϕ ω κ ξ B)
     -- Initial state lies strictly inside the unit synchronization basin
     (h_init_basin : ∀ i j, |ϕ 0 i - ϕ 0 j| < 1)
@@ -1138,7 +1125,7 @@ Proves convergence to the synchronization manifold `A_gauge_orbit` for all decay
 `lambda_bound ∈ [lambda_phys, 0]` governed by the Kuramoto detuning threshold. -/
 theorem kuramoto_flow_converges_to_attractor
     (ω : N → ℝ) (κ : N → N → ℝ) (ξ : ℝ → N → ℝ) (B : ℝ)
-    (lambda_phys : ℝ) (h_lambda_phys : lambda_phys ≤ 0)
+    (lambda_phys : ℝ)
     (h_detuning_threshold : ∀ (ϕ' : Trajectory N), IsPmadFlow ϕ' ω κ ξ B →
       ∀ (t : ℝ) (i j : N),
         let Δ := ϕ' t i - ϕ' t j
@@ -1190,7 +1177,7 @@ theorem kuramoto_flow_converges_to_attractor
     exact lt_of_lt_of_le (hx i j) h_le
   · -- Property D: Trajectory Trapping derived from Grönwall + Detuning Threshold
     intro t ht; dsimp [𝓤_tubular]; intro i j
-    exact kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys h_lambda_phys
+    exact kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys
       ϕ' h_is_flow h_init_basin (fun s _ => h_detuning_threshold ϕ' h_is_flow s)
       t ht lambda_bound h_ge_phys h_le_zero i j
 
@@ -1201,7 +1188,7 @@ pairwise Kuramoto detuning dissipation inequality converges to the synchronizati
 manifold `A_gauge_orbit` at every rate `lambda_bound ∈ [lambda_phys, 0]`. -/
 theorem kuramoto_sync_flow_converges_to_attractor
     (ω : N → ℝ) (κ : N → N → ℝ) (ξ : ℝ → N → ℝ) (B : ℝ)
-    (lambda_phys : ℝ) (h_lambda_phys : lambda_phys ≤ 0) :
+    (lambda_phys : ℝ) :
     ∃ (A : Set (PhaseState N)), ∀ lambda_bound, lambda_phys ≤ lambda_bound → lambda_bound ≤ 0 →
       AttractorSet N (fun ϕ => IsKuramotoSyncFlow ϕ ω κ ξ B lambda_phys) A lambda_bound := by
   let A_gauge_orbit : Set (PhaseState N) := { x | ∀ i j, x i = x j }
@@ -1243,7 +1230,7 @@ theorem kuramoto_sync_flow_converges_to_attractor
   · intro α₁ α₂ h_le x hx i j
     exact lt_of_lt_of_le (hx i j) h_le
   · intro t ht; dsimp [𝓤_tubular]; intro i j
-    exact kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys h_lambda_phys
+    exact kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys
       ϕ' h_is_flow h_init_basin (fun s _ => h_detuning s) t ht lambda_bound h_ge_phys h_le_zero i j
 
 /-- Jordan's Inequality on `[0, π / 2]`: `(2 / π) * x ≤ sin x`.
@@ -1770,7 +1757,6 @@ theorem pmad_flow_attractor_and_clv_splitting
     [Nonempty N]
     (ω : N → ℝ) (κ : N → N → ℝ) (ξ : ℝ → N → ℝ) (B K lambda_phys : ℝ)
     (hK : 0 < K)
-    (h_lambda_phys : lambda_phys ≤ 0)
     (h_uniform_κ : ∀ i j, κ i j = K / (Fintype.card N : ℝ))
     (h_init_sync : ∀ (ϕ : Trajectory N), IsPmadFlow ϕ ω κ ξ B → ∀ i j, ϕ 0 i = ϕ 0 j)
     (h_dissipative : ∀ (ϕ : Trajectory N), IsPmadFlow ϕ ω κ ξ B →
@@ -1792,7 +1778,7 @@ theorem pmad_flow_attractor_and_clv_splitting
       intro a b
       rw [h_init_sync ϕ' h_flow a b, sub_self, abs_zero]
       exact zero_lt_one
-    exact kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys h_lambda_phys
+    exact kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys
       ϕ' h_flow h_init_basin (h_dissipative ϕ' h_flow)
       t ht lambda_bound h_lam.1 h_lam.2 i j
   -- 2. Invoke `pmad_flow_converges_to_attractor` and construct the CLV splitting
@@ -1812,7 +1798,6 @@ theorem uniform_kuramoto_converges_to_attractor
     (ω : N → ℝ) (κ : N → N → ℝ) (ξ : ℝ → N → ℝ) (B K Δω r₀ lambda_phys : ℝ)
     (hK : 0 < K)
     (hr₀_nonneg : 0 ≤ r₀) (hr₀_le_half_pi : r₀ ≤ Real.pi / 2)
-    (h_lambda_phys : lambda_phys ≤ 0)
     (h_uniform_κ : ∀ i j, κ i j = K / (Fintype.card N : ℝ))
     (h_detuning : ∀ i j, |ω i - ω j| ≤ Δω)
     (h_noise : ∀ t i, |ξ t i| ≤ B) :
@@ -1832,7 +1817,7 @@ theorem uniform_kuramoto_converges_to_attractor
         ((2 / Real.pi) * K * Real.cos r₀ + lambda_phys) * (ϕ t i - ϕ t j) ^ 2))
     (fun lambda_bound => lambda_phys ≤ lambda_bound ∧ lambda_bound ≤ 0)
     (fun ϕ' ⟨h_flow, h_init_basin, h_cone, h_margin⟩ t ht lambda_bound ⟨h_ge_phys, h_le_zero⟩ i j =>
-      kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys h_lambda_phys
+      kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys
         ϕ' h_flow h_init_basin
         (fun s _ a b => uniform_kuramoto_detuning_to_dissipation ω κ ξ B K Δω r₀ lambda_phys
           hK hr₀_nonneg hr₀_le_half_pi h_uniform_κ h_detuning h_noise
@@ -1854,7 +1839,6 @@ theorem resonant_kuramoto_converges_to_attractor
     (hK : 0 < K)
     (hr_min_pos : 0 < r_min) (hr_min_le : ∀ i j, r_min ≤ R i j)
     (hr₀_nonneg : 0 ≤ r₀) (hr₀_le_half_pi : r₀ ≤ Real.pi / 2)
-    (h_lambda_phys : lambda_phys ≤ 0)
     (h_resonant_κ : ∀ i j, κ i j = (K / (Fintype.card N : ℝ)) * R i j)
     (h_detuning : ∀ i j, |ω i - ω j| ≤ Δω)
     (h_noise : ∀ t i, |ξ t i| ≤ B) :
@@ -1874,7 +1858,7 @@ theorem resonant_kuramoto_converges_to_attractor
         ((2 / Real.pi) * (K * r_min) * Real.cos r₀ + lambda_phys) * (ϕ t i - ϕ t j) ^ 2))
     (fun lambda_bound => lambda_phys ≤ lambda_bound ∧ lambda_bound ≤ 0)
     (fun ϕ' ⟨h_flow, h_init_basin, h_cone, h_margin⟩ t ht lambda_bound ⟨h_ge_phys, h_le_zero⟩ i j =>
-      kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys h_lambda_phys
+      kuramoto_detuning_spectral_contraction ω κ ξ B lambda_phys
         ϕ' h_flow h_init_basin
         (fun s _ a b => resonant_kuramoto_detuning_to_dissipation ω κ ξ R hR B K r_min Δω r₀ lambda_phys
           hK hr_min_pos hr_min_le hr₀_nonneg hr₀_le_half_pi h_resonant_κ h_detuning h_noise
@@ -1918,7 +1902,7 @@ theorem kuramoto_strong_coupling_limit_to_pmad_attractor
       resonant_kuramoto_detuning_to_dissipation ω κ ξ R hR B K r_min Δω r₀ lambda_bound
         hK hr_min_pos hr_min_le hr₀_nonneg hr₀_le_half_pi h_res h_detuning h_noise
         ϕ' s (h_cone s) a b (h_marg ϕ' h_flow s a b)
-    exact kuramoto_detuning_spectral_contraction ω κ ξ B lambda_bound h_lam.2
+    exact kuramoto_detuning_spectral_contraction ω κ ξ B lambda_bound
       ϕ' h_flow h_init h_diss t ht lambda_bound le_rfl h_lam.2 i j
   -- 2. Invoke `pmad_flow_converges_to_attractor` directly
   exact pmad_flow_converges_to_attractor ω κ ξ B lambda_phys h_spectral_contraction
@@ -1960,28 +1944,7 @@ theorem stability_under_bounded_perturbations
   have h_neg : -δ < 0 := neg_lt_zero.mpr hδ
   -- 2. Chain the inequalities together (lambda_max < -δ < 0)
   exact lt_trans h_stable_margin h_neg
-
-/--  Laurent Polynomial Evaluation Monotonicity.
-    Proves that when the continuous space scale expands or stays flat under mutation (s1 ≤ s2),
-    we can always find a valid Laurent polynomial configuration (P' = P) to preserve the envelope. -/
-lemma laurent_eval_scale_bound (P : LaurentPolynomial ℝ) (s1 s2 : ℝ) (h_scale : s1 ≤ s2)
-    (hs1 : 1 ≤ s1) (hs2 : 1 ≤ s2) :
-    ∃ (P' : LaurentPolynomial ℝ), laurent_space_eval P s1 ≤ laurent_space_eval P' s2 := by
-  dsimp [laurent_space_eval]
-  -- Fomin-Zelevinsky maps to P' = P across the expanding branch
-  use P
-  -- The continuous fractions are strictly non-negative, allowing nlinarith 
-  -- to close the squared monotonicity inequalities instantly without split_ifs
-  have h_weight_nonneg : 0 ≤ |P.coeff 0| / (|P.coeff 0| + 1) := by
-    have h_abs_pos : 0 ≤ |P.coeff 0| := abs_nonneg _
-    have h_den_pos : 0 < |P.coeff 0| + 1 := by linarith
-    exact div_nonneg h_abs_pos (le_of_lt h_den_pos)
-  have h_sq : s1 ^ 2 ≤ s2 ^ 2 := by
-    have hs1_pos : 0 ≤ s1 := by linarith
-    have hs2_pos : 0 ≤ s2 := by linarith
-    nlinarith
-  nlinarith
-
+  
 /-- General Topological Lemma: Proves that if a sequence of real-valued functions 
     converges to a strictly positive limit x, the values are eventually sign-preserved. -/
 lemma eventually_sign_preserved_of_tendsto
@@ -2086,8 +2049,7 @@ theorem cell_mutation_scale_bounds
     conditioned on the mutation avoiding purely negative-negative contractive channels. -/
 theorem laurent_shielded_mutation_invariant
     (ϕ : Trajectory N) (seed : ClusterSeed N) (k : N)
-    (h_shield : IsLaurentShielded ϕ seed) 
-    (h_not_frozen : seed.is_frozen k = false)
+    (h_shield : IsLaurentShielded ϕ seed)
     (h_acyclic : IsLocallyAcyclicAt seed k)
     -- Structural condition: forbid the specific contractive channel sector across the network
     (h_no_contraction : ∀ i j, ¬(seed.B_matrix i k < 0 ∧ seed.B_matrix k j < 0)) :

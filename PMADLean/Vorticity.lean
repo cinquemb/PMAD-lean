@@ -1391,7 +1391,7 @@ theorem emergentCoordinateMetric_entrywise_bound
   -- Define the ν-th column vector x = H⁻¹ e_ν, so x σ = H⁻¹ σ ν and H *ᵥ x = e_ν
   let x : Fin (d + 1) → ℝ := H⁻¹ *ᵥ Pi.single ν 1
   have hx_entry : ∀ σ, x σ = H⁻¹ σ ν := fun σ => by
-    simp [x, Matrix.mulVec, dotProduct, Pi.single_apply]
+    simp [x]
   have hHx : H *ᵥ x = Pi.single ν 1 := by
     dsimp [x]
     rw [Matrix.mulVec_mulVec, h_mul_inv, Matrix.one_mulVec]

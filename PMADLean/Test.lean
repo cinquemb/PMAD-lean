@@ -207,7 +207,6 @@ theorem gradient_descent_runtime_linearity
     (h_Ω : 0 < Ω) (h_η : η > 0) 
     (h_gradE : gradE ≥ (AttractorDimensionality μ_spectrum Ω - AttractorDimensionality μ_spectrum (Ω + 1)) + 1) 
     (h_init : CoprimeInitialState cfg.N)
-    (h_contractive : |PhaseGradientStep Ω gradE η - r| < |Ω - r|)
     (h_bounds : r < Ω ∧ PhaseGradientStep Ω gradE η > r) :
     ∃ (c_linear : ℝ), 
       executionStepCount cfg ≤ c_linear * log (cfg.N : ℝ) ∧ 
@@ -230,7 +229,7 @@ theorem gradient_descent_runtime_linearity
     have h_abs2 : |Ω - r| = Ω - r := abs_of_pos (by linarith [h_bounds.1])
     -- Unfold the definition inline right where it is mathematically needed
     unfold PhaseGradientStep
-    linarith [h_contractive, h_abs1, h_abs2]
+    linarith [h_abs1, h_abs2]
 
   -- 3. Verify that the 2-bit initial configuration boundary matches pmad architecture safety floor
   have h_floor_match : (cfg.m : ℝ) ≥ 2 := by
@@ -290,7 +289,7 @@ theorem dual_tone_attractor_smoothing
     linarith [h_bounds_unfolded.1, h_bounds_unfolded.2, h_physical_drive]
 
   -- 2. Pipe these variables directly into the updated runtime linearity matrix
-  exact gradient_descent_runtime_linearity cfg μ_spectrum Ω gradE η r lat.h_Ω lat.h_η lat.h_gradE lat.h_init h_contractive lat.h_bounds
+  exact gradient_descent_runtime_linearity cfg μ_spectrum Ω gradE η r lat.h_Ω lat.h_η lat.h_gradE lat.h_init lat.h_bounds
 
 
 /-- Non-Linear Hamiltonian Velocity Bounding Theorem.
