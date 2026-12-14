@@ -25,6 +25,7 @@ public import PhyslibAlpha.Relativity.General.CoordinateMetric.Basic
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Kretschmann
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Einstein
 public import PhyslibAlpha.Relativity.General.Metrics.Spherical.Schwarzschild
+public import PhyslibAlpha.Relativity.General.Metrics.ReissnerNordstrom
 
 @[expose] public section
 
@@ -2848,6 +2849,77 @@ theorem pmad_emergent_spherical_profile_recovers_upstream_schwarzschild
     exact schwarzschild_ricciComp_eq_zero M x hx_reg hσν
   · intro x hx_reg σ ν hσν
     exact schwarzschild_einsteinComp_eq_zero M x hx_reg hσν
+
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Spherical in
+/-- Upstream `StaticSphericalMetric` instance built from PR #2332's `reissnerNordstromFn M Q`. -/
+noncomputable def pmadUpstreamRNChart (M Q : ℝ) : StaticSphericalMetric where
+  metricFn := reissnerNordstromFn M Q
+
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Spherical in
+lemma pmadUpstreamRNChart_ricciComp_eq_zero (M Q : ℝ) (x : SpaceTime 3)
+    (hx : x ∈ regular (pmadUpstreamRNChart M Q)) {σ ν : Fin 1 ⊕ Fin 3} (hσν : σ ≠ ν) :
+    (toCoordinateMetric (pmadUpstreamRNChart M Q)).ricciComp x σ ν = 0 :=
+  ricciComp_eq_zero_of_ne (pmadUpstreamRNChart M Q) x hx
+    (reissnerNordstromFn_differentiableAt M Q hx.1).continuousAt
+    (reissnerNordstromFn_eventually_differentiableAt M Q hx.1)
+    (reissnerNordstromFn_differentiableAt M Q hx.1) hx.2.1
+    (reissnerNordstromFn_deriv_differentiableAt M Q hx.1) hσν
+
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Spherical in
+lemma pmadUpstreamRNChart_einsteinComp_eq_zero (M Q : ℝ) (x : SpaceTime 3)
+    (hx : x ∈ regular (pmadUpstreamRNChart M Q)) {σ ν : Fin 1 ⊕ Fin 3} (hσν : σ ≠ ν) :
+    (toCoordinateMetric (pmadUpstreamRNChart M Q)).einsteinComp x σ ν = 0 :=
+  einsteinComp_eq_zero_of_ne (pmadUpstreamRNChart M Q) x hx
+    (reissnerNordstromFn_differentiableAt M Q hx.1).continuousAt
+    (reissnerNordstromFn_eventually_differentiableAt M Q hx.1)
+    (reissnerNordstromFn_differentiableAt M Q hx.1) hx.2.1
+    (reissnerNordstromFn_deriv_differentiableAt M Q hx.1) hσν
+
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Spherical in
+theorem pmad_emergent_rn_profile_recovers_upstream_rn
+    {lambda_s : ℝ} (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t M Q : ℝ) :
+    let g_pmad := pmadSphericalCoordinateMetric (reissnerNordstromFn M Q)
+    let g_rn := toCoordinateMetric (pmadUpstreamRNChart M Q)
+    (∀ x : SpaceTime 3,
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
+        reissnerNordstromFn M Q (radius x) →
+      g_pmad.gComp x (Sum.inr 0) (Sum.inr 0) =
+        (MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t)⁻¹) ∧
+    (∀ (x : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3), g_pmad.gComp x μ ν = g_rn.gComp x μ ν) ∧
+    (∀ (x : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3), g_pmad.ginvComp x μ ν = g_rn.ginvComp x μ ν) ∧
+    (∀ x ∈ regular (pmadUpstreamRNChart M Q),
+      ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_rn.ricciComp x σ ν = 0) ∧
+    (∀ x ∈ regular (pmadUpstreamRNChart M Q),
+      ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_rn.einsteinComp x σ ν = 0) ∧
+    (Q = 0 → ∀ (x : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3),
+      g_pmad.gComp x μ ν = (toCoordinateMetric (schwarzschild M)).gComp x μ ν) := by
+  intro g_pmad g_rn
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x h_radial_balance
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric]
+    rw [CoordinateMetric.ofComponents_gComp]
+    simp [pmadSphericalDiag, h_radial_balance]
+  · intro x μ ν
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rn, toCoordinateMetric]
+    rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
+    fin_cases μ <;> fin_cases ν <;>
+      simp [pmadSphericalDiag, gComp, spatialDiag, pmadUpstreamRNChart]
+  · intro x μ ν
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rn, toCoordinateMetric]
+    rw [CoordinateMetric.ofComponents_ginvComp, CoordinateMetric.ofComponents_ginvComp]
+    fin_cases μ <;> fin_cases ν <;>
+      simp [pmadSphericalDiag, ginvComp, spatialDiagInv, pmadUpstreamRNChart, mul_comm]
+  · intro x hx_reg σ ν hσν
+    exact pmadUpstreamRNChart_ricciComp_eq_zero M Q x hx_reg hσν
+  · intro x hx_reg σ ν hσν
+    exact pmadUpstreamRNChart_einsteinComp_eq_zero M Q x hx_reg hσν
+  · intro hQ x μ ν
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, toCoordinateMetric]
+    rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
+    fin_cases μ <;> fin_cases ν <;>
+      simp [pmadSphericalDiag, gComp, spatialDiag, reissnerNordstromFn, schwarzschild, hQ]
 
 
 end PMADLean.PhyslibBridge
