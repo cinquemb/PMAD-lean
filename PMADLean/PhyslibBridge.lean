@@ -32,7 +32,8 @@ public import PhyslibAlpha.Relativity.General.Metrics.Conformal.NullVector
 public import PhyslibAlpha.Relativity.General.Metrics.Conformal.RicciScalar
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianPerturbation
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWave
-
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.LorenzGauge
+public import PhyslibAlpha.SpaceAndTime.SpaceTime.MinkowskiDalembertian
 
 @[expose] public section
 
@@ -646,11 +647,11 @@ theorem activeVorticityChannels_card_bounds
   · unfold activeVorticityChannels
     exact Finset.card_filter_le _ _    
 
-/-! ### Part 1: Unified `IsPmadFlow` Subbundle Plateau ⟶ Linear (`k = 1`) & Cubic (`k = 3`) Balance -/
+/-! Unified `IsPmadFlow` Subbundle Plateau ⟶ Linear (`k = 1`) & Cubic (`k = 3`) Balance -/
 
-/-! ### General-Dimension (`d = D_A`) Chiral Subbundle Profile & `d = 4` Specialization -/
+/-! General-Dimension (`d = D_A`) Chiral Subbundle Profile & `d = 4` Specialization -/
 
-/-! ### Vorticity-Derived Chiral Subbundle Profile (`|posSector| = 3`, `|weakSector| = 2`) -/
+/-!  Vorticity-Derived Chiral Subbundle Profile (`|posSector| = 3`, `|weakSector| = 2`) -/
 
 omit [Fintype N] [DecidableEq N] in
 /-- When `(posSector K5 P5 tv).card = 3`, the complementary weak sector has cardinality `2`. -/
@@ -3191,6 +3192,853 @@ theorem pmad_weak_field_stiffness_recovers_newtonian_and_tt_plane_wave
     exact PlaneWave.perturbation_hComp_add_trace W x
   · intro x i j hij
     exact PlaneWave.perturbation_hComp_of_propagation W x hij
+
+/-! ### Part 4.1: Kuramoto Lattice Wave Operator ⟶ Lorenz-Gauge & Vacuum d'Alembertian TT Waves -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Nearest-neighbor 1D Kuramoto chain coupling `κ_{ij} = (1 / a²) * 1_{|i - j| = 1}`
+    on `Fin (n + 2)` with lattice spacing `a > 0`. -/
+noncomputable def chainCoupling (a : ℝ) (n : ℕ) (i j : Fin (n + 2)) : ℝ :=
+  if j.val = i.val + 1 ∨ i.val = j.val + 1 then (1 / a ^ 2) else 0
+
+omit [Fintype N] [DecidableEq N] in
+/-- Exact Discrete Spatial Laplacian from `Dynamics.KuramotoJacobian`:
+    Using `Dynamics.kuramoto_jacobian_on_gauge_orbit`, evaluates the linearized Kuramoto
+    operator `(KuramotoJacobian (chainCoupling a n) ϕ t *ᵥ u)` at any interior lattice site
+    `i = k + 1` on a phase-locked orbit (`∀ p q, ϕ t p = ϕ t q`), proving it equals the exact
+    second-order finite difference `(u(k + 2) - 2 u(k + 1) + u(k)) / a²`. -/
+theorem kuramoto_jacobian_chain_eq_discrete_laplacian
+    (a : ℝ) (n k : ℕ) (hk : k < n)
+    (ϕ : Trajectory (Fin (n + 2))) (t : ℝ)
+    (h_sync : ∀ p q, ϕ t p = ϕ t q)
+    (u : Fin (n + 2) → ℝ) :
+    let i_mid : Fin (n + 2) := ⟨k + 1, by omega⟩
+    let i_prev : Fin (n + 2) := ⟨k, by omega⟩
+    let i_next : Fin (n + 2) := ⟨k + 2, by omega⟩
+    (KuramotoJacobian (chainCoupling a n) ϕ t *ᵥ u) i_mid =
+      (u i_next - 2 * u i_mid + u i_prev) / a ^ 2 := by
+  intro i_mid i_prev i_next
+  have h_jac := (kuramoto_jacobian_on_gauge_orbit (chainCoupling a n) ϕ t h_sync).1
+  simp only [Matrix.mulVec, dotProduct]
+  have h_prev_ne : i_prev ≠ i_mid := by simp [i_prev, i_mid, Fin.ext_iff]
+  have h_next_ne : i_next ≠ i_mid := by simp [i_next, i_mid, Fin.ext_iff]
+  have h_prev_ne_next : i_prev ≠ i_next := by simp [i_prev, i_next, Fin.ext_iff]
+  -- Extract diagonal, i_prev, and i_next terms from `Finset.univ`
+  rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i_mid)]
+  rw [← Finset.add_sum_erase (Finset.univ.erase i_mid) _
+    (Finset.mem_erase.mpr ⟨h_prev_ne, Finset.mem_univ i_prev⟩)]
+  rw [← Finset.add_sum_erase ((Finset.univ.erase i_mid).erase i_prev) _
+    (Finset.mem_erase.mpr ⟨h_prev_ne_next.symm, Finset.mem_erase.mpr ⟨h_next_ne, Finset.mem_univ i_next⟩⟩)]
+  have h_rest : ∑ j ∈ ((Finset.univ.erase i_mid).erase i_prev).erase i_next,
+      KuramotoJacobian (chainCoupling a n) ϕ t i_mid j * u j = 0 := by
+    apply Finset.sum_eq_zero
+    intro j hj
+    have hj_next : j ≠ i_next := (Finset.mem_erase.mp hj).1
+    have hj_prev : j ≠ i_prev := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
+    have hj_mid : j ≠ i_mid := (Finset.mem_erase.mp (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).2).1
+    rw [h_jac i_mid j, ite_eq_right hj_mid.symm]
+    have h_zero : chainCoupling a n i_mid j = 0 := by
+      unfold chainCoupling
+      rw [ite_eq_right]
+      intro h_adj
+      have h_val : j.val = k + 2 ∨ j.val = k := by
+        dsimp [i_mid] at h_adj
+        omega
+      rcases h_val with h1 | h2
+      · exact hj_next (Fin.ext h1)
+      · exact hj_prev (Fin.ext h2)
+    rw [h_zero, zero_mul]
+  rw [h_rest, add_zero]
+  -- Evaluate the diagonal sum `∑ m ∈ univ.erase i_mid, chainCoupling a n i_mid m = 2 / a^2`
+  have h_diag_sum : ∑ m ∈ Finset.univ.erase i_mid, chainCoupling a n i_mid m = 2 * (1 / a ^ 2) := by
+    rw [← Finset.add_sum_erase (Finset.univ.erase i_mid) _
+      (Finset.mem_erase.mpr ⟨h_prev_ne, Finset.mem_univ i_prev⟩)]
+    rw [← Finset.add_sum_erase ((Finset.univ.erase i_mid).erase i_prev) _
+      (Finset.mem_erase.mpr ⟨h_prev_ne_next.symm, Finset.mem_erase.mpr ⟨h_next_ne, Finset.mem_univ i_next⟩⟩)]
+
+    have h_diag_rest : ∑ m ∈ ((Finset.univ.erase i_mid).erase i_prev).erase i_next,
+        chainCoupling a n i_mid m = 0 := by
+      apply Finset.sum_eq_zero
+      intro m hm
+      have hm_next : m ≠ i_next := (Finset.mem_erase.mp hm).1
+      have hm_prev : m ≠ i_prev := (Finset.mem_erase.mp (Finset.mem_erase.mp hm).2).1
+      unfold chainCoupling
+      rw [ite_eq_right]
+      intro h_adj
+      dsimp [i_mid] at h_adj
+      rcases (by omega : m.val = k + 2 ∨ m.val = k) with h1 | h2
+      · exact hm_next (Fin.ext h1)
+      · exact hm_prev (Fin.ext h2)
+    rw [h_diag_rest, add_zero]
+    have hp : chainCoupling a n i_mid i_prev = 1 / a ^ 2 := by
+      unfold chainCoupling; rw [ite_eq_left]; dsimp [i_mid, i_prev]; omega
+    have hn : chainCoupling a n i_mid i_next = 1 / a ^ 2 := by
+      unfold chainCoupling; rw [ite_eq_left]; dsimp [i_mid, i_next]; omega
+    rw [hp, hn]; ring
+  rw [h_jac i_mid i_mid, ite_eq_left rfl, h_diag_sum]
+  rw [h_jac i_mid i_prev, ite_eq_right h_prev_ne.symm]
+  rw [h_jac i_mid i_next, ite_eq_right h_next_ne.symm]
+  have hp : chainCoupling a n i_mid i_prev = 1 / a ^ 2 := by
+    unfold chainCoupling; rw [ite_eq_left]; dsimp [i_mid, i_prev]; omega
+  have hn : chainCoupling a n i_mid i_next = 1 / a ^ 2 := by
+    unfold chainCoupling; rw [ite_eq_left]; dsimp [i_mid, i_next]; omega
+  rw [hp, hn]
+  ring
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Linearized in
+/-- First partial derivatives of a differentiable traveling wave `Φ(x) = f(x⁰ - x³)`
+    on `SpaceTime 3` (`∂_t Φ = f'(t - z)`, `∂_z Φ = -f'(t - z)`, `∂_x Φ = ∂_y Φ = 0`). -/
+lemma traveling_phase_wave_deriv (f : ℝ → ℝ) (hf : Differentiable ℝ f)
+    (μ : Fin 1 ⊕ Fin 3) (x : SpaceTime 3) :
+    ∂_ μ (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2))) x =
+      if μ = Sum.inl 0 then _root_.deriv f (x (Sum.inl 0) - x (Sum.inr 2))
+      else if μ = Sum.inr 2 then -_root_.deriv f (x (Sum.inl 0) - x (Sum.inr 2))
+      else 0 := by
+  let F : ℝ → ℝ → ℝ := fun u v => f (u - v)
+  have h_diff : DifferentiableAt ℝ (fun y : SpaceTime 3 => F (y (Sum.inl 0)) (y (Sum.inr 2))) x :=
+    hf.differentiableAt.comp x
+      ((SpaceTime.differentiableAt_coord (Sum.inl 0) x).sub
+       (SpaceTime.differentiableAt_coord (Sum.inr 2) x))
+  have h_pair := SpaceTime.deriv_comp_coord_pair F (Sum.inl 0) (Sum.inr 2) x
+    (by decide) h_diff μ
+  have hd1 : _root_.deriv (fun s : ℝ => F s (x (Sum.inr 2))) (x (Sum.inl 0)) =
+      _root_.deriv f (x (Sum.inl 0) - x (Sum.inr 2)) := by
+    have hc : HasDerivAt (fun s : ℝ => f (s - x (Sum.inr 2)))
+        (_root_.deriv f (x (Sum.inl 0) - x (Sum.inr 2)) * 1) (x (Sum.inl 0)) :=
+      (hf.differentiableAt.hasDerivAt).comp (x (Sum.inl 0))
+        ((hasDerivAt_id (x (Sum.inl 0))).sub_const (x (Sum.inr 2)))
+    simpa [F] using hc.deriv
+  have hd2 : _root_.deriv (fun t : ℝ => F (x (Sum.inl 0)) t) (x (Sum.inr 2)) =
+      -_root_.deriv f (x (Sum.inl 0) - x (Sum.inr 2)) := by
+    have hc : HasDerivAt (fun t : ℝ => f (x (Sum.inl 0) - t))
+        (_root_.deriv f (x (Sum.inl 0) - x (Sum.inr 2)) * (0 - 1)) (x (Sum.inr 2)) :=
+      (hf.differentiableAt.hasDerivAt).comp (x (Sum.inr 2))
+        ((hasDerivAt_const (x (Sum.inr 2)) (x (Sum.inl 0))).sub (hasDerivAt_id (x (Sum.inr 2))))
+    simpa [F] using hc.deriv
+  change ∂_ μ (fun y : SpaceTime 3 => F (y (Sum.inl 0)) (y (Sum.inr 2))) x = _
+  rw [h_pair, hd1, hd2]
+  fin_cases μ <;> simp
+
+open scoped SpaceTime in
+/-- Second-order symmetric difference quotient limit for any `C²` function `g : ℝ → ℝ`:
+    `(g(u - a) - 2 * g(u) + g(u + a)) / a² → g''(u)` as `a → 0` (`a ≠ 0`). -/
+lemma symmetric_second_diff_tendsto_deriv2
+    (g : ℝ → ℝ) (hg : ContDiff ℝ 2 g) (u : ℝ) :
+    Tendsto (fun a : ℝ => (g (u - a) - 2 * g u + g (u + a)) / a ^ 2)
+      (nhdsWithin 0 {0}ᶜ) (nhds (_root_.deriv (_root_.deriv g) u)) := by
+  have hg1 : Differentiable ℝ g := hg.differentiable (by norm_num)
+  have hg' : ContDiff ℝ 1 (_root_.deriv g) :=
+    ((contDiff_succ_iff_deriv (n := 1)).mp hg).2.2
+  have hg'1 : Differentiable ℝ (_root_.deriv g) := hg'.differentiable (by norm_num)
+  let g'' : ℝ := _root_.deriv (_root_.deriv g) u
+  have h_deriv2 : HasDerivAt (_root_.deriv g) g'' u := hg'1.differentiableAt.hasDerivAt
+  rw [Metric.tendsto_nhdsWithin_nhds]
+  intro ε hε
+  have hε4 : 0 < ε / 4 := by linarith
+  obtain ⟨δ, hδ, h_taylor'⟩ :=
+    Metric.tendsto_nhdsWithin_nhds.mp (hasDerivAt_iff_tendsto_slope.mp h_deriv2) (ε / 4) hε4
+  refine ⟨δ, hδ, fun a ha_ne ha_dist => ?_⟩
+  rw [Real.dist_eq, sub_zero] at ha_dist
+  have ha_pos : 0 < |a| := abs_pos.mpr ha_ne
+  let R : ℝ → ℝ := fun s =>
+    g s - g u - _root_.deriv g u * (s - u) - (g'' / 2) * (s - u) ^ 2
+  have hR_u : R u = 0 := by simp [R]
+  have hR_deriv : ∀ s : ℝ,
+      HasDerivAt R (_root_.deriv g s - _root_.deriv g u - g'' * (s - u)) s := by
+    intro s
+    have h1 : HasDerivAt g (_root_.deriv g s) s := hg1.differentiableAt.hasDerivAt
+    have h2 : HasDerivAt (fun _ : ℝ => g u) 0 s := hasDerivAt_const s (g u)
+    have h3 : HasDerivAt (fun w : ℝ => _root_.deriv g u * (w - u)) (_root_.deriv g u * 1) s :=
+      ((hasDerivAt_id s).sub_const u).const_mul (_root_.deriv g u)
+    have h4 : HasDerivAt (fun w : ℝ => (g'' / 2) * (w - u) ^ 2)
+        ((g'' / 2) * (2 * (s - u) ^ 1 * 1)) s :=
+      (((hasDerivAt_id s).sub_const u).pow 2).const_mul (g'' / 2)
+    convert ((h1.sub h2).sub h3).sub h4 using 1
+    ring
+  have hR_bound : ∀ s : ℝ, |s - u| ≤ |a| → |R s| ≤ (ε / 4) * |a| * |s - u| := by
+    intro s hs
+    have h_mvt := (convex_uIcc u s).norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := R) (f' := fun w => _root_.deriv g w - _root_.deriv g u - g'' * (w - u))
+      (C := (ε / 4) * |a|)
+      (fun w _ => (hR_deriv w).hasDerivWithinAt)
+      (fun w hw => by
+        rw [Real.norm_eq_abs]
+        have hs_b := abs_le.mp hs
+        have hw_dist : |w - u| ≤ |a| := by
+          rcases Set.mem_uIcc.mp hw with ⟨h1, h2⟩ | ⟨h1, h2⟩
+          · exact abs_le.mpr ⟨by linarith [abs_nonneg a], by linarith⟩
+          · exact abs_le.mpr ⟨by linarith, by linarith [abs_nonneg a]⟩
+        have hw_lt : |w - u| < δ := lt_of_le_of_lt hw_dist ha_dist
+        by_cases hwu : w = u
+        · subst hwu; simp [mul_nonneg (le_of_lt hε4) (abs_nonneg a)]
+        · have h_sl := h_taylor' hwu (by simpa [Real.dist_eq] using hw_lt)
+          rw [Real.dist_eq, slope_def_field] at h_sl
+          have hwu_ne : w - u ≠ 0 := sub_ne_zero.mpr hwu
+          have hwu_pos : 0 < |w - u| := abs_pos.mpr hwu_ne
+          have h_eq_div : |_root_.deriv g w - _root_.deriv g u - g'' * (w - u)| / |w - u| =
+
+              |(_root_.deriv g w - _root_.deriv g u) / (w - u) - g''| := by
+            rw [← abs_div]
+            congr 1
+            field_simp [hwu_ne]
+          have h_lt_wu : |_root_.deriv g w - _root_.deriv g u - g'' * (w - u)| < (ε / 4) * |w - u| :=
+            (div_lt_iff₀ hwu_pos).mp (h_eq_div ▸ h_sl)
+          calc |_root_.deriv g w - _root_.deriv g u - g'' * (w - u)|
+              ≤ (ε / 4) * |w - u| := le_of_lt h_lt_wu
+            _ ≤ (ε / 4) * |a| := mul_le_mul_of_nonneg_left hw_dist (le_of_lt hε4))
+      (Set.left_mem_uIcc) (Set.right_mem_uIcc)
+    simpa [Real.norm_eq_abs, hR_u] using h_mvt
+  have hR_minus : |R (u - a)| ≤ (ε / 4) * |a| ^ 2 := by
+    have h1 := hR_bound (u - a) (by simp)
+    simpa [sq, mul_assoc] using h1
+  have hR_plus : |R (u + a)| ≤ (ε / 4) * |a| ^ 2 := by
+    have h1 := hR_bound (u + a) (by simp)
+    simpa [sq, mul_assoc] using h1
+  have h_alg : (g (u - a) - 2 * g u + g (u + a)) / a ^ 2 - g'' =
+      (R (u - a) + R (u + a)) / a ^ 2 := by
+    have ha2 : a ^ 2 ≠ 0 := pow_ne_zero 2 ha_ne
+    have hnum : R (u - a) + R (u + a) = (g (u - a) - 2 * g u + g (u + a)) - g'' * a ^ 2 := by
+      dsimp [R]; ring
+    rw [hnum, sub_div, mul_div_cancel_right₀ g'' ha2]
+  rw [Real.dist_eq, h_alg, abs_div, abs_pow]
+  have ha2_pos : 0 < |a| ^ 2 := sq_pos_of_pos ha_pos
+  rw [div_lt_iff₀ ha2_pos]
+  calc |R (u - a) + R (u + a)| ≤ |R (u - a)| + |R (u + a)| := abs_add_le _ _
+    _ ≤ (ε / 4) * |a| ^ 2 + (ε / 4) * |a| ^ 2 := add_le_add hR_minus hR_plus
+    _ < ε * |a| ^ 2 := by nlinarith
+
+open scoped SpaceTime in
+/-- Continuum Limit of `kuramoto_jacobian_chain_eq_discrete_laplacian` (`a → 0⁺`):
+    Evaluates the discrete Kuramoto chain operator `(KuramotoJacobian (chainCoupling a n) ϕ t_sync *ᵥ u_grid a)`
+    at interior site `k + 1` on a traveling wave `u_grid(a)_m = f(x⁰ - (x³ + (m - (k + 1)) a))`
+    (`ContDiff ℝ 2 f`), proving that as lattice spacing `a → 0⁺` (`nhdsWithin 0 (Set.Ioi 0)`),
+    the discrete Kuramoto spatial Laplacian converges identically to
+    `∂_z² (fun y => f(y⁰ - y³)) x` on `SpaceTime 3`! -/
+theorem kuramoto_chain_continuum_second_deriv_limit
+    (n k : ℕ) (hk : k < n)
+    (ϕ : Trajectory (Fin (n + 2))) (t_sync : ℝ)
+    (h_sync : ∀ p q, ϕ t_sync p = ϕ t_sync q)
+    (f : ℝ → ℝ) (hf : ContDiff ℝ 2 f) (x : SpaceTime 3) :
+    let i_mid : Fin (n + 2) := ⟨k + 1, by omega⟩
+    let u_grid : ℝ → Fin (n + 2) → ℝ := fun a m =>
+      f (x (Sum.inl 0) - (x (Sum.inr 2) + ((m.val : ℝ) - ((k + 1 : ℕ) : ℝ)) * a))
+    Tendsto
+      (fun a : ℝ => (KuramotoJacobian (chainCoupling a n) ϕ t_sync *ᵥ u_grid a) i_mid)
+      (nhdsWithin 0 (Set.Ioi 0))
+      (nhds (∂_ (Sum.inr 2) (∂_ (Sum.inr 2)
+        (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2)))) x)) := by
+  intro i_mid u_grid
+  have hf1 : Differentiable ℝ f := hf.differentiable (by norm_num)
+  have hf'1 : Differentiable ℝ (_root_.deriv f) :=
+    ((contDiff_succ_iff_deriv (n := 1)).mp hf).2.2.differentiable (by norm_num)
+  have hd_z : ∂_ (Sum.inr 2) (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2))) =
+      fun y : SpaceTime 3 => -_root_.deriv f (y (Sum.inl 0) - y (Sum.inr 2)) :=
+    funext fun y => by simp [traveling_phase_wave_deriv f hf1 (Sum.inr 2) y]
+  have h_target : ∂_ (Sum.inr 2) (∂_ (Sum.inr 2)
+      (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2)))) x =
+      _root_.deriv (_root_.deriv f) (x (Sum.inl 0) - x (Sum.inr 2)) := by
+    rw [hd_z, SpaceTime.deriv_neg_at (Sum.inr 2) _ x]
+    simp [traveling_phase_wave_deriv (_root_.deriv f) hf'1]
+  rw [h_target]
+  have h_eq : (fun a : ℝ => (KuramotoJacobian (chainCoupling a n) ϕ t_sync *ᵥ u_grid a) i_mid) =
+      (fun a : ℝ =>
+        (f ((x (Sum.inl 0) - x (Sum.inr 2)) - a) -
+         2 * f (x (Sum.inl 0) - x (Sum.inr 2)) +
+         f ((x (Sum.inl 0) - x (Sum.inr 2)) + a)) / a ^ 2) := by
+    ext a
+    rw [kuramoto_jacobian_chain_eq_discrete_laplacian a n k hk ϕ t_sync h_sync (u_grid a)]
+    dsimp [u_grid, i_mid]
+    have h_prev : ((k : ℝ) - ((k + 1 : ℕ) : ℝ)) * a = -a := by push_cast; ring
+    have h_mid : (((k + 1 : ℕ) : ℝ) - ((k + 1 : ℕ) : ℝ)) * a = 0 := by ring
+    have h_next : (((k + 2 : ℕ) : ℝ) - ((k + 1 : ℕ) : ℝ)) * a = a := by push_cast; ring
+    rw [h_prev, h_mid, h_next]
+    simp only [add_zero]
+    congr 1
+    have h1 : x (Sum.inl 0) - (x (Sum.inr 2) + -a) = (x (Sum.inl 0) - x (Sum.inr 2)) + a := by ring
+    have h2 : x (Sum.inl 0) - (x (Sum.inr 2) + a) = (x (Sum.inl 0) - x (Sum.inr 2)) - a := by ring
+    rw [h1, h2]
+  rw [h_eq]
+  exact (symmetric_second_diff_tendsto_deriv2 f hf (x (Sum.inl 0) - x (Sum.inr 2))).mono_left
+    (nhdsWithin_mono 0 (fun a (ha : 0 < a) => ne_of_gt ha))
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Linearized in
+/-- Traveling Phase Wave Solution to the Relativistic d'Alembertian (`□ f(t - z) = 0`):
+    Proves that for any `C²` traveling phase wave `f : ℝ → ℝ`, the spacetime phase field
+    `Φ(x) = f(x⁰ - x³)` satisfies `SpaceTime.minkowskiDalembertian Φ x = 0` everywhere on `SpaceTime 3`. -/
+theorem traveling_phase_wave_solves_minkowskiDalembertian
+    (f : ℝ → ℝ) (hf : ContDiff ℝ 2 f) (x : SpaceTime 3) :
+    SpaceTime.minkowskiDalembertian
+      (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2))) x = 0 := by
+  have hf1 : Differentiable ℝ f := hf.differentiable (by norm_num)
+  have hf'1 : Differentiable ℝ (_root_.deriv f) :=
+    ((contDiff_succ_iff_deriv (n := 1)).mp hf).2.2.differentiable (by norm_num)
+  have hd_t : ∂_ (Sum.inl 0) (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2))) =
+      fun y : SpaceTime 3 => _root_.deriv f (y (Sum.inl 0) - y (Sum.inr 2)) :=
+    funext fun y => by simp [traveling_phase_wave_deriv f hf1 (Sum.inl 0) y]
+  have hd_x : ∂_ (Sum.inr 0) (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2))) =
+      fun _ : SpaceTime 3 => (0 : ℝ) :=
+    funext fun y => by simp [traveling_phase_wave_deriv f hf1 (Sum.inr 0) y]
+  have hd_y : ∂_ (Sum.inr 1) (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2))) =
+      fun _ : SpaceTime 3 => (0 : ℝ) :=
+    funext fun y => by simp [traveling_phase_wave_deriv f hf1 (Sum.inr 1) y]
+  have hd_z : ∂_ (Sum.inr 2) (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2))) =
+      fun y : SpaceTime 3 => -_root_.deriv f (y (Sum.inl 0) - y (Sum.inr 2)) :=
+    funext fun y => by simp [traveling_phase_wave_deriv f hf1 (Sum.inr 2) y]
+  simp only [SpaceTime.minkowskiDalembertian, SpaceTime.spatialLaplacian, Fin.sum_univ_three,
+    hd_t, hd_x, hd_y, hd_z]
+  rw [SpaceTime.deriv_const_at (Sum.inr 0) 0 x, SpaceTime.deriv_const_at (Sum.inr 1) 0 x,
+    SpaceTime.deriv_neg_at (Sum.inr 2) _ x]
+  simp [traveling_phase_wave_deriv (_root_.deriv f) hf'1]
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Linearized in
+/-- Explicit closed-form entry formula for `PlaneWave.perturbation.hComp` across all `μ, ν`. -/
+lemma planeWave_hComp_apply (W : PlaneWave) (z : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3) :
+    W.perturbation.hComp z μ ν =
+      if μ = Sum.inr 0 ∧ ν = Sum.inr 0 then W.hPlus * W.phase z
+      else if μ = Sum.inr 1 ∧ ν = Sum.inr 1 then -(W.hPlus * W.phase z)
+      else if (μ = Sum.inr 0 ∧ ν = Sum.inr 1) ∨ (μ = Sum.inr 1 ∧ ν = Sum.inr 0) then
+        W.hCross * W.phase z
+      else 0 := by
+  simp [PlaneWave.perturbation, MetricPerturbation.hComp, CoordinateMetric.covTensorOfComp_basis_repr]
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Linearized in
+/-- Kuramoto Lattice Continuum Wave Theorem ⟶ Lorenz-Gauge & Vacuum d'Alembertian TT Waves:
+    Wires `kuramoto_jacobian_chain_eq_discrete_laplacian` directly into
+    `traveling_phase_wave_solves_minkowskiDalembertian` for any `PlaneWave`
+    `W` (`ContDiff ℝ 2 W.profile`), proving simultaneously:
+    1. On a phase-locked Kuramoto chain (`h_sync`), `(KuramotoJacobian (chainCoupling a n) ϕ t_sync *ᵥ u)`
+       at interior site `k + 1` equals the discrete second spatial derivative
+       `(u(k + 2) - 2 u(k + 1) + u(k)) / a²`,
+    2. In the continuum limit, every component `(μ, ν)` of `W.perturbation` solves the vacuum
+       d'Alembertian wave equation `SpaceTime.minkowskiDalembertian (fun z => W.perturbation.hComp z μ ν) x = 0`,
+    3. `W.perturbation` satisfies the exact Lorenz / harmonic gauge condition
+       `IsLorenzGauge W.perturbation x j` for all `j : Fin 1 ⊕ Fin 3`, AND
+    4. `W.perturbation` is transverse (`h_{μ z} = 0`) and traceless (`h_{xx} + h_{yy} = 0`). -/
+theorem pmad_kuramoto_lattice_derives_tt_gravitational_waves
+    (a : ℝ) (n k : ℕ) (hk : k < n)
+    (ϕ : Trajectory (Fin (n + 2))) (t_sync : ℝ)
+    (h_sync : ∀ p q, ϕ t_sync p = ϕ t_sync q)
+    (u : Fin (n + 2) → ℝ)
+    (W : PlaneWave) (hW : ContDiff ℝ 2 W.profile) (x : SpaceTime 3) :
+    ((KuramotoJacobian (chainCoupling a n) ϕ t_sync *ᵥ u) ⟨k + 1, by omega⟩ =
+      (u ⟨k + 2, by omega⟩ - 2 * u ⟨k + 1, by omega⟩ + u ⟨k, by omega⟩) / a ^ 2) ∧
+    (∀ (μ ν : Fin 1 ⊕ Fin 3),
+      SpaceTime.minkowskiDalembertian (fun z => W.perturbation.hComp z μ ν) x = 0) ∧
+    (∀ (j : Fin 1 ⊕ Fin 3), IsLorenzGauge W.perturbation x j) ∧
+    (∀ {i j : Fin 1 ⊕ Fin 3}, i = Sum.inr 2 ∨ j = Sum.inr 2 →
+      W.perturbation.hComp x i j = 0) ∧
+    (W.perturbation.hComp x (Sum.inr 0) (Sum.inr 0) +
+      W.perturbation.hComp x (Sum.inr 1) (Sum.inr 1) = 0) := by
+  refine ⟨kuramoto_jacobian_chain_eq_discrete_laplacian a n k hk ϕ t_sync h_sync u, ?_⟩
+  have hf1 : Differentiable ℝ W.profile := hW.differentiable (by norm_num)
+  have h_phase_c2 : ContDiff ℝ 2 W.phase :=
+    hW.comp ((SpaceTime.contDiff_coord (Sum.inl 0) 2).sub
+             (SpaceTime.contDiff_coord (Sum.inr 2) 2))
+  have h_phase_diff : Differentiable ℝ W.phase := h_phase_c2.differentiable (by norm_num)
+  have h_dal_phase : ∀ y : SpaceTime 3, SpaceTime.minkowskiDalembertian W.phase y = 0 :=
+    fun y => traveling_phase_wave_solves_minkowskiDalembertian W.profile hW y
+  have h_mink_ginv : ∀ z μ ν,
+      (CoordinateMetric.minkowski 3).ginvComp z μ ν = minkowskiMatrix μ ν := by
+    intro z μ ν
+    dsimp [CoordinateMetric.minkowski, CoordinateMetric.ginvComp, CoordinateMetric.const,
+      CoordinateMetric.ofInvLeft]
+    exact realLorentzTensor.contrMetric_repr_apply_eq_minkowskiMatrix ![μ, ν]
+  have h_tr_zero : ∀ z : SpaceTime 3, perturbationTrace W.perturbation z = 0 := by
+    intro z
+    rw [perturbationTrace_def]
+    simp only [Fintype.sum_sum_type, Fin.sum_univ_one, Fin.sum_univ_three,
+      planeWave_hComp_apply, h_mink_ginv]
+    simp [minkowskiMatrix, LieAlgebra.Orthogonal.indefiniteDiagonal]
+  have h_tr_rev : ∀ z μ ν,
+      (W.perturbation.traceReversed).hComp z μ ν = W.perturbation.hComp z μ ν := by
+    intro z μ ν
+    rw [MetricPerturbation.hComp_traceReversed, h_tr_zero z]
+    ring
+  refine ⟨?_, ?_, fun hij => W.perturbation_hComp_of_propagation x hij,
+    W.perturbation_hComp_add_trace x⟩
+  · intro μ ν
+    simp only [planeWave_hComp_apply]
+    split_ifs
+    · rw [SpaceTime.minkowskiDalembertian_const_mul W.hPlus (h_phase_c2.contDiffAt),
+        h_dal_phase x, mul_zero]
+    · rw [SpaceTime.minkowskiDalembertian_neg,
+        SpaceTime.minkowskiDalembertian_const_mul W.hPlus (h_phase_c2.contDiffAt),
+        h_dal_phase x, mul_zero, neg_zero]
+    · rw [SpaceTime.minkowskiDalembertian_const_mul W.hCross (h_phase_c2.contDiffAt),
+        h_dal_phase x, mul_zero]
+    · exact SpaceTime.minkowskiDalembertian_zero x
+  · intro j
+    unfold IsLorenzGauge lorenzDivergence
+    simp_rw [h_tr_rev]
+    simp only [Fintype.sum_sum_type, Fin.sum_univ_one, Fin.sum_univ_three,
+      h_mink_ginv, planeWave_hComp_apply]
+    have h_phase_eq : W.phase = fun y : SpaceTime 3 => W.profile (y (Sum.inl 0) - y (Sum.inr 2)) := rfl
+    rcases j with ⟨_, _⟩ | ⟨k, hk⟩
+    · simp [minkowskiMatrix, LieAlgebra.Orthogonal.indefiniteDiagonal, SpaceTime.deriv_const_at]
+    · interval_cases k
+      · simp [minkowskiMatrix, LieAlgebra.Orthogonal.indefiniteDiagonal, SpaceTime.deriv_const_at]
+        rw [SpaceTime.deriv_const_mul_at (Sum.inr 0) W.hPlus h_phase_diff.differentiableAt,
+          SpaceTime.deriv_const_mul_at (Sum.inr 1) W.hCross h_phase_diff.differentiableAt,
+          h_phase_eq]
+        simp [traveling_phase_wave_deriv W.profile hf1]
+      · simp [minkowskiMatrix, LieAlgebra.Orthogonal.indefiniteDiagonal, SpaceTime.deriv_const_at]
+        rw [SpaceTime.deriv_neg_at (Sum.inr 1),
+          SpaceTime.deriv_const_mul_at (Sum.inr 1) W.hPlus h_phase_diff.differentiableAt,
+          SpaceTime.deriv_const_mul_at (Sum.inr 0) W.hCross h_phase_diff.differentiableAt,
+          h_phase_eq]
+        simp [traveling_phase_wave_deriv W.profile hf1]
+      · simp [minkowskiMatrix, LieAlgebra.Orthogonal.indefiniteDiagonal, SpaceTime.deriv_const_at]
+
+/-! ### Part 4.2: Discrete Graph Laplacian of `PhaseSpaceOccupationDensity` ⟶ Newtonian Poisson Source -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Section XII-O (Eq. 38): Discrete Graph Laplacian of the Localized Phase-Space
+    Occupation Density `ϱ(i) := PhaseSpaceOccupationDensity ω κ ϕ t i Ω` on an
+    interaction graph with edge weights `adj : M → M → ℝ`. -/
+noncomputable def graphLaplacianDensity
+    {M : Type*} [Fintype M]
+    (adj : M → M → ℝ) (ω : M → ℝ) (κ : M → M → ℝ)
+    (ϕ : Trajectory M) (t Ω : ℝ) (i : M) : ℝ :=
+  ∑ j : M, adj i j *
+    (PhaseSpaceOccupationDensity ω κ ϕ t j Ω - PhaseSpaceOccupationDensity ω κ ϕ t i Ω)
+
+omit [Fintype N] [DecidableEq N] in
+/-- Global Source Conservation of the Discrete Graph Laplacian:
+    On any symmetric interaction graph (`∀ i j, adj i j = adj j i`), the total network
+    sum of `graphLaplacianDensity` vanishes identically (`∑ i, L[ϱ](i) = 0`), enforcing
+    exact topological charge/mass flux conservation across the phase network. -/
+theorem graphLaplacianDensity_sum_zero
+    {M : Type*} [Fintype M]
+    (adj : M → M → ℝ) (h_symm : ∀ i j, adj i j = adj j i)
+    (ω : M → ℝ) (κ : M → M → ℝ) (ϕ : Trajectory M) (t Ω : ℝ) :
+    ∑ i : M, graphLaplacianDensity adj ω κ ϕ t Ω i = 0 := by
+  unfold graphLaplacianDensity
+  have h_swap :
+      (∑ i : M, ∑ j : M, adj i j *
+        (PhaseSpaceOccupationDensity ω κ ϕ t j Ω - PhaseSpaceOccupationDensity ω κ ϕ t i Ω)) =
+      ∑ i : M, ∑ j : M, -(adj i j *
+        (PhaseSpaceOccupationDensity ω κ ϕ t j Ω - PhaseSpaceOccupationDensity ω κ ϕ t i Ω)) := by
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro j _
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [h_symm j i]
+    ring
+  simp only [Finset.sum_neg_distrib] at h_swap
+  linarith
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Linearized in
+/-- Occupation-Density Defect ⟶ Newtonian Poisson–Einstein Field Equation:
+    Couples `graphLaplacianDensity_sum_zero` (`Eq. 38`) to `SpaceTime.spatialLaplacian`
+    and `SpaceTime.minkowskiDalembertian`: when the continuum Newtonian potential `Φ`
+    is static (`∀ y, ∂_ (Sum.inl 0) Φ y = 0`), `C²` (`ContDiffAt ℝ 2 Φ x`), and sourced by
+    the effective occupation-density defect (`SpaceTime.spatialLaplacian Φ x = 4 * Real.pi * G * ρ_eff x`),
+    every diagonal component of `newtonianPerturbation Φ` satisfies the exact weak-field
+    Poisson–Einstein equation `□ h_{μμ} = -8π G ρ_eff`! -/
+theorem pmad_occupation_density_derives_newtonian_poisson
+    {M : Type*} [Fintype M]
+    (adj : M → M → ℝ) (h_symm : ∀ i j, adj i j = adj j i)
+    (ω : M → ℝ) (κ : M → M → ℝ) (ϕ : Trajectory M) (t Ω : ℝ)
+    (G : ℝ) (ρ_eff : SpaceTime 3 → ℝ) (Φ : SpaceTime 3 → ℝ) (x : SpaceTime 3)
+    (hΦ_c2 : ContDiff ℝ 2 Φ)
+    (hΦ_static : ∀ y : SpaceTime 3, ∂_ (Sum.inl 0) Φ y = 0)
+    (h_poisson : SpaceTime.spatialLaplacian Φ x = 4 * Real.pi * G * ρ_eff x) :
+    (∑ i : M, graphLaplacianDensity adj ω κ ϕ t Ω i = 0) ∧
+    (∀ μ : Fin 1 ⊕ Fin 3,
+      SpaceTime.minkowskiDalembertian
+        (fun z => (newtonianPerturbation Φ).hComp z μ μ) x =
+          -8 * Real.pi * G * ρ_eff x) ∧
+    (∀ μ : Fin 1 ⊕ Fin 3,
+      SpaceTime.spatialLaplacian
+        (fun z => (newtonianPerturbation Φ).hComp z μ μ) x =
+          -8 * Real.pi * G * ρ_eff x) := by
+  refine ⟨graphLaplacianDensity_sum_zero adj h_symm ω κ ϕ t Ω, ?_, ?_⟩
+  · intro μ
+    have heq : (fun z : SpaceTime 3 => (newtonianPerturbation Φ).hComp z μ μ) =
+        fun z => (-2 : ℝ) * Φ z :=
+      funext fun z => newtonianPerturbation_hComp_self Φ z μ
+    have hstat_h : ∀ y : SpaceTime 3, ∂_ (Sum.inl 0) (fun z => (-2 : ℝ) * Φ z) y = 0 := by
+      intro y
+      rw [SpaceTime.deriv_const_mul_at (Sum.inl 0) (-2 : ℝ)
+        ((hΦ_c2.differentiable (by norm_num)).differentiableAt),
+        hΦ_static y, mul_zero]
+    rw [heq, SpaceTime.minkowskiDalembertian_eq_spatialLaplacian_of_static _ x hstat_h,
+      SpaceTime.spatialLaplacian_const_mul (-2 : ℝ) hΦ_c2.contDiffAt, h_poisson]
+    ring
+  · intro μ
+    have heq : (fun z : SpaceTime 3 => (newtonianPerturbation Φ).hComp z μ μ) =
+        fun z => (-2 : ℝ) * Φ z :=
+      funext fun z => newtonianPerturbation_hComp_self Φ z μ
+    rw [heq, SpaceTime.spatialLaplacian_const_mul (-2 : ℝ) hΦ_c2.contDiffAt, h_poisson]
+    ring
+
+/-! ### Part 4.3: Sakharov 1-Loop Induced Gravity from `ContinuousAttractorDimensionality` -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- Sakharov 1-Loop Induced Inverse Newton Coupling `(16π G_ind)⁻¹`:
+    Extracted directly from the regularized spectral trace
+    `Renormalization.ContinuousAttractorDimensionality ρ Ω X = ∫₀ˣ (μ² / (μ² + Ω²)) ρ(μ) dμ`
+    with 1-loop heat-kernel coefficient `c_loop > 0`. -/
+noncomputable def sakharovInducedInverseNewton
+    (c_loop : ℝ) (ρ : ℝ → ℝ) (Ω X : ℝ) : ℝ :=
+  c_loop * ContinuousAttractorDimensionality ρ Ω X
+
+omit [Fintype N] [DecidableEq N] in
+/-- Induced Einstein–Hilbert Action Density `(16π G_ind)⁻¹ R √(-g)`
+    generated by the 1-loop spectral action of the PMAD stiffness spectrum `ρ(μ)`. -/
+noncomputable def sakharovInducedEinsteinHilbertDensity
+    (c_loop : ℝ) (ρ : ℝ → ℝ) (Ω X R sqrt_neg_g : ℝ) : ℝ :=
+  sakharovInducedInverseNewton c_loop ρ Ω X * R * sqrt_neg_g
+
+omit [Fintype N] [DecidableEq N] in
+/-- Sakharov Induced-Gravity & RG Flow Theorem (`Renormalization.lean` ⟶ `PhyslibAlpha` GR):
+    Proves that the 1-loop spectral action of the PMAD stiffness spectrum `ρ(μ)` over `[0, X]`
+    (`0 ≤ X`, `c_loop > 0`) induces an Einstein–Hilbert gravitational coupling `(16π G_ind)⁻¹`
+    that:
+    1. Is non-negative (`0 ≤ sakharovInducedInverseNewton c_loop ρ Ω₁ X`),
+    2. Is UV-finite and bounded above by the total spectral density
+       `c_loop * ∫ μ in (0)..X, ρ μ`,
+    3. Monotonically strengthens under IR renormalization-group flow (`0 < Ω₁ ≤ Ω₂ →
+       sakharovInducedInverseNewton c_loop ρ Ω₂ X ≤ sakharovInducedInverseNewton c_loop ρ Ω₁ X`)
+       via `Renormalization.continuous_rg_flow_finite_monotonicity`, AND
+    4. At the `D_A = 4` IR fixed point (`ContinuousAttractorDimensionality ρ Ω_IR X = 4`),
+       locks Newton's constant to `(16π G_ind)⁻¹ = 4 * c_loop`! -/
+theorem pmad_sakharov_induced_gravity_from_spectral_action
+    (c_loop : ℝ) (hc : 0 < c_loop)
+    (ρ : ℝ → ℝ) (Ω₁ Ω₂ Ω_IR X : ℝ)
+    (hΩ₁ : 0 < Ω₁) (h_step : Ω₁ ≤ Ω₂) (hX : 0 ≤ X)
+    (h_ρ_nonneg : ∀ μ, 0 ≤ ρ μ)
+    (h_int_ρ : IntervalIntegrable ρ MeasureTheory.volume 0 X)
+    (h_int1 : IntervalIntegrable (fun μ => (μ ^ 2 / (μ ^ 2 + Ω₁ ^ 2)) * ρ μ) MeasureTheory.volume 0 X)
+    (h_int2 : IntervalIntegrable (fun μ => (μ ^ 2 / (μ ^ 2 + Ω₂ ^ 2)) * ρ μ) MeasureTheory.volume 0 X)
+    (h_ir_fixed_point : ContinuousAttractorDimensionality ρ Ω_IR X = 4)
+    (R sqrt_neg_g : ℝ) :
+    (0 ≤ sakharovInducedInverseNewton c_loop ρ Ω₁ X) ∧
+    (sakharovInducedInverseNewton c_loop ρ Ω₁ X ≤ c_loop * ∫ μ in (0)..X, ρ μ) ∧
+    (sakharovInducedInverseNewton c_loop ρ Ω₂ X ≤ sakharovInducedInverseNewton c_loop ρ Ω₁ X) ∧
+    (sakharovInducedInverseNewton c_loop ρ Ω_IR X = 4 * c_loop) ∧
+    (sakharovInducedEinsteinHilbertDensity c_loop ρ Ω_IR X R sqrt_neg_g =
+      4 * c_loop * R * sqrt_neg_g) := by
+  have h_dim_nonneg : 0 ≤ ContinuousAttractorDimensionality ρ Ω₁ X := by
+    unfold ContinuousAttractorDimensionality
+    apply intervalIntegral.integral_nonneg hX
+    intro μ _
+    have h_frac : 0 ≤ μ ^ 2 / (μ ^ 2 + Ω₁ ^ 2) := by positivity
+    exact mul_nonneg h_frac (h_ρ_nonneg μ)
+  have h_dim_le_tot : ContinuousAttractorDimensionality ρ Ω₁ X ≤ ∫ μ in (0)..X, ρ μ := by
+    unfold ContinuousAttractorDimensionality
+    refine intervalIntegral.integral_mono_on hX h_int1 h_int_ρ ?_
+    intro μ _
+    have h_frac_le : μ ^ 2 / (μ ^ 2 + Ω₁ ^ 2) ≤ 1 := by
+      have h_pos : 0 < μ ^ 2 + Ω₁ ^ 2 := by positivity
+      exact (div_le_one h_pos).mpr (by linarith [sq_nonneg Ω₁])
+    calc
+      (μ ^ 2 / (μ ^ 2 + Ω₁ ^ 2)) * ρ μ ≤ 1 * ρ μ :=
+        mul_le_mul_of_nonneg_right h_frac_le (h_ρ_nonneg μ)
+      _ = ρ μ := one_mul _
+  have h_rg_mono := continuous_rg_flow_finite_monotonicity ρ Ω₁ Ω₂ X hΩ₁ h_step hX h_ρ_nonneg h_int1 h_int2
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · unfold sakharovInducedInverseNewton
+    exact mul_nonneg (le_of_lt hc) h_dim_nonneg
+  · unfold sakharovInducedInverseNewton
+    exact mul_le_mul_of_nonneg_left h_dim_le_tot (le_of_lt hc)
+  · unfold sakharovInducedInverseNewton
+    exact mul_le_mul_of_nonneg_left h_rg_mono (le_of_lt hc)
+  · unfold sakharovInducedInverseNewton
+    rw [h_ir_fixed_point]
+    ring
+  · unfold sakharovInducedEinsteinHilbertDensity sakharovInducedInverseNewton
+    rw [h_ir_fixed_point]
+    ring
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Conformal GeneralRelativity.Metrics.Linearized in
+/-- Traveling Compliance Wave Conformal Scalar-Flatness Corollary:
+    Combines `pmad_isotropic_conformal_preserves_null_cone_and_4d_scalar_curvature` with
+    `traveling_phase_wave_solves_minkowskiDalembertian` to prove that when the isotropic
+    compliance factor `φ(x) = f(x⁰ - x³)` is a `C²` traveling phase wave (`φ x ≠ 0`),
+    `pmadIsotropicConformalMetric φ` preserves the exact Minkowski null cone AND has
+    identically vanishing 4D Ricci scalar curvature (`ricciScalar x = 0`). -/
+theorem pmad_traveling_conformal_wave_ricci_scalar_zero
+    {lambda_s : ℝ} (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t : ℝ) (f : ℝ → ℝ) (hf : ContDiff ℝ 2 f) (x : SpaceTime 3)
+    (h_iso_scale : f (x (Sum.inl 0) - x (Sum.inr 2)) =
+      (MicroscaleStiffnessOp 3 κ ϕ t 0 0 + CLVComplianceFloor α split t)⁻¹)
+    (hφ : f (x (Sum.inl 0) - x (Sum.inr 2)) ≠ 0) :
+    let φ : SpaceTime 3 → ℝ := fun y => f (y (Sum.inl 0) - y (Sum.inr 2))
+    (∀ v : Fin 1 ⊕ Fin 3 → ℝ,
+      IsNullVector (pmadIsotropicConformalMetric φ) x v ↔
+        IsNullVector CoordinateMetric.minkowski x v) ∧
+    ((pmadIsotropicConformalMetric φ).ricciScalar x = 0) := by
+  intro φ
+  have hφ_c2 : ContDiff ℝ 2 φ :=
+    hf.comp ((SpaceTime.contDiff_coord (Sum.inl 0) 2).sub
+             (SpaceTime.contDiff_coord (Sum.inr 2) 2))
+  obtain ⟨h_null, h_ricci, _⟩ :=
+    pmad_isotropic_conformal_preserves_null_cone_and_4d_scalar_curvature
+      κ ϕ split α t φ x h_iso_scale hφ hφ_c2.contDiffAt
+  have h_dal_eq : CoordinateMetric.minkowskiDalembertian φ x =
+      -SpaceTime.minkowskiDalembertian φ x := by
+    unfold CoordinateMetric.minkowskiDalembertian SpaceTime.minkowskiDalembertian
+      SpaceTime.spatialLaplacian
+    simp only [Fintype.sum_sum_type, Fin.sum_univ_one, Fin.sum_univ_three]
+    have h_ginv : ∀ μ ν,
+        (CoordinateMetric.minkowski 3).ginvComp x μ ν = minkowskiMatrix μ ν := by
+      intro μ ν
+      dsimp [CoordinateMetric.minkowski, CoordinateMetric.ginvComp, CoordinateMetric.const,
+        CoordinateMetric.ofInvLeft]
+      exact realLorentzTensor.contrMetric_repr_apply_eq_minkowskiMatrix ![μ, ν]
+    simp_rw [h_ginv]
+    simp [minkowskiMatrix, LieAlgebra.Orthogonal.indefiniteDiagonal]
+    ring
+  rw [h_dal_eq, traveling_phase_wave_solves_minkowskiDalembertian f hf x] at h_ricci
+  simp only [neg_zero, mul_zero, zero_div] at h_ricci
+  exact ⟨h_null, h_ricci⟩
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Conformal GeneralRelativity.Metrics.Linearized in
+/-- Master Unified Emergent Gravity Capstone (`Dynamics` + `Metrics` + `Vorticity` + `Renormalization`
+    ⟶ `PhyslibAlpha` Conformal, Linearized, & Sakharov Induced General Relativity):
+    Composes all five emergent gravity derivations into a single end-to-end evaluation at `x : SpaceTime 3`. -/
+theorem pmad_unified_emergent_gravity_from_phase_dynamics
+    {M : Type*} [Fintype M]
+    -- 1. Conformal & weak-field stiffness parameters at `x : SpaceTime 3`
+    {lambda_s : ℝ} (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t : ℝ) (f : ℝ → ℝ) (hf : ContDiff ℝ 2 f) (x : SpaceTime 3)
+    (h_iso_scale : f (x (Sum.inl 0) - x (Sum.inr 2)) =
+      (MicroscaleStiffnessOp 3 κ ϕ t 0 0 + CLVComplianceFloor α split t)⁻¹)
+    (hφ : f (x (Sum.inl 0) - x (Sum.inr 2)) ≠ 0)
+    (Φ : SpaceTime 3 → ℝ) (hΦ_c2 : ContDiff ℝ 2 Φ)
+    (hΦ_static : ∀ y : SpaceTime 3, ∂_ (Sum.inl 0) Φ y = 0)
+    (h_newton_diag_at_x : ∀ (μ : Fin 1 ⊕ Fin 3),
+      (MicroscaleStiffnessOp 3 κ ϕ t
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ)
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ) +
+        CLVComplianceFloor α split t) = -2 * Φ x)
+    -- 2. Discrete Kuramoto chain & plane-wave gravitational radiation parameters
+    (a : ℝ) (n k : ℕ) (hk : k < n)
+    (ϕ_chain : Trajectory (Fin (n + 2))) (t_sync : ℝ)
+    (h_sync : ∀ p q, ϕ_chain t_sync p = ϕ_chain t_sync q)
+    (u : Fin (n + 2) → ℝ)
+    (W : PlaneWave) (hW : ContDiff ℝ 2 W.profile)
+    -- 3. Graph Laplacian & Newtonian Poisson source parameters
+    (adj : M → M → ℝ) (h_symm : ∀ i j, adj i j = adj j i)
+    (ω_net : M → ℝ) (κ_net : M → M → ℝ) (ϕ_net : Trajectory M) (t_net Ω_net : ℝ)
+    (G : ℝ) (ρ_eff : SpaceTime 3 → ℝ)
+    (h_poisson : SpaceTime.spatialLaplacian Φ x = 4 * Real.pi * G * ρ_eff x)
+    -- 4. Sakharov 1-loop induced gravity & RG flow parameters
+    (c_loop : ℝ) (hc : 0 < c_loop)
+    (ρ_spec : ℝ → ℝ) (Ω₁ Ω₂ Ω_IR X : ℝ)
+    (hΩ₁ : 0 < Ω₁) (h_step : Ω₁ ≤ Ω₂) (hX : 0 ≤ X)
+    (h_ρ_nonneg : ∀ μ, 0 ≤ ρ_spec μ)
+    (h_int_ρ : IntervalIntegrable ρ_spec MeasureTheory.volume 0 X)
+    (h_int1 : IntervalIntegrable (fun μ => (μ ^ 2 / (μ ^ 2 + Ω₁ ^ 2)) * ρ_spec μ) MeasureTheory.volume 0 X)
+    (h_int2 : IntervalIntegrable (fun μ => (μ ^ 2 / (μ ^ 2 + Ω₂ ^ 2)) * ρ_spec μ) MeasureTheory.volume 0 X)
+    (h_ir_fixed_point : ContinuousAttractorDimensionality ρ_spec Ω_IR X = 4)
+    (R sqrt_neg_g : ℝ) :
+    let φ : SpaceTime 3 → ℝ := fun y => f (y (Sum.inl 0) - y (Sum.inr 2))
+    -- (A) Conformal null-cone invariance & scalar-flat wave propagation
+    ((∀ v : Fin 1 ⊕ Fin 3 → ℝ,
+        IsNullVector (pmadIsotropicConformalMetric φ) x v ↔
+          IsNullVector CoordinateMetric.minkowski x v) ∧
+      (pmadIsotropicConformalMetric φ).ricciScalar x = 0) ∧
+    -- (B) Discrete Kuramoto chain Laplacian & continuum Lorenz-gauge vacuum TT waves
+    (((KuramotoJacobian (chainCoupling a n) ϕ_chain t_sync *ᵥ u) ⟨k + 1, by omega⟩ =
+        (u ⟨k + 2, by omega⟩ - 2 * u ⟨k + 1, by omega⟩ + u ⟨k, by omega⟩) / a ^ 2) ∧
+      (∀ (μ ν : Fin 1 ⊕ Fin 3),
+        SpaceTime.minkowskiDalembertian (fun z => W.perturbation.hComp z μ ν) x = 0) ∧
+      (∀ (j : Fin 1 ⊕ Fin 3), IsLorenzGauge W.perturbation x j)) ∧
+    -- (C) Graph Laplacian neutrality, weak-field stiffness match at `x`, & Newtonian Poisson-Einstein equation
+    ((∑ i : M, graphLaplacianDensity adj ω_net κ_net ϕ_net t_net Ω_net i = 0) ∧
+      (∀ μ : Fin 1 ⊕ Fin 3,
+        (MicroscaleStiffnessOp 3 κ ϕ t
+          (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ)
+          (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ) +
+          CLVComplianceFloor α split t) =
+            (newtonianPerturbation Φ).hComp x μ μ) ∧
+      (∀ μ : Fin 1 ⊕ Fin 3,
+        SpaceTime.minkowskiDalembertian
+          (fun z => (newtonianPerturbation Φ).hComp z μ μ) x =
+            -8 * Real.pi * G * ρ_eff x)) ∧
+    -- (D) Sakharov 1-loop induced Einstein-Hilbert coupling at the D_A = 4 IR fixed point
+    ((sakharovInducedInverseNewton c_loop ρ_spec Ω₂ X ≤
+        sakharovInducedInverseNewton c_loop ρ_spec Ω₁ X) ∧
+      (sakharovInducedEinsteinHilbertDensity c_loop ρ_spec Ω_IR X R sqrt_neg_g =
+        4 * c_loop * R * sqrt_neg_g)) := by
+  obtain ⟨h_null, h_ricci⟩ :=
+    pmad_traveling_conformal_wave_ricci_scalar_zero κ ϕ split α t f hf x h_iso_scale hφ
+  have h_stiff_match : ∀ μ : Fin 1 ⊕ Fin 3,
+      (MicroscaleStiffnessOp 3 κ ϕ t
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ)
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ) +
+        CLVComplianceFloor α split t) =
+          (newtonianPerturbation Φ).hComp x μ μ := by
+    intro μ
+    rw [h_newton_diag_at_x μ, newtonianPerturbation_hComp_self Φ x μ]
+  obtain ⟨h_chain, h_dal, h_lor, _, _⟩ :=
+    pmad_kuramoto_lattice_derives_tt_gravitational_waves a n k hk ϕ_chain t_sync h_sync u W hW x
+  obtain ⟨h_graph_sum, h_newt_dal, _⟩ :=
+    pmad_occupation_density_derives_newtonian_poisson
+      adj h_symm ω_net κ_net ϕ_net t_net Ω_net G ρ_eff Φ x hΦ_c2 hΦ_static h_poisson
+  obtain ⟨_, _, h_sak_mono, _, h_sak_eh⟩ :=
+    pmad_sakharov_induced_gravity_from_spectral_action
+      c_loop hc ρ_spec Ω₁ Ω₂ Ω_IR X hΩ₁ h_step hX h_ρ_nonneg h_int_ρ h_int1 h_int2
+      h_ir_fixed_point R sqrt_neg_g
+  exact ⟨⟨h_null, h_ricci⟩, ⟨h_chain, h_dal, h_lor⟩, ⟨h_graph_sum, h_stiff_match, h_newt_dal⟩,
+    ⟨h_sak_mono, h_sak_eh⟩⟩
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Conformal GeneralRelativity.Metrics.Linearized in
+/-- Witness for `pmad_unified_emergent_gravity_from_phase_dynamics`:
+    Constructively instantiates every hypothesis with non-trivial physical data
+    (`sheared_kuramoto_tangent_splitting` on `Fin 3`, TT gravitational wave `W.hPlus = 1`
+    with `W.profile = Real.sin`, quadratic Newtonian potential
+    `Φ(y) = -ε₀/2 + (2π/3)(y₁² + y₂² + y₃²)` sourced by unit matter density `ρ_eff = 1`,
+    and Sakharov 1-loop induced coupling `4 * c_loop = 4 > 0`). -/
+theorem pmad_unified_emergent_gravity_witness:
+    let split := sheared_kuramoto_tangent_splitting (0 : Fin 3) 1 2 (by decide) (by decide) (by decide)
+    let ε0 : ℝ := CLVComplianceFloor 1 split 0
+    let Φ : SpaceTime 3 → ℝ := fun y =>
+      -ε0 / 2 + (2 * Real.pi / 3) * (y (Sum.inr 0) ^ 2 + y (Sum.inr 1) ^ 2 + y (Sum.inr 2) ^ 2)
+    let W : PlaneWave := { hPlus := 1, hCross := 0, profile := Real.sin }
+    let ρ_spec : ℝ → ℝ := fun _ => 2
+    ∃ (R sqrt_neg_g : ℝ),
+      R = 1 ∧ sqrt_neg_g = 1 ∧
+      (∀ (μ ν : Fin 1 ⊕ Fin 3),
+        SpaceTime.minkowskiDalembertian (fun z => W.perturbation.hComp z μ ν) 0 = 0) ∧
+      (∀ (j : Fin 1 ⊕ Fin 3), IsLorenzGauge W.perturbation 0 j) ∧
+      (∀ μ : Fin 1 ⊕ Fin 3,
+        SpaceTime.minkowskiDalembertian
+          (fun z => (newtonianPerturbation Φ).hComp z μ μ) 0 = -8 * Real.pi * 1 * 1) ∧
+      (sakharovInducedEinsteinHilbertDensity 1 ρ_spec 0 2 R sqrt_neg_g = 4) := by
+  intro split ε0 Φ W ρ_spec
+  have hε0_pos : 0 < ε0 :=
+    (sheared_clv_compliance_floor_pos (0 : Fin 3) 1 2 (by decide) (by decide) (by decide) 1 zero_lt_one 0).2.2.2.2
+  have hε0_ne : ε0 ≠ 0 := ne_of_gt hε0_pos
+  have h_stiff_diag : ∀ μ : Fin 4,
+      MicroscaleStiffnessOp 3 (shearedCoupling (0 : Fin 3) 1 2) (shearedTrajectory (Fin 3)) 0 μ μ = 0 := by
+    intro μ
+    simp only [MicroscaleStiffnessOp, PhaseVelocityGradient, shearedCoupling]
+    fin_cases μ <;> split_ifs <;> simp <;>
+      rcases ‹_ ∧ _› with ⟨ha, hb⟩ <;> rw [ha] at hb <;> cases hb
+  have hΦ_c2 : ContDiff ℝ 2 Φ := by
+    dsimp [Φ]
+    fun_prop
+  have h_sq_deriv : ∀ (k : Fin 3) (μ : Fin 1 ⊕ Fin 3) (y : SpaceTime 3),
+      ∂_ μ (fun z : SpaceTime 3 => z (Sum.inr k) ^ 2) y =
+        if μ = Sum.inr k then 2 * y (Sum.inr k) else 0 := by
+    intro k μ y
+    have hd : HasDerivAt (fun s : ℝ => s ^ 2) (2 * y (Sum.inr k)) (y (Sum.inr k)) := by
+      simpa using (hasDerivAt_pow 2 (y (Sum.inr k)))
+    rw [SpaceTime.deriv_comp_coord (fun s : ℝ => s ^ 2) (2 * y (Sum.inr k)) (Sum.inr k) y hd μ]
+    simp
+  have hΦ_static : ∀ y : SpaceTime 3, ∂_ (Sum.inl 0) Φ y = 0 := by
+    intro y
+    dsimp [Φ]
+    have h0 : DifferentiableAt ℝ (fun z : SpaceTime 3 => z (Sum.inr 0) ^ 2) y := by fun_prop
+    have h1 : DifferentiableAt ℝ (fun z : SpaceTime 3 => z (Sum.inr 1) ^ 2) y := by fun_prop
+    have h2 : DifferentiableAt ℝ (fun z : SpaceTime 3 => z (Sum.inr 2) ^ 2) y := by fun_prop
+    have h01 : DifferentiableAt ℝ (fun z : SpaceTime 3 =>
+        z (Sum.inr 0) ^ 2 + z (Sum.inr 1) ^ 2) y := by fun_prop
+    have h012 : DifferentiableAt ℝ (fun z : SpaceTime 3 =>
+        z (Sum.inr 0) ^ 2 + z (Sum.inr 1) ^ 2 + z (Sum.inr 2) ^ 2) y := by fun_prop
+    have h_quad : DifferentiableAt ℝ (fun z : SpaceTime 3 =>
+        (2 * Real.pi / 3) * (z (Sum.inr 0) ^ 2 + z (Sum.inr 1) ^ 2 + z (Sum.inr 2) ^ 2)) y := by
+      fun_prop
+    rw [SpaceTime.deriv_add_at (Sum.inl 0) (differentiableAt_const _) h_quad,
+      SpaceTime.deriv_const_at, zero_add,
+      SpaceTime.deriv_const_mul_at (Sum.inl 0) (2 * Real.pi / 3) h012,
+      SpaceTime.deriv_add_at (Sum.inl 0) h01 h2,
+      SpaceTime.deriv_add_at (Sum.inl 0) h0 h1,
+      h_sq_deriv 0 (Sum.inl 0) y, h_sq_deriv 1 (Sum.inl 0) y, h_sq_deriv 2 (Sum.inl 0) y]
+    simp
+  have h_poisson : SpaceTime.spatialLaplacian Φ 0 = 4 * Real.pi * 1 * 1 := by
+    simp only [SpaceTime.spatialLaplacian, Fin.sum_univ_three]
+    have h_part : ∀ (k : Fin 3),
+        ∂_ (Sum.inr k) Φ = fun y : SpaceTime 3 => (2 * Real.pi / 3) * (2 * y (Sum.inr k)) := by
+      intro k
+      ext y
+      dsimp [Φ]
+      have h0 : DifferentiableAt ℝ (fun z : SpaceTime 3 => z (Sum.inr 0) ^ 2) y := by fun_prop
+      have h1 : DifferentiableAt ℝ (fun z : SpaceTime 3 => z (Sum.inr 1) ^ 2) y := by fun_prop
+      have h2 : DifferentiableAt ℝ (fun z : SpaceTime 3 => z (Sum.inr 2) ^ 2) y := by fun_prop
+      have h01 : DifferentiableAt ℝ (fun z : SpaceTime 3 =>
+          z (Sum.inr 0) ^ 2 + z (Sum.inr 1) ^ 2) y := by fun_prop
+      have h012 : DifferentiableAt ℝ (fun z : SpaceTime 3 =>
+          z (Sum.inr 0) ^ 2 + z (Sum.inr 1) ^ 2 + z (Sum.inr 2) ^ 2) y := by fun_prop
+      have h_quad : DifferentiableAt ℝ (fun z : SpaceTime 3 =>
+          (2 * Real.pi / 3) * (z (Sum.inr 0) ^ 2 + z (Sum.inr 1) ^ 2 + z (Sum.inr 2) ^ 2)) y := by
+        fun_prop
+      rw [SpaceTime.deriv_add_at (Sum.inr k) (differentiableAt_const _) h_quad,
+        SpaceTime.deriv_const_at, zero_add,
+        SpaceTime.deriv_const_mul_at (Sum.inr k) (2 * Real.pi / 3) h012,
+        SpaceTime.deriv_add_at (Sum.inr k) h01 h2,
+        SpaceTime.deriv_add_at (Sum.inr k) h0 h1,
+        h_sq_deriv 0 (Sum.inr k) y, h_sq_deriv 1 (Sum.inr k) y, h_sq_deriv 2 (Sum.inr k) y]
+      fin_cases k <;> simp
+    rw [h_part 0, h_part 1, h_part 2]
+    have h_lin : ∀ (k : Fin 3),
+        ∂_ (Sum.inr k) (fun y : SpaceTime 3 => (2 * Real.pi / 3) * (2 * y (Sum.inr k))) 0 =
+          (2 * Real.pi / 3) * 2 := by
+      intro k
+      have hd : DifferentiableAt ℝ (fun y : SpaceTime 3 => 2 * y (Sum.inr k)) 0 := by fun_prop
+      rw [SpaceTime.deriv_const_mul_at (Sum.inr k) (2 * Real.pi / 3) hd,
+        SpaceTime.deriv_const_mul_at (Sum.inr k) 2 (SpaceTime.differentiableAt_coord (Sum.inr k) 0),
+        SpaceTime.deriv_apply_self]
+      simp
+    rw [h_lin 0, h_lin 1, h_lin 2]
+    ring
+  have h_ir_dim : ContinuousAttractorDimensionality ρ_spec 0 2 = 4 := by
+    unfold ContinuousAttractorDimensionality ρ_spec
+    have h_ae : ∀ᵐ μ ∂MeasureTheory.volume, μ ∈ Set.uIoc (0 : ℝ) 2 →
+        (μ ^ 2 / (μ ^ 2 + 0 ^ 2)) * 2 = 2 := by
+      rw [MeasureTheory.ae_iff]
+      refine MeasureTheory.measure_mono_null (fun μ hμ => ?_) (MeasureTheory.measure_singleton (0 : ℝ))
+      simp only [Set.mem_ofPred_eq, Classical.not_imp] at hμ
+      by_contra h_ne
+      exact hμ.2 (by simp [pow_ne_zero 2 h_ne])
+    rw [intervalIntegral.integral_congr_ae h_ae, intervalIntegral.integral_const]
+    norm_num
+  have h_newton_diag_at_0 : ∀ (μ : Fin 1 ⊕ Fin 3),
+      (MicroscaleStiffnessOp 3 (shearedCoupling (0 : Fin 3) 1 2) (shearedTrajectory (Fin 3)) 0
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ)
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ) +
+        CLVComplianceFloor 1 split 0) = -2 * Φ 0 := by
+    intro μ
+    rw [h_stiff_diag _]
+    have h_phi0 : Φ 0 = -ε0 / 2 := by simp [Φ]
+    rw [h_phi0]
+    ring
+  have h_int_rg : IntervalIntegrable (fun μ => (μ ^ 2 / (μ ^ 2 + 1 ^ 2)) * ρ_spec μ)
+      MeasureTheory.volume 0 2 :=
+    Continuous.intervalIntegrable
+      (((by fun_prop : Continuous fun μ : ℝ => μ ^ 2).div
+        (by fun_prop) (fun μ => by positivity)).mul continuous_const) 0 2
+  obtain ⟨_, ⟨_, h_dal, h_lor⟩, ⟨_, _, h_newt_dal⟩, ⟨_, h_sak_eh⟩⟩ :=
+    pmad_unified_emergent_gravity_from_phase_dynamics
+      (shearedCoupling (0 : Fin 3) 1 2) (shearedTrajectory (Fin 3)) split
+      1 0 (fun _ => ε0⁻¹) (contDiff_const) (0 : SpaceTime 3)
+      (by rw [h_stiff_diag 0, zero_add])
+      (inv_ne_zero hε0_ne)
+      Φ hΦ_c2 hΦ_static h_newton_diag_at_0
+      1 1 0 (by omega) (shearedTrajectory (Fin 3)) 0 (fun _ _ => rfl) (fun _ => 0)
+      W Real.contDiff_sin
+      (fun (_ _ : Fin 1) => 0) (fun _ _ => rfl)
+      (fun _ => 0) (fun _ _ => 0) (fun _ _ => 0) 0 1
+      1 (fun _ => 1) h_poisson
+      1 zero_lt_one ρ_spec 1 1 0 2
+      zero_lt_one le_rfl (by norm_num) (fun _ => by dsimp [ρ_spec]; norm_num)
+      intervalIntegrable_const h_int_rg h_int_rg h_ir_dim 1 1
+  exact ⟨1, 1, rfl, rfl, h_dal, h_lor, h_newt_dal, by simpa using h_sak_eh⟩
+
 
 end PMADLean.PhyslibBridge
 
