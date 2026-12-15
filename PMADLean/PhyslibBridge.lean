@@ -26,6 +26,12 @@ public import PhyslibAlpha.Relativity.General.CoordinateMetric.Kretschmann
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Einstein
 public import PhyslibAlpha.Relativity.General.Metrics.Spherical.Schwarzschild
 public import PhyslibAlpha.Relativity.General.Metrics.ReissnerNordstrom
+public import PhyslibAlpha.Relativity.General.Metrics.Conformal.Basic
+public import PhyslibAlpha.Relativity.General.Metrics.Conformal.NullVector
+public import PhyslibAlpha.Relativity.General.Metrics.Conformal.RicciScalar
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianPerturbation
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWave
+
 
 @[expose] public section
 
@@ -2921,5 +2927,71 @@ theorem pmad_emergent_rn_profile_recovers_upstream_rn
     fin_cases μ <;> fin_cases ν <;>
       simp [pmadSphericalDiag, gComp, spatialDiag, reissnerNordstromFn, schwarzschild, hQ]
 
+open GeneralRelativity GeneralRelativity.Metrics.Conformal in
+/-- Isotropic compliance-rescaled Minkowski metric `g̃_{μν}(x) = φ(x)² η_{μν}` (PR #2353). -/
+noncomputable def pmadIsotropicConformalMetric (φ : SpaceTime → ℝ) : CoordinateMetric 3 :=
+  conformal CoordinateMetric.minkowski (fun z => φ z ^ 2)
+
+open GeneralRelativity GeneralRelativity.Metrics.Conformal in
+theorem pmad_isotropic_conformal_preserves_null_cone_and_4d_scalar_curvature
+    {lambda_s : ℝ} (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t : ℝ) (φ : SpaceTime → ℝ) (x : SpaceTime)
+    (h_iso_scale : φ x = (MicroscaleStiffnessOp 3 κ ϕ t 0 0 + CLVComplianceFloor α split t)⁻¹)
+    (hφ : φ x ≠ 0) (hc2 : ContDiffAt ℝ 2 φ x) :
+    (∀ v : Fin 1 ⊕ Fin 3 → ℝ,
+      IsNullVector (pmadIsotropicConformalMetric φ) x v ↔
+        IsNullVector CoordinateMetric.minkowski x v) ∧
+    ((pmadIsotropicConformalMetric φ).ricciScalar x =
+      -6 * CoordinateMetric.minkowskiDalembertian φ x / φ x ^ 3) ∧
+    ((MicroscaleStiffnessOp 3 κ ϕ t 0 0 + CLVComplianceFloor α split t)⁻¹ ≠ 0) := by
+  have hsq : (fun z => φ z ^ 2) x ≠ 0 := pow_ne_zero 2 hφ
+  refine ⟨?_, ?_, ?_⟩
+  · intro v
+    exact isNullVector_conformal_iff CoordinateMetric.minkowski (fun z => φ z ^ 2) x hsq v
+  · exact ricciScalar_minkowski_conformal_sq φ x hφ hc2
+  · rwa [← h_iso_scale]
+
+open GeneralRelativity GeneralRelativity.Metrics.Linearized in
+theorem pmad_weak_field_stiffness_recovers_newtonian_and_tt_plane_wave
+    {lambda_s : ℝ} (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t : ℝ) (Φ : SpaceTime → ℝ) (W : PlaneWave)
+    (h_newton_diag : ∀ (x : SpaceTime) (μ : Fin 1 ⊕ Fin 3),
+      (MicroscaleStiffnessOp 3 κ ϕ t
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ)
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ) +
+        CLVComplianceFloor α split t) -
+        CoordinateMetric.minkowski.gComp x μ μ =
+          (if μ = Sum.inl 0 then 1 else -1) - 2 * Φ x) :
+    (∀ (x : SpaceTime) (μ : Fin 1 ⊕ Fin 3),
+      (MicroscaleStiffnessOp 3 κ ϕ t
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ)
+        (Sum.elim (fun _ => (0 : Fin 4)) Fin.succ μ) +
+        CLVComplianceFloor α split t) -
+        CoordinateMetric.minkowski.gComp x μ μ =
+          (if μ = Sum.inl 0 then 1 else -1) + (newtonianPerturbation Φ).hComp x μ μ) ∧
+    (∀ (x : SpaceTime) (μ : Fin 1 ⊕ Fin 3),
+      (newtonianPerturbation Φ).hComp x μ μ = -2 * Φ x) ∧
+    (∀ (x : SpaceTime) {μ ν : Fin 1 ⊕ Fin 3}, μ ≠ ν →
+      (newtonianPerturbation Φ).hComp x μ ν = 0) ∧
+    (∀ (x : SpaceTime),
+      W.perturbation.hComp x (Sum.inr 0) (Sum.inr 0) +
+        W.perturbation.hComp x (Sum.inr 1) (Sum.inr 1) = 0) ∧
+    (∀ (x : SpaceTime) {i j : Fin 1 ⊕ Fin 3},
+      i = Sum.inr 2 ∨ j = Sum.inr 2 → W.perturbation.hComp x i j = 0) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro x μ
+    rw [h_newton_diag x μ, newtonianPerturbation_hComp_self Φ x μ]
+    ring
+  · intro x μ
+    exact newtonianPerturbation_hComp_self Φ x μ
+  · intro x μ ν hμν
+    exact newtonianPerturbation_hComp_of_ne Φ x hμν
+  · intro x
+    exact PlaneWave.perturbation_hComp_add_trace W x
+  · intro x i j hij
+    exact PlaneWave.perturbation_hComp_of_propagation W x hij
 
 end PMADLean.PhyslibBridge
+
