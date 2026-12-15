@@ -1596,6 +1596,123 @@ theorem vorticity_tensor_limit_bridges_cluster_seed
     exact eventually_neg_sign_preserved_of_tendsto h_vorticity_limit h_neg_real
 
 omit [DecidableEq N] in
+/-- Unconditional Skew-Symmetry Vanishing of Total Macroscopic Vorticity (`a = 0`):
+    Because `PhaseVorticityTensor` is antisymmetric (`Ω_{ij} = -Ω_{ji}`,
+    `vorticity_tensor_antisymmetric`), the double sum `∑_i ∑_j PhaseVorticityTensor κ ϕ t i j`
+    vanishes identically for **every** coupling matrix `κ` and trajectory `ϕ`. -/
+theorem total_vorticity_sum_zero (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) :
+    ∑ i : N, ∑ j : N, PhaseVorticityTensor κ ϕ t i j = 0 := by
+  have h_swap : ∑ i : N, ∑ j : N, PhaseVorticityTensor κ ϕ t i j =
+      ∑ i : N, ∑ j : N, -PhaseVorticityTensor κ ϕ t i j := by
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro j _
+    apply Finset.sum_congr rfl
+    intro i _
+    exact vorticity_tensor_antisymmetric κ ϕ t i j
+  simp only [Finset.sum_neg_distrib] at h_swap
+  linarith
+
+/-- Bundled 3D Spherical Harmonic & Electro-Vorticity Gauss-Flux Field Conditions (`r > 0`). -/
+structure HarmonicElectroVorticityField
+    {N : Type*} [Fintype N]
+    (ω : N → ℝ) (κ : N → N → ℝ) (ϕ : Trajectory N) (t Ω : ℝ)
+    (g Φ E_r : ℝ → ℝ) : Prop where
+  hg_flux : ∀ r : ℝ, 0 < r → HasDerivAt (fun s => s ^ 2 * g s) 0 r
+  hg_norm : 1 ^ 2 * g 1 = 2 * ∑ i, ϕ t i
+  hΦ_deriv : ∀ r : ℝ, 0 < r → HasDerivAt Φ (g r) r
+  hΦ_norm : Φ 1 = -2 * ∑ i, ϕ t i
+  hE_flux : ∀ r : ℝ, 0 < r → HasDerivAt (fun s => s ^ 2 * E_r s) 0 r
+  hE_norm : 1 ^ 2 * E_r 1 = ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω
+
+omit [DecidableEq N] in
+/-- 3D Spherical Harmonic & Gauss-Flux Uniqueness Theorem (`Vorticity.lean`, `r > 0`, Zero `h_irrotational`):
+    Derives `a := ∑_i ∑_j PhaseVorticityTensor κ ϕ t i j = 0` directly from `total_vorticity_sum_zero`,
+    and derives the unique spherically symmetric exterior radial stiffness potential `Φ(r) = -2 * M_phi / r`
+    and `U(1)` vorticity-electric flux field `E_r(r) = Q_phi / r²` from the microscopic phase-sum
+    mass `M_phi := ∑ i, ϕ t i` and occupation-density charge `Q_phi := ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω`,
+    proving that `1 + Φ r + (r * E_r r) ^ 2` equals the exact `(0, 0)` radial profile of
+    `UnifiedMacroscopicSpacetimeMetric M_phi Q_phi (r ^ 2) 1 a theta r` (`1 - 2 * M_phi / r + Q_phi ^ 2 / r ^ 2`)! -/
+theorem vorticity_harmonic_and_gauss_flux_uniqueness
+    (ω : N → ℝ) (κ : N → N → ℝ) (ϕ : Trajectory N) (t Ω theta : ℝ)
+    (g Φ E_r : ℝ → ℝ)
+    (hf : HarmonicElectroVorticityField ω κ ϕ t Ω g Φ E_r) :
+    let M_phi : ℝ := ∑ i, ϕ t i
+    let Q_phi : ℝ := ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω
+    let a : ℝ := ∑ i, ∑ j, PhaseVorticityTensor κ ϕ t i j
+    ∀ r : ℝ, 0 < r →
+      (a = 0) ∧
+      (g r = 2 * M_phi / r ^ 2) ∧
+      (Φ r = -2 * M_phi / r) ∧
+      (E_r r = Q_phi / r ^ 2) ∧
+      (1 + Φ r = 1 - 2 * M_phi / r) ∧
+      (1 + Φ r + (r * E_r r) ^ 2 = 1 - 2 * M_phi / r + Q_phi ^ 2 / r ^ 2) ∧
+      (-(1 + Φ r + (r * E_r r) ^ 2) =
+        UnifiedMacroscopicSpacetimeMetric M_phi Q_phi (r ^ 2) 1 a theta r 0 0) := by
+  obtain ⟨hg_flux, hg_norm, hΦ_deriv, hΦ_norm, hE_flux, hE_norm⟩ := hf
+  intro M_phi Q_phi a
+  have h_const_of_zero_deriv :
+      ∀ (F : ℝ → ℝ), (∀ r : ℝ, 0 < r → HasDerivAt F 0 r) → ∀ r : ℝ, 0 < r → F r = F 1 := by
+    intro F hF r hr
+    have h_mono : MonotoneOn F (Set.Ioi 0) := by
+      apply monotoneOn_of_deriv_nonneg (convex_Ioi 0)
+      · intro s hs; exact (hF s hs).continuousAt.continuousWithinAt
+      · intro s hs; exact (hF s (interior_subset hs)).differentiableAt.differentiableWithinAt
+      · intro s hs; rw [(hF s (interior_subset hs)).deriv]
+    have h_anti : AntitoneOn F (Set.Ioi 0) := by
+      apply antitoneOn_of_deriv_nonpos (convex_Ioi 0)
+      · intro s hs; exact (hF s hs).continuousAt.continuousWithinAt
+      · intro s hs; exact (hF s (interior_subset hs)).differentiableAt.differentiableWithinAt
+      · intro s hs; rw [(hF s (interior_subset hs)).deriv]
+    rcases le_total r 1 with hle | hge
+    · exact le_antisymm (h_mono hr zero_lt_one hle) (h_anti hr zero_lt_one hle)
+    · exact le_antisymm (h_anti zero_lt_one hr hge) (h_mono zero_lt_one hr hge)
+  have hg_eq : ∀ r : ℝ, 0 < r → g r = 2 * M_phi / r ^ 2 := by
+    intro r hr
+    have hc := h_const_of_zero_deriv (fun s => s ^ 2 * g s) hg_flux r hr
+    rw [hg_norm] at hc
+    dsimp only [M_phi]
+    exact (eq_div_iff_mul_eq (pow_ne_zero 2 (ne_of_gt hr))).mpr (by linarith)
+  have hE_eq : ∀ r : ℝ, 0 < r → E_r r = Q_phi / r ^ 2 := by
+    intro r hr
+    have hc := h_const_of_zero_deriv (fun s => s ^ 2 * E_r s) hE_flux r hr
+    rw [hE_norm] at hc
+    dsimp only [Q_phi]
+    exact (eq_div_iff_mul_eq (pow_ne_zero 2 (ne_of_gt hr))).mpr (by linarith)
+  have hΦ_eq : ∀ r : ℝ, 0 < r → Φ r = -2 * M_phi / r := by
+    intro r hr
+    let H : ℝ → ℝ := fun s => Φ s + 2 * M_phi / s
+    have hH_deriv : ∀ s : ℝ, 0 < s → HasDerivAt H 0 s := by
+      intro s hs
+      have hs_ne : s ≠ 0 := ne_of_gt hs
+      have h_inv : HasDerivAt (fun u => 2 * M_phi / u) (-2 * M_phi / s ^ 2) s := by
+        simpa [div_eq_mul_inv] using ((hasDerivAt_inv hs_ne).const_mul (2 * M_phi))
+      have h_add := (hΦ_deriv s hs).add h_inv
+      rw [hg_eq s hs] at h_add
+      have h_zero : 2 * M_phi / s ^ 2 + -2 * M_phi / s ^ 2 = 0 := by ring
+      rwa [h_zero] at h_add
+    have hc := h_const_of_zero_deriv H hH_deriv r hr
+    dsimp only [H] at hc
+    rw [hΦ_norm, div_one] at hc
+    dsimp only [M_phi] at hc ⊢
+    linear_combination hc
+  intro r hr
+  have hgr := hg_eq r hr
+  have hΦr := hΦ_eq r hr
+  have hEr := hE_eq r hr
+  have hr_ne : r ≠ 0 := ne_of_gt hr
+  refine ⟨total_vorticity_sum_zero κ ϕ t, hgr, hΦr, hEr, ?_, ?_, ?_⟩
+  · rw [hΦr]; ring
+  · rw [hΦr, hEr]
+    field_simp [hr_ne]
+    ring
+  · rw [hΦr, hEr]
+    unfold UnifiedMacroscopicSpacetimeMetric
+    simp only [of_apply, cons_val_zero]
+    field_simp [hr_ne]
+    ring
+
+omit [DecidableEq N] in
 /-- THE DYNAMICAL OBSERVATION-HORIZON LIMIT BRIDGE
     Resolved Semantic Variant: Holds the physical evaluation slice 't' strictly fixed 
     to respect non-equilibrium physics, while driving the long-time integration horizon 

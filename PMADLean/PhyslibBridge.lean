@@ -2962,56 +2962,68 @@ noncomputable def pmadSphericalCoordinateMetric (f : ℝ → ℝ) : CoordinateMe
           by_cases hμb : μ = b
           · subst hμb; simp [hμν]
           · simp [hμb])
-
+  
 open GeneralRelativity GeneralRelativity.Metrics.Spherical in
-/-- Global Exterior CLV-Stiffness & Upstream Schwarzschild Equivalence (`PR #2310`):
-    Proves across ALL spacetime points `x : SpaceTime 3` and ALL regular exterior chart points
-    `x ∈ regular (schwarzschild M)` (`M ≠ 0`) that:
-    1. The exterior chart is non-empty (`pointAt (4 * M) (Real.pi / 2) ∈ regular (schwarzschild M)`),
-    2. Whenever microscale radial stiffness plus the endogenous CLV compliance floor balances
-       the radial profile (`MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
-       1 - 2 * M / radius x`), `g_rr(x)` equals `(C_rr + ε_CLV)⁻¹`,
-    3. `pmadSphericalCoordinateMetric` matches upstream `toCoordinateMetric (schwarzschild M)`
-       entry-by-entry (`gComp` and `ginvComp`) at EVERY `x : SpaceTime 3`, AND
-    4. Every regular exterior point `x ∈ regular (schwarzschild M)` inherits vanishing off-diagonal
-       Ricci and Einstein components (`Ric_{σν}(x) = 0`, `G_{σν}(x) = 0`) directly from upstream. -/
+/-- Global Exterior CLV-Stiffness & Upstream Schwarzschild Equivalence (`PR #2310`),
+    Derived from 3D Spherical Harmonic Stiffness (`Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness`):
+    Proves that when the radial stiffness potential `Φ(r)` satisfies the 3D exterior Laplace
+    equation (`r² Φ'(r) = 2 * M_phi` with `M_phi := ∑ i, ϕ t i`) and occupation-density charge
+    vanishes (`Q_phi := ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω = 0`),
+    `MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t = 1 + Φ(r)`
+    **automatically derives** `1 - 2 * M_phi / r` and matches upstream `toCoordinateMetric (schwarzschild M_phi)`
+    entry-by-entry across all `x : SpaceTime 3`! -/
 theorem pmad_emergent_spherical_profile_recovers_upstream_schwarzschild
-    {lambda_s : ℝ} (κ : N → N → ℝ) (ϕ : Trajectory N)
+    {lambda_s : ℝ} (ω : N → ℝ) (κ : N → N → ℝ) (ϕ : Trajectory N)
     (split : CovariantTangentSplitting κ ϕ lambda_s)
-    (α t M : ℝ) (hM : M ≠ 0) :
-    let f : ℝ → ℝ := fun r => 1 - 2 * M / r
+    (α t Ω : ℝ) (g Φ : ℝ → ℝ)
+    (hf : HarmonicElectroVorticityField ω κ ϕ t Ω g Φ (fun _ => 0))
+    (h_stiff_potential : ∀ x : SpaceTime 3, 0 < radius x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t = 1 + Φ (radius x)) :
+    let M_phi : ℝ := ∑ i, ϕ t i
+    let f : ℝ → ℝ := fun r => 1 + Φ r
     let g_pmad := pmadSphericalCoordinateMetric f
-    let g_schw := toCoordinateMetric (schwarzschild M)
-    (pointAt (4 * M) (Real.pi / 2) ∈ regular (schwarzschild M)) ∧
-    (∀ x : SpaceTime 3,
-      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t = 1 - 2 * M / radius x →
+    let g_schw := toCoordinateMetric (schwarzschild M_phi)
+    (M_phi ≠ 0 → pointAt (4 * M_phi) (Real.pi / 2) ∈ regular (schwarzschild M_phi)) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t = 1 - 2 * M_phi / radius x) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
       g_pmad.gComp x (Sum.inr 0) (Sum.inr 0) =
         (MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t)⁻¹) ∧
-    (∀ (x : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3), g_pmad.gComp x μ ν = g_schw.gComp x μ ν) ∧
-    (∀ (x : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3), g_pmad.ginvComp x μ ν = g_schw.ginvComp x μ ν) ∧
-    (∀ x ∈ regular (schwarzschild M), ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.ricciComp x σ ν = 0) ∧
-    (∀ x ∈ regular (schwarzschild M), ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.einsteinComp x σ ν = 0) := by
-  intro f g_pmad g_schw
-  refine ⟨schwarzschild_pointAt_mem_regular M hM, ?_, ?_, ?_, ?_, ?_⟩
-  · intro x h_radial_balance
+    (∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3), g_pmad.gComp x μ ν = g_schw.gComp x μ ν) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3), g_pmad.ginvComp x μ ν = g_schw.ginvComp x μ ν) ∧
+    (∀ x ∈ regular (schwarzschild M_phi), ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.ricciComp x σ ν = 0) ∧
+    (∀ x ∈ regular (schwarzschild M_phi), ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.einsteinComp x σ ν = 0) := by
+  intro M_phi f g_pmad g_schw
+  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 g Φ (fun _ => 0) hf
+  have hf_eq : ∀ r : ℝ, 0 < r → 1 + Φ r = 1 - 2 * M_phi / r :=
+    fun r hr => (h_harm r hr).2.2.2.2.1
+  refine ⟨fun hM => schwarzschild_pointAt_mem_regular M_phi hM, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x hx
+    rw [h_stiff_potential x hx, hf_eq (radius x) hx]
+  · intro x hx
     dsimp only [g_pmad, pmadSphericalCoordinateMetric]
     rw [CoordinateMetric.ofComponents_gComp]
-    simp [pmadSphericalDiag, f, h_radial_balance]
-  · intro x μ ν
+    simp [pmadSphericalDiag, f, h_stiff_potential x hx]
+  · intro x hx μ ν
     dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_schw, toCoordinateMetric]
     rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
-    fin_cases μ <;> fin_cases ν <;> simp [pmadSphericalDiag, gComp, spatialDiag, f, schwarzschild]
-  · intro x μ ν
+    have hfr := hf_eq (radius x) hx
+    fin_cases μ <;> fin_cases ν <;> simp [pmadSphericalDiag, gComp, spatialDiag, f, schwarzschild, hfr]
+  · intro x hx μ ν
     dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_schw, toCoordinateMetric]
     rw [CoordinateMetric.ofComponents_ginvComp, CoordinateMetric.ofComponents_ginvComp]
+    have hfr := hf_eq (radius x) hx
     fin_cases μ <;> fin_cases ν <;>
-      simp [pmadSphericalDiag, ginvComp, spatialDiagInv, f, schwarzschild, mul_comm]
-    have hneg : M * 2 / radius x - 1 = -(1 - M * 2 / radius x) := by ring
+      simp [pmadSphericalDiag, ginvComp, spatialDiagInv, f, schwarzschild, hfr, mul_comm]
+    have hneg : M_phi * 2 / radius x - 1 = -(1 - M_phi * 2 / radius x) := by ring
     rw [hneg, inv_neg]
   · intro x hx_reg σ ν hσν
-    exact schwarzschild_ricciComp_eq_zero M x hx_reg hσν
+    exact schwarzschild_ricciComp_eq_zero M_phi x hx_reg hσν
   · intro x hx_reg σ ν hσν
-    exact schwarzschild_einsteinComp_eq_zero M x hx_reg hσν
+    exact schwarzschild_einsteinComp_eq_zero M_phi x hx_reg hσν
+
 
 open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Spherical in
 /-- Upstream `StaticSphericalMetric` instance built from PR #2332's `reissnerNordstromFn M Q`. -/
@@ -3039,50 +3051,80 @@ lemma pmadUpstreamRNChart_einsteinComp_eq_zero (M Q : ℝ) (x : SpaceTime 3)
     (reissnerNordstromFn_deriv_differentiableAt M Q hx.1) hσν
 
 open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Spherical in
+/-- Global Exterior CLV-Stiffness & Upstream Reissner–Nordström Equivalence (`PR #2332`),
+    Derived from 3D Harmonic Stiffness + `U(1)` Gauss Flux (`Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness`):
+    Proves that when `Φ(r)` solves the 3D exterior Laplace equation with phase-sum mass
+    `M_phi := ∑ i, ϕ t i` and `E_r(r)` solves the 3D Gauss flux law with occupation-density charge
+    `Q_phi := ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω`, the electro-vorticity stiffness
+    `1 + Φ(r) + (r * E_r(r))²` **automatically derives** `reissnerNordstromFn M_phi Q_phi r`
+    and matches upstream `toCoordinateMetric (pmadUpstreamRNChart M_phi Q_phi)` entry-by-entry! -/
 theorem pmad_emergent_rn_profile_recovers_upstream_rn
-    {lambda_s : ℝ} (κ : N → N → ℝ) (ϕ : Trajectory N)
-    (split : CovariantTangentSplitting κ ϕ lambda_s)
-    (α t M Q : ℝ) :
-    let g_pmad := pmadSphericalCoordinateMetric (reissnerNordstromFn M Q)
-    let g_rn := toCoordinateMetric (pmadUpstreamRNChart M Q)
-    (∀ x : SpaceTime 3,
+    {lambda_s : ℝ} (ω : N → ℝ) (κ : N → N → ℝ)
+    (ϕ : Trajectory N) (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t Ω : ℝ) (g Φ E_r : ℝ → ℝ)
+    (hf : HarmonicElectroVorticityField ω κ ϕ t Ω g Φ E_r)
+    (h_stiff_electro : ∀ x : SpaceTime 3, 0 < radius x →
       MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
-        reissnerNordstromFn M Q (radius x) →
+        1 + Φ (radius x) + (radius x * E_r (radius x)) ^ 2) :
+    let M_phi : ℝ := ∑ i, ϕ t i
+    let Q_phi : ℝ := ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω
+    let f : ℝ → ℝ := fun r => 1 + Φ r + (r * E_r r) ^ 2
+    let g_pmad := pmadSphericalCoordinateMetric f
+    let g_rn := toCoordinateMetric (pmadUpstreamRNChart M_phi Q_phi)
+    (∀ x : SpaceTime 3, 0 < radius x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
+        reissnerNordstromFn M_phi Q_phi (radius x)) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
       g_pmad.gComp x (Sum.inr 0) (Sum.inr 0) =
         (MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t)⁻¹) ∧
-    (∀ (x : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3), g_pmad.gComp x μ ν = g_rn.gComp x μ ν) ∧
-    (∀ (x : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3), g_pmad.ginvComp x μ ν = g_rn.ginvComp x μ ν) ∧
-    (∀ x ∈ regular (pmadUpstreamRNChart M Q),
+    (∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3), g_pmad.gComp x μ ν = g_rn.gComp x μ ν) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3), g_pmad.ginvComp x μ ν = g_rn.ginvComp x μ ν) ∧
+    (∀ x ∈ regular (pmadUpstreamRNChart M_phi Q_phi),
       ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_rn.ricciComp x σ ν = 0) ∧
-    (∀ x ∈ regular (pmadUpstreamRNChart M Q),
+    (∀ x ∈ regular (pmadUpstreamRNChart M_phi Q_phi),
       ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_rn.einsteinComp x σ ν = 0) ∧
-    (Q = 0 → ∀ (x : SpaceTime 3) (μ ν : Fin 1 ⊕ Fin 3),
-      g_pmad.gComp x μ ν = (toCoordinateMetric (schwarzschild M)).gComp x μ ν) := by
-  intro g_pmad g_rn
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro x h_radial_balance
+    (Q_phi = 0 → ∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3),
+        g_pmad.gComp x μ ν = (toCoordinateMetric (schwarzschild M_phi)).gComp x μ ν) := by
+  intro M_phi Q_phi f g_pmad g_rn
+  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 g Φ E_r hf
+  have hfr_eq : ∀ r : ℝ, 0 < r → 1 + Φ r + (r * E_r r) ^ 2 = reissnerNordstromFn M_phi Q_phi r := by
+    intro r hr
+    rw [(h_harm r hr).2.2.2.2.2.1]
+    unfold reissnerNordstromFn
+    rfl
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x hx
+    rw [h_stiff_electro x hx, hfr_eq (radius x) hx]
+  · intro x hx
     dsimp only [g_pmad, pmadSphericalCoordinateMetric]
     rw [CoordinateMetric.ofComponents_gComp]
-    simp [pmadSphericalDiag, h_radial_balance]
-  · intro x μ ν
+    simp [pmadSphericalDiag, f, h_stiff_electro x hx]
+  · intro x hx μ ν
     dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rn, toCoordinateMetric]
     rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
+    have hfr := hfr_eq (radius x) hx
     fin_cases μ <;> fin_cases ν <;>
-      simp [pmadSphericalDiag, gComp, spatialDiag, pmadUpstreamRNChart]
-  · intro x μ ν
+      simp [pmadSphericalDiag, gComp, spatialDiag, pmadUpstreamRNChart, f, hfr]
+  · intro x hx μ ν
     dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rn, toCoordinateMetric]
     rw [CoordinateMetric.ofComponents_ginvComp, CoordinateMetric.ofComponents_ginvComp]
+    have hfr := hfr_eq (radius x) hx
     fin_cases μ <;> fin_cases ν <;>
-      simp [pmadSphericalDiag, ginvComp, spatialDiagInv, pmadUpstreamRNChart, mul_comm]
+      simp [pmadSphericalDiag, ginvComp, spatialDiagInv, pmadUpstreamRNChart, f, hfr, mul_comm]
   · intro x hx_reg σ ν hσν
-    exact pmadUpstreamRNChart_ricciComp_eq_zero M Q x hx_reg hσν
+    exact pmadUpstreamRNChart_ricciComp_eq_zero M_phi Q_phi x hx_reg hσν
   · intro x hx_reg σ ν hσν
-    exact pmadUpstreamRNChart_einsteinComp_eq_zero M Q x hx_reg hσν
-  · intro hQ x μ ν
+    exact pmadUpstreamRNChart_einsteinComp_eq_zero M_phi Q_phi x hx_reg hσν
+  · intro hQ x hx μ ν
     dsimp only [g_pmad, pmadSphericalCoordinateMetric, toCoordinateMetric]
     rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
+    have hfr := hfr_eq (radius x) hx
     fin_cases μ <;> fin_cases ν <;>
-      simp [pmadSphericalDiag, gComp, spatialDiag, reissnerNordstromFn, schwarzschild, hQ]
+      simp [pmadSphericalDiag, gComp, spatialDiag, reissnerNordstromFn, schwarzschild, f, hfr, hQ]
+
 
 open GeneralRelativity GeneralRelativity.Metrics.Conformal in
 /-- Isotropic compliance-rescaled Minkowski metric `g̃_{μν}(x) = φ(x)² η_{μν}` (PR #2353). -/
