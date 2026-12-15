@@ -26,6 +26,8 @@ public import PhyslibAlpha.Relativity.General.CoordinateMetric.Basic
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Kretschmann
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Einstein
 public import PhyslibAlpha.Relativity.General.Metrics.Spherical.Schwarzschild
+public import PhyslibAlpha.Relativity.General.Metrics.Spherical.KretschmannValue
+public import PhyslibAlpha.Relativity.General.Metrics.Spherical.ReissnerNordstromDeSitter
 public import PhyslibAlpha.Relativity.General.Metrics.ReissnerNordstrom
 public import PhyslibAlpha.Relativity.General.Metrics.Conformal.Basic
 public import PhyslibAlpha.Relativity.General.Metrics.Conformal.NullVector
@@ -2964,7 +2966,7 @@ noncomputable def pmadSphericalCoordinateMetric (f : ℝ → ℝ) : CoordinateMe
           · subst hμb; simp [hμν]
           · simp [hμb])
   
-open GeneralRelativity GeneralRelativity.Metrics.Spherical in
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.StaticDiagonal GeneralRelativity.Metrics.Spherical in
 /-- Global Exterior CLV-Stiffness & Upstream Schwarzschild Equivalence (`PR #2310`),
     Derived from 3D Spherical Harmonic Stiffness (`Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness`):
     Proves that when the radial stiffness potential `Φ(r)` satisfies the 3D exterior Laplace
@@ -3008,23 +3010,25 @@ theorem pmad_emergent_spherical_profile_recovers_upstream_schwarzschild
     rw [CoordinateMetric.ofComponents_gComp]
     simp [pmadSphericalDiag, f, h_stiff_potential x hx]
   · intro x hx μ ν
-    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_schw, toCoordinateMetric]
-    rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
-    have hfr := hf_eq (radius x) hx
-    fin_cases μ <;> fin_cases ν <;> simp [pmadSphericalDiag, gComp, spatialDiag, f, schwarzschild, hfr]
-  · intro x hx μ ν
-    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_schw, toCoordinateMetric]
-    rw [CoordinateMetric.ofComponents_ginvComp, CoordinateMetric.ofComponents_ginvComp]
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_schw]; unfold Spherical.toCoordinateMetric
+    rw [CoordinateMetric.ofComponents_gComp, StaticDiagonal.toCoordinateMetric_gComp]
     have hfr := hf_eq (radius x) hx
     fin_cases μ <;> fin_cases ν <;>
-      simp [pmadSphericalDiag, ginvComp, spatialDiagInv, f, schwarzschild, hfr, mul_comm]
+      simp [pmadSphericalDiag, StaticDiagonal.gComp_diag, StaticDiagonal.gComp_off,
+        components, spatialDiag, f, schwarzschild, hfr]
+  · intro x hx μ ν
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_schw]; unfold Spherical.toCoordinateMetric
+    rw [CoordinateMetric.ofComponents_ginvComp, StaticDiagonal.toCoordinateMetric_ginvComp]
+    have hfr := hf_eq (radius x) hx
+    fin_cases μ <;> fin_cases ν <;>
+      simp [pmadSphericalDiag, StaticDiagonal.ginvComp_diag, StaticDiagonal.ginvComp_off,
+        components, spatialDiagInv, f, schwarzschild, hfr, mul_comm]
     have hneg : M_phi * 2 / radius x - 1 = -(1 - M_phi * 2 / radius x) := by ring
     rw [hneg, inv_neg]
   · intro x hx_reg σ ν hσν
     exact schwarzschild_ricciComp_eq_zero M_phi x hx_reg hσν
   · intro x hx_reg σ ν hσν
     exact schwarzschild_einsteinComp_eq_zero M_phi x hx_reg hσν
-
 
 open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Spherical in
 /-- Upstream `StaticSphericalMetric` instance built from PR #2332's `reissnerNordstromFn M Q`. -/
@@ -3051,7 +3055,7 @@ lemma pmadUpstreamRNChart_einsteinComp_eq_zero (M Q : ℝ) (x : SpaceTime 3)
     (reissnerNordstromFn_differentiableAt M Q hx.1) hx.2.1
     (reissnerNordstromFn_deriv_differentiableAt M Q hx.1) hσν
 
-open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Spherical in
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.StaticDiagonal GeneralRelativity.Metrics.Spherical in
 /-- Global Exterior CLV-Stiffness & Upstream Reissner–Nordström Equivalence (`PR #2332`),
     Derived from 3D Harmonic Stiffness + `U(1)` Gauss Flux (`Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness`):
     Proves that when `Φ(r)` solves the 3D exterior Laplace equation with phase-sum mass
@@ -3104,27 +3108,138 @@ theorem pmad_emergent_rn_profile_recovers_upstream_rn
     rw [CoordinateMetric.ofComponents_gComp]
     simp [pmadSphericalDiag, f, h_stiff_electro x hx]
   · intro x hx μ ν
-    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rn, toCoordinateMetric]
-    rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rn]; unfold Spherical.toCoordinateMetric
+    rw [CoordinateMetric.ofComponents_gComp, StaticDiagonal.toCoordinateMetric_gComp]
     have hfr := hfr_eq (radius x) hx
     fin_cases μ <;> fin_cases ν <;>
-      simp [pmadSphericalDiag, gComp, spatialDiag, pmadUpstreamRNChart, f, hfr]
+      simp [pmadSphericalDiag, StaticDiagonal.gComp_diag, StaticDiagonal.gComp_off,
+        components, spatialDiag, pmadUpstreamRNChart, f, hfr]
   · intro x hx μ ν
-    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rn, toCoordinateMetric]
-    rw [CoordinateMetric.ofComponents_ginvComp, CoordinateMetric.ofComponents_ginvComp]
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rn]; unfold Spherical.toCoordinateMetric
+    rw [CoordinateMetric.ofComponents_ginvComp, StaticDiagonal.toCoordinateMetric_ginvComp]
     have hfr := hfr_eq (radius x) hx
     fin_cases μ <;> fin_cases ν <;>
-      simp [pmadSphericalDiag, ginvComp, spatialDiagInv, pmadUpstreamRNChart, f, hfr, mul_comm]
+      simp [pmadSphericalDiag, StaticDiagonal.ginvComp_diag, StaticDiagonal.ginvComp_off,
+        components, spatialDiagInv, pmadUpstreamRNChart, f, hfr, mul_comm]
   · intro x hx_reg σ ν hσν
     exact pmadUpstreamRNChart_ricciComp_eq_zero M_phi Q_phi x hx_reg hσν
   · intro x hx_reg σ ν hσν
     exact pmadUpstreamRNChart_einsteinComp_eq_zero M_phi Q_phi x hx_reg hσν
   · intro hQ x hx μ ν
-    dsimp only [g_pmad, pmadSphericalCoordinateMetric, toCoordinateMetric]
-    rw [CoordinateMetric.ofComponents_gComp, CoordinateMetric.ofComponents_gComp]
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric]; unfold Spherical.toCoordinateMetric
+    rw [CoordinateMetric.ofComponents_gComp, StaticDiagonal.toCoordinateMetric_gComp]
     have hfr := hfr_eq (radius x) hx
     fin_cases μ <;> fin_cases ν <;>
-      simp [pmadSphericalDiag, gComp, spatialDiag, reissnerNordstromFn, schwarzschild, f, hfr, hQ]
+      simp [pmadSphericalDiag, StaticDiagonal.gComp_diag, StaticDiagonal.gComp_off,
+        components, spatialDiag, reissnerNordstromFn, schwarzschild, f, hfr, hQ]
+
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.StaticDiagonal GeneralRelativity.Metrics.Spherical in
+/-- Global Exterior CLV-Stiffness, Full Nonlinear Einstein–Maxwell–Λ Field Equations (`PR #2336`),
+    and Exact Kretschmann Tidal Curvature Scalar (`K = 48 M_φ² / r⁶`):
+    Proves that on `reissnerNordstromDeSitter M_phi Q_phi Λ`:
+    1. Exact match with `Spherical.toCoordinateMetric (reissnerNordstromDeSitter M_phi Q_phi Λ)`,
+    2. All 12 off-diagonal Ricci and Einstein tensor components vanish identically,
+    3. All 4 diagonal mixed Einstein components satisfy the **exact nonlinear Einstein–Maxwell–Λ
+       field equations** `G^μ_ν + Λ δ^μ_ν = diag(-E_r(r)², -E_r(r)², +E_r(r)², +E_r(r)²)`,
+       where `E_r(r) = Q_phi / r²` is the emergent `U(1)` Gauss-law electric field, AND
+    4. Exact Kretschmann scalar `kretschmann x = 48 * M_phi ^ 2 / (radius x) ^ 6` on the
+       uncharged `Λ = 0` Schwarzschild slice via `Spherical.kretschmann_value`! -/
+theorem pmad_emergent_rnds_profile_recovers_upstream_rnds_and_kretschmann
+    {lambda_s : ℝ} (ω : N → ℝ) (κ : N → N → ℝ)
+    (ϕ : Trajectory N) (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t Ω Λ : ℝ) (g Φ E_r : ℝ → ℝ)
+    (hf : HarmonicElectroVorticityField ω κ ϕ t Ω g Φ E_r)
+    (h_stiff_rnds : ∀ x : SpaceTime 3, 0 < radius x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
+        1 + Φ (radius x) + (radius x * E_r (radius x)) ^ 2 - Λ * (radius x) ^ 2 / 3) :
+    let M_phi : ℝ := ∑ i, ϕ t i
+    let Q_phi : ℝ := ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω
+    let f : ℝ → ℝ := fun r => 1 + Φ r + (r * E_r r) ^ 2 - Λ * r ^ 2 / 3
+    let g_pmad := pmadSphericalCoordinateMetric f
+    let g_rnds := Spherical.toCoordinateMetric (reissnerNordstromDeSitter M_phi Q_phi Λ)
+    (M_phi ≠ 0 → Λ ≤ 0 →
+      pointAt (4 * M_phi) (Real.pi / 2) ∈ regular (reissnerNordstromDeSitter M_phi Q_phi Λ)) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
+        (reissnerNordstromDeSitter M_phi Q_phi Λ).metricFn (radius x)) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3), g_pmad.gComp x μ ν = g_rnds.gComp x μ ν) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3), g_pmad.ginvComp x μ ν = g_rnds.ginvComp x μ ν) ∧
+    (∀ x ∈ regular (reissnerNordstromDeSitter M_phi Q_phi Λ),
+      ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_rnds.ricciComp x σ ν = 0) ∧
+    (∀ x ∈ regular (reissnerNordstromDeSitter M_phi Q_phi Λ),
+      ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_rnds.einsteinComp x σ ν = 0) ∧
+    (∀ x ∈ regular (reissnerNordstromDeSitter M_phi Q_phi Λ), 0 < radius x →
+      ginvComp (reissnerNordstromDeSitter M_phi Q_phi Λ) x (Sum.inl 0) (Sum.inl 0) *
+        g_rnds.einsteinComp x (Sum.inl 0) (Sum.inl 0) + Λ = -(E_r (radius x)) ^ 2 ∧
+      ginvComp (reissnerNordstromDeSitter M_phi Q_phi Λ) x (Sum.inr 0) (Sum.inr 0) *
+        g_rnds.einsteinComp x (Sum.inr 0) (Sum.inr 0) + Λ = -(E_r (radius x)) ^ 2 ∧
+      ginvComp (reissnerNordstromDeSitter M_phi Q_phi Λ) x (Sum.inr 1) (Sum.inr 1) *
+        g_rnds.einsteinComp x (Sum.inr 1) (Sum.inr 1) + Λ = (E_r (radius x)) ^ 2 ∧
+      ginvComp (reissnerNordstromDeSitter M_phi Q_phi Λ) x (Sum.inr 2) (Sum.inr 2) *
+        g_rnds.einsteinComp x (Sum.inr 2) (Sum.inr 2) + Λ = (E_r (radius x)) ^ 2) ∧
+    (Q_phi = 0 → Λ = 0 → ∀ x ∈ regular (reissnerNordstromDeSitter M_phi 0 0),
+      kretschmann (reissnerNordstromDeSitter M_phi 0 0) x =
+        48 * M_phi ^ 2 / (radius x) ^ 6) := by
+  intro M_phi Q_phi f g_pmad g_rnds
+  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 g Φ E_r hf
+  have hfr_eq : ∀ r : ℝ, 0 < r →
+      1 + Φ r + (r * E_r r) ^ 2 - Λ * r ^ 2 / 3 =
+        (reissnerNordstromDeSitter M_phi Q_phi Λ).metricFn r := by
+    intro r hr
+    have hrn := (h_harm r hr).2.2.2.2.2.1
+    dsimp [reissnerNordstromDeSitter]
+    linarith
+  refine ⟨fun hM hΛ => reissnerNordstromDeSitter_pointAt_mem_regular M_phi Q_phi Λ hM hΛ,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x hx
+    rw [h_stiff_rnds x hx, hfr_eq (radius x) hx]
+  · intro x hx μ ν
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rnds]
+    unfold Spherical.toCoordinateMetric
+    rw [CoordinateMetric.ofComponents_gComp, StaticDiagonal.toCoordinateMetric_gComp]
+    have hfr := hfr_eq (radius x) hx
+    fin_cases μ <;> fin_cases ν <;>
+      simp [pmadSphericalDiag, StaticDiagonal.gComp_diag, StaticDiagonal.gComp_off,
+        components, spatialDiag, f, hfr]
+  · intro x hx μ ν
+    dsimp only [g_pmad, pmadSphericalCoordinateMetric, g_rnds]
+    unfold Spherical.toCoordinateMetric
+    rw [CoordinateMetric.ofComponents_ginvComp, StaticDiagonal.toCoordinateMetric_ginvComp]
+    have hfr := hfr_eq (radius x) hx
+    fin_cases μ <;> fin_cases ν <;>
+      simp [pmadSphericalDiag, StaticDiagonal.ginvComp_diag, StaticDiagonal.ginvComp_off,
+        components, spatialDiagInv, f, hfr, mul_comm]
+  · intro x hx_reg σ ν hσν
+    exact reissnerNordstromDeSitter_ricciComp_eq_zero M_phi Q_phi Λ x hx_reg hσν
+  · intro x hx_reg σ ν hσν
+    exact reissnerNordstromDeSitter_einsteinComp_eq_zero M_phi Q_phi Λ x hx_reg hσν
+  · intro x hx_reg hr_pos
+    have hEr : E_r (radius x) = Q_phi / (radius x) ^ 2 := (h_harm (radius x) hr_pos).2.2.2.1
+    have hEr2 : (E_r (radius x)) ^ 2 = Q_phi ^ 2 / (radius x) ^ 4 := by
+      rw [hEr]; ring
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [reissnerNordstromDeSitter_einstein_mixed_tt M_phi Q_phi Λ x hx_reg, hEr2]; ring
+    · rw [reissnerNordstromDeSitter_einstein_mixed_rr M_phi Q_phi Λ x hx_reg, hEr2]; ring
+    · rw [reissnerNordstromDeSitter_einstein_mixed_thetatheta M_phi Q_phi Λ x hx_reg, hEr2]; ring
+    · rw [reissnerNordstromDeSitter_einstein_mixed_phiphi M_phi Q_phi Λ x hx_reg, hEr2]; ring
+  · intro _ _ x hx_reg
+    have hr : radius x ≠ 0 := hx_reg.1
+    have hf0 : (reissnerNordstromDeSitter M_phi 0 0).metricFn (radius x) ≠ 0 := hx_reg.2.1
+    have hc2 : ContDiffAt ℝ 2 (reissnerNordstromDeSitter M_phi 0 0).metricFn (radius x) := by
+      have h_eq : (reissnerNordstromDeSitter M_phi 0 0).metricFn =ᶠ[nhds (radius x)]
+          fun r : ℝ => 1 - 2 * M_phi * r⁻¹ := by
+        filter_upwards [isOpen_compl_singleton.mem_nhds (by simpa using hr)] with r hr_ne
+        simp [reissnerNordstromDeSitter, div_eq_mul_inv]
+      refine ContDiffAt.congr_of_eventuallyEq ?_ h_eq
+      exact contDiffAt_const.sub (contDiffAt_const.mul (contDiffAt_id.inv hr))
+    rw [kretschmann_value (reissnerNordstromDeSitter M_phi 0 0) x hx_reg hf0 hc2,
+      reissnerNordstromDeSitter_deriv M_phi 0 0 hr,
+      reissnerNordstromDeSitter_deriv_deriv M_phi 0 0 hr]
+    dsimp [reissnerNordstromDeSitter]
+    field_simp [hr]
+    ring
 
 
 open GeneralRelativity GeneralRelativity.Metrics.Conformal in
@@ -3461,6 +3576,136 @@ theorem kuramoto_chain_continuum_second_deriv_limit
   rw [h_eq]
   exact (symmetric_second_diff_tendsto_deriv2 f hf (x (Sum.inl 0) - x (Sum.inr 2))).mono_left
     (nhdsWithin_mono 0 (fun a (ha : 0 < a) => ne_of_gt ha))
+
+omit [Fintype N] [DecidableEq N] in
+/-- Full 3D Isotropic Cubic Kuramoto Lattice Coupling on `Fin (n + 2) × Fin (n + 2) × Fin (n + 2)`:
+    Connects every 3D lattice site `(ix, iy, iz)` to its 6 nearest neighbors along `x, y, z`
+    with isotropic stiffness `1 / a²`. -/
+noncomputable def cubicLatticeCoupling3D (a : ℝ) (n : ℕ)
+    (p q : Fin (n + 2) × Fin (n + 2) × Fin (n + 2)) : ℝ :=
+  if (q.2.2 = p.2.2 ∧ q.2.1 = p.2.1 ∧ (q.1.val = p.1.val + 1 ∨ p.1.val = q.1.val + 1)) ∨
+     (q.1 = p.1 ∧ q.2.2 = p.2.2 ∧ (q.2.1.val = p.2.1.val + 1 ∨ p.2.1.val = q.2.1.val + 1)) ∨
+     (q.1 = p.1 ∧ q.2.1 = p.2.1 ∧ (q.2.2.val = p.2.2.val + 1 ∨ p.2.2.val = q.2.2.val + 1))
+  then (1 / a ^ 2) else 0
+
+omit [Fintype N] [DecidableEq N] in
+/-- Exact 3D Isotropic Discrete Laplacian from `Dynamics.KuramotoJacobian`:
+    On any phase-locked 3D cubic oscillator network (`∀ p q, ϕ t p = ϕ t q`), evaluates
+    `(KuramotoJacobian (cubicLatticeCoupling3D a n) ϕ t *ᵥ u)` at any interior 3D lattice site
+    `(kx + 1, ky + 1, kz + 1)`, proving it equals the exact 3D 7-point discrete Laplacian
+    `((u_{x+1} - 2u + u_{x-1}) + (u_{y+1} - 2u + u_{y-1}) + (u_{z+1} - 2u + u_{z-1})) / a²`! -/
+theorem kuramoto_jacobian_3d_cubic_lattice_eq_discrete_laplacian
+    (a : ℝ) (n kx ky kz : ℕ) (hkx : kx < n) (hky : ky < n) (hkz : kz < n)
+    (ϕ : Trajectory (Fin (n + 2) × Fin (n + 2) × Fin (n + 2))) (t : ℝ)
+    (h_sync : ∀ p q, ϕ t p = ϕ t q)
+    (u : Fin (n + 2) × Fin (n + 2) × Fin (n + 2) → ℝ) :
+    let ix0 : Fin (n + 2) := ⟨kx, by omega⟩
+    let ix1 : Fin (n + 2) := ⟨kx + 1, by omega⟩
+    let ix2 : Fin (n + 2) := ⟨kx + 2, by omega⟩
+    let iy0 : Fin (n + 2) := ⟨ky, by omega⟩
+    let iy1 : Fin (n + 2) := ⟨ky + 1, by omega⟩
+    let iy2 : Fin (n + 2) := ⟨ky + 2, by omega⟩
+    let iz0 : Fin (n + 2) := ⟨kz, by omega⟩
+    let iz1 : Fin (n + 2) := ⟨kz + 1, by omega⟩
+    let iz2 : Fin (n + 2) := ⟨kz + 2, by omega⟩
+    (KuramotoJacobian (cubicLatticeCoupling3D a n) ϕ t *ᵥ u) (ix1, iy1, iz1) =
+      ((u (ix2, iy1, iz1) - 2 * u (ix1, iy1, iz1) + u (ix0, iy1, iz1)) +
+       (u (ix1, iy2, iz1) - 2 * u (ix1, iy1, iz1) + u (ix1, iy0, iz1)) +
+       (u (ix1, iy1, iz2) - 2 * u (ix1, iy1, iz1) + u (ix1, iy1, iz0))) / a ^ 2 := by
+  intro ix0 ix1 ix2 iy0 iy1 iy2 iz0 iz1 iz2
+  have h_jac := (kuramoto_jacobian_on_gauge_orbit (cubicLatticeCoupling3D a n) ϕ t h_sync).1
+  simp only [Matrix.mulVec, dotProduct, h_jac]
+  have h_axis : ∀ (m : ℕ) (hm : m < n) (g : Fin (n + 2) → ℝ),
+      (∀ q : Fin (n + 2), q.val ≠ m → q.val ≠ m + 1 → q.val ≠ m + 2 → g q = 0) →
+      ∑ q : Fin (n + 2), g q = g ⟨m, by omega⟩ + g ⟨m + 1, by omega⟩ + g ⟨m + 2, by omega⟩ := by
+    intro m hm g hg0
+    let p0 : Fin (n + 2) := ⟨m, by omega⟩
+    let p1 : Fin (n + 2) := ⟨m + 1, by omega⟩
+    let p2 : Fin (n + 2) := ⟨m + 2, by omega⟩
+    have h01 : p0 ≠ p1 := by simp [p0, p1, Fin.ext_iff]
+    have h02 : p0 ≠ p2 := by simp [p0, p2, Fin.ext_iff]
+    have h12 : p1 ≠ p2 := by simp [p1, p2, Fin.ext_iff]
+    rw [← Finset.add_sum_erase Finset.univ g (Finset.mem_univ p0),
+      ← Finset.add_sum_erase (Finset.univ.erase p0) g
+        (Finset.mem_erase.mpr ⟨h01.symm, Finset.mem_univ p1⟩),
+      ← Finset.add_sum_erase ((Finset.univ.erase p0).erase p1) g
+        (Finset.mem_erase.mpr ⟨h12.symm, Finset.mem_erase.mpr ⟨h02.symm, Finset.mem_univ p2⟩⟩)]
+    have hrest : ∑ q ∈ ((Finset.univ.erase p0).erase p1).erase p2, g q = 0 := by
+      apply Finset.sum_eq_zero
+      intro q hq
+      have hq2 : q ≠ p2 := (Finset.mem_erase.mp hq).1
+      have hq1 : q ≠ p1 := (Finset.mem_erase.mp (Finset.mem_erase.mp hq).2).1
+      have hq0 : q ≠ p0 := (Finset.mem_erase.mp (Finset.mem_erase.mp (Finset.mem_erase.mp hq).2).2).1
+      exact hg0 q (fun h => hq0 (Fin.ext h)) (fun h => hq1 (Fin.ext h)) (fun h => hq2 (Fin.ext h))
+    rw [hrest, add_zero]
+    ring
+  have h_reduce3 : ∀ (F : Fin (n + 2) × Fin (n + 2) × Fin (n + 2) → ℝ),
+      (∀ q r s,
+        (q.val ≠ kx ∧ q.val ≠ kx + 1 ∧ q.val ≠ kx + 2) ∨
+        (r.val ≠ ky ∧ r.val ≠ ky + 1 ∧ r.val ≠ ky + 2) ∨
+        (s.val ≠ kz ∧ s.val ≠ kz + 1 ∧ s.val ≠ kz + 2) → F (q, r, s) = 0) →
+      ∑ m : Fin (n + 2) × Fin (n + 2) × Fin (n + 2), F m =
+        (F (ix0, iy0, iz0) + F (ix0, iy0, iz1) + F (ix0, iy0, iz2) +
+         F (ix0, iy1, iz0) + F (ix0, iy1, iz1) + F (ix0, iy1, iz2) +
+         F (ix0, iy2, iz0) + F (ix0, iy2, iz1) + F (ix0, iy2, iz2)) +
+        (F (ix1, iy0, iz0) + F (ix1, iy0, iz1) + F (ix1, iy0, iz2) +
+         F (ix1, iy1, iz0) + F (ix1, iy1, iz1) + F (ix1, iy1, iz2) +
+         F (ix1, iy2, iz0) + F (ix1, iy2, iz1) + F (ix1, iy2, iz2)) +
+        (F (ix2, iy0, iz0) + F (ix2, iy0, iz1) + F (ix2, iy0, iz2) +
+         F (ix2, iy1, iz0) + F (ix2, iy1, iz1) + F (ix2, iy1, iz2) +
+         F (ix2, iy2, iz0) + F (ix2, iy2, iz1) + F (ix2, iy2, iz2)) := by
+    intro F hF0
+    rw [Fintype.sum_prod_type]
+    simp only [Fintype.sum_prod_type]
+    rw [h_axis kx hkx (fun q => ∑ r, ∑ s, F (q, r, s)) (fun q h0 h1 h2 =>
+      Finset.sum_eq_zero fun r _ => Finset.sum_eq_zero fun s _ => hF0 q r s (Or.inl ⟨h0, h1, h2⟩))]
+    have h_yz : ∀ q, (∑ r, ∑ s, F (q, r, s)) =
+        (F (q, iy0, iz0) + F (q, iy0, iz1) + F (q, iy0, iz2)) +
+        (F (q, iy1, iz0) + F (q, iy1, iz1) + F (q, iy1, iz2)) +
+        (F (q, iy2, iz0) + F (q, iy2, iz1) + F (q, iy2, iz2)) := by
+      intro q
+      rw [h_axis ky hky (fun r => ∑ s, F (q, r, s)) (fun r h0 h1 h2 =>
+        Finset.sum_eq_zero fun s _ => hF0 q r s (Or.inr (Or.inl ⟨h0, h1, h2⟩)))]
+      have h_z : ∀ r, (∑ s, F (q, r, s)) = F (q, r, iz0) + F (q, r, iz1) + F (q, r, iz2) :=
+        fun r => h_axis kz hkz (fun s => F (q, r, s)) (fun s h0 h1 h2 =>
+          hF0 q r s (Or.inr (Or.inr ⟨h0, h1, h2⟩)))
+      rw [h_z _, h_z _, h_z _]
+    rw [h_yz _, h_yz _, h_yz _]
+    dsimp [ix0, ix1, ix2]
+    ring
+  have h_zero_out : ∀ q r s,
+      (q.val ≠ kx ∧ q.val ≠ kx + 1 ∧ q.val ≠ kx + 2) ∨
+      (r.val ≠ ky ∧ r.val ≠ ky + 1 ∧ r.val ≠ ky + 2) ∨
+      (s.val ≠ kz ∧ s.val ≠ kz + 1 ∧ s.val ≠ kz + 2) →
+      cubicLatticeCoupling3D a n (ix1, iy1, iz1) (q, r, s) = 0 := by
+    intro q r s h_out
+    unfold cubicLatticeCoupling3D
+    rw [ite_eq_right]
+    dsimp [ix1, iy1, iz1]
+    simp only [Fin.ext_iff] at *
+    omega
+  have h_diag_val : ∑ m ∈ Finset.univ.erase (ix1, iy1, iz1),
+      cubicLatticeCoupling3D a n (ix1, iy1, iz1) m = 6 * (1 / a ^ 2) := by
+    have h_univ : ∑ m : Fin (n + 2) × Fin (n + 2) × Fin (n + 2),
+        cubicLatticeCoupling3D a n (ix1, iy1, iz1) m = 6 * (1 / a ^ 2) := by
+      rw [h_reduce3 _ h_zero_out]
+      simp [cubicLatticeCoupling3D, ix0, ix1, ix2, iy0, iy1, iy2, iz0, iz1, iz2, Fin.ext_iff]
+      ring
+    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (ix1, iy1, iz1))] at h_univ
+    have hself : cubicLatticeCoupling3D a n (ix1, iy1, iz1) (ix1, iy1, iz1) = 0 := by
+      simp [cubicLatticeCoupling3D]
+    linarith
+  rw [h_reduce3 _ (fun q r s h_out => by
+    have hne : (ix1, iy1, iz1) ≠ (q, r, s) := by
+      intro h
+      rcases h_out with ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩
+      · exact h1 (congrArg (fun p => p.1.val) h).symm
+      · exact h1 (congrArg (fun p => p.2.1.val) h).symm
+      · exact h1 (congrArg (fun p => p.2.2.val) h).symm
+    rw [ite_eq_right hne, h_zero_out q r s h_out, zero_mul])]
+  rw [h_diag_val]
+  simp [cubicLatticeCoupling3D, ix0, ix1, ix2, iy0, iy1, iy2, iz0, iz1, iz2, Fin.ext_iff]
+  ring
 
 open scoped SpaceTime in
 open GeneralRelativity GeneralRelativity.Metrics.Linearized in
