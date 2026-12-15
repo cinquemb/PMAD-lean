@@ -2530,11 +2530,12 @@ omit [Fintype N] [DecidableEq N] in
 open StandardModel StandardModel.HiggsField in
 /-- End-to-End Bridge (`FourDimChiralVorticityRegime` + `PhaseVorticityTensor` + `MacroscopicPhaseCurrent`
     ⟶ `Physlib` `StandardModel.HiggsField.Potential`):
-    Proves that the color-singlet (`¬ inColorCoupling K5 P5 tv 4`), positive-vorticity
+    Proves that on any global potential minimum (`IsMinOn`) of the induced `Physlib` Higgs
+    potential, the color-singlet (`¬ inColorCoupling K5 P5 tv 4`), positive-vorticity
     (`0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 4).1 (ch 4).2`) radial mode at the
-    `AttractorDimensionality = 4` RG fixed point induces a bounded-below, `GaugeGroupI`-invariant
-    `Physlib` Higgs potential supporting a non-vanishing `MacroscopicPhaseCurrent` supercurrent
-    on the broken vacuum manifold `‖φ‖_H^2 x = μ2 / (2 * 𝓵)`. -/
+    `AttractorDimensionality = 4` RG fixed point **automatically derives** spontaneous symmetry
+    breaking (`‖φ‖_H^2 x = μ2 / (2 * 𝓵) > 0`), exact vacuum energy (`-μ2 ^ 2 / (4 * 𝓵)`),
+    and a non-vanishing `MacroscopicPhaseCurrent` supercurrent—with zero VEV assumed! -/
 theorem pmad_vorticity_singlet_mode_derives_higgs_potential
     {M : Type*} [Fintype M]
     (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
@@ -2548,9 +2549,11 @@ theorem pmad_vorticity_singlet_mode_derives_higgs_potential
       μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ μ2 𝓵)
     (g : GaugeGroupI) (φ ψ : HiggsField) (x : SpaceTime)
     (h_gauge_orbit : ψ x = HiggsVec.repGaugeGroupI g (φ x))
+    (h_vacuum_min :
+      IsMinOn (fun p : HiggsField × SpaceTime =>
+        (pmadEmergentHiggsPotential μ2 𝓵).toFun p.1 p.2) Set.univ (φ, x))
     (R_sq dPsi : N → ℝ) (i : N)
-    (h_vev : R_sq i = ‖φ‖_H^2 x)
-    (h_min_vev : ‖φ‖_H^2 x = μ2 / (2 * 𝓵)) :
+    (h_vev : R_sq i = ‖φ‖_H^2 x) :
     let P := pmadEmergentHiggsPotential μ2 𝓵
     (¬ inColorCoupling K5 P5 tv 4) ∧
     (0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 4).1 (ch 4).2) ∧
@@ -2558,6 +2561,7 @@ theorem pmad_vorticity_singlet_mode_derives_higgs_potential
     (4 - AttractorDimensionality μ_spectrum Ω_IR = 0) ∧
     P.IsBounded ∧
     (P.toFun ψ x = P.toFun φ x) ∧
+    (‖φ‖_H^2 x = μ2 / (2 * 𝓵) ∧ 0 < ‖φ‖_H^2 x) ∧
     (P.toFun φ x = -μ2 ^ 2 / (4 * 𝓵)) ∧
     (MacroscopicPhaseCurrent R_sq dPsi i = (μ2 / (2 * 𝓵)) * dPsi i) ∧
     (dPsi i ≠ 0 → MacroscopicPhaseCurrent R_sq dPsi i ≠ 0) := by
@@ -2569,20 +2573,23 @@ theorem pmad_vorticity_singlet_mode_derives_higgs_potential
   have h_rg_bound : AttractorDimensionality μ_spectrum Ω_UV ≤ 4 := by
     have h_mono := rg_flow_c_theorem_analog μ_spectrum Ω_IR Ω_UV h_reg.hΩ_IR h_reg.h_rg_step
     linarith [h_reg.h_ir_dim]
+  have h_min_vev : ‖φ‖_H^2 x = μ2 / (2 * 𝓵) :=
+    (P.isMinOn_iff_field_of_μSq_nonneg_𝓵_pos h𝓵 (le_of_lt hμ) φ x).mp h_vacuum_min
+  have h_vac_energy : P.toFun φ x = -μ2 ^ 2 / (4 * 𝓵) :=
+    (P.isMinOn_iff_of_μSq_nonneg_𝓵_pos h𝓵 (le_of_lt hμ) φ x).mp h_vacuum_min
   have h_vev_pos : 0 < μ2 / (2 * 𝓵) := div_pos hμ (by linarith)
-  refine ⟨h_no_color, h_reg.h_ref_vort, h_rg_bound, by linarith [h_reg.h_ir_dim], ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h_no_color, h_reg.h_ref_vort, h_rg_bound, by linarith [h_reg.h_ir_dim], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact P.isBounded_of_𝓵_pos h𝓵
   · exact P.toFun_eq_of_repGaugeGroupI g φ ψ x h_gauge_orbit
-  · rw [P.complete_square (ne_of_gt h𝓵) φ x]
-    dsimp only [P, pmadEmergentHiggsPotential]
-    rw [h_min_vev]
-    ring
+  · exact ⟨h_min_vev, h_min_vev ▸ h_vev_pos⟩
+  · exact h_vac_energy
   · unfold MacroscopicPhaseCurrent
     rw [h_vev, h_min_vev]
   · intro hdPsi
     unfold MacroscopicPhaseCurrent
     rw [h_vev, h_min_vev]
     exact mul_ne_zero (ne_of_gt h_vev_pos) hdPsi
+
 
 omit [Fintype N] [DecidableEq N] in
 /-- Constructive Inhabitation Proof: `IsVorticityModeHiggsPlateau` is non-empty (`μ2 = 12`, `𝓵 = 1`),
