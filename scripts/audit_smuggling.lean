@@ -102,11 +102,11 @@ def auditDecl (declName : Name) (st : AuditStats) : MetaM AuditStats := do
     IO.println s!"### `{declName}`"
     for f in flags do
       IO.println f
-      if f.containsSubstr "[KERNEL_UNUSED]" then
+      if (f.splitOn "[KERNEL_UNUSED]").length > 1 then
         st := { st with unusedCount := st.unusedCount + 1 }
-      else if f.containsSubstr "[LEGACY_CONSTITUTIVE_EQ]" then
+      else if (f.splitOn "[LEGACY_CONSTITUTIVE_EQ]").length > 1 then
         st := { st with legacySmuggleCount := st.legacySmuggleCount + 1 }
-      else if f.containsSubstr "[ACTIVE_CONSTITUTIVE_EQ]" then
+      else if (f.splitOn "[ACTIVE_CONSTITUTIVE_EQ]").length > 1 then
         st := { st with activeSmuggleCount := st.activeSmuggleCount + 1 }
     IO.println ""
   return st
