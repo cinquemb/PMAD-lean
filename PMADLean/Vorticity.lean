@@ -46,6 +46,29 @@ noncomputable def UnifiedMacroscopicSpacetimeMetricDim
     : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
   (C + Ω_tensor + ε • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ))⁻¹
 
+/-- **Colored Kerr–Newman Unified Spacetime Metric** (`Einstein–Yang–Mills–Kerr–Newman`):
+    Extends `UnifiedMacroscopicSpacetimeMetricDim` by dressing the generalized stiffness `C`
+    and frame-dragging vorticity `Ω_tensor` with:
+    - `Q_em`: macroscopic `U(1)` electro-vorticity charge,
+    - `Q_color : Fin N_c → ℝ`: `SU(N_c)` Cartan color charge multiplet (e.g. `N_c = 3` for QCD),
+    - `H_ym : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ`: non-Abelian Yang–Mills hair energy-density
+      operator (`[A_μ, A_ν]` self-interaction outside the horizon, which vanishes in the Abelian
+      Cartan limit `H_ym = 0`), and
+    - `ε`: local endogenous compliance floor preventing horizon/ring curvature singularities. -/
+noncomputable def ColoredKerrNewmanMetricDim
+    (d N_c : ℕ)
+    (C : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+    (Ω_tensor : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+    (H_ym : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+    (Q_em : ℝ)
+    (Q_color : Fin N_c → ℝ)
+    (ε : ℝ) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  let Q_eff_sq : ℝ := Q_em ^ 2 + ∑ a : Fin N_c, (Q_color a) ^ 2
+  let C_colored : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+    C + H_ym + Q_eff_sq • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+  UnifiedMacroscopicSpacetimeMetricDim d C_colored Ω_tensor ε
+
+
 /-- Section XII-G (Eq. 49): The Local Frame Dragging Coupling Vector (ω_drift). -/
 noncomputable def LocalFrameDraggingVector (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) (g_eff : Matrix N N ℝ) (i : N) : ℝ :=
   ∑ j, PhaseVorticityTensor κ ϕ t i j * g_eff i j
