@@ -8,6 +8,7 @@ import PMADLean.Vorticity
 import PMADLean.Spectrum
 import PMADLean.Incompleteness
 import PMADLean.PhyslibBridge
+import PMADLean.Test
 
 open Lean Meta
 

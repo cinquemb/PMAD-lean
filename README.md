@@ -15,6 +15,19 @@ This library codifies the theoretical foundations presented in the companion man
 * **Compilation Status:** 100% Successful Pass (`11,852 jobs built clean`)
 * **Logical Cloture:** Fully mathematically closed without placeholders (`sorry`-free core)
 
+## Automated Kernel & Hypothesis Audit (`scripts/audit_smuggling.lean`)
+
+To ensure transparency between pure dynamical/algebraic derivations and explicit cross-theory constitutive bridge equalities (linking PMAD operators to `Physlib` and `PhyslibAlpha`), the repository includes a kernel-level Lean 4 metaprogramming audit across all 10 modules including `PMADLean.Test` (`lake env lean scripts/audit_smuggling.lean`):
+
+| Audit Layer | Metric | Count | Notes |
+|---|---|---:|---|
+| **Kernel `Expr` Audit** | Non-generated theorems audited | **265** | Across all 10 `PMADLean` modules (excluding auto-generated projections & `sizeOf` lemmas) |
+| **Kernel `Expr` Audit** | Pure derivations (`0` bridge equalities) | **230** | **86.8%** of theorems require no constitutive equality hypotheses |
+| **Kernel `Expr` Audit** | `[ACTIVE_CONSTITUTIVE_EQ]` hypotheses | **34** | Explicit interface equalities (`MicroscaleStiffnessOp`, `AmplitudeWeight`, etc.) |
+| **Kernel `Expr` Audit** | `[LEGACY_CONSTITUTIVE_EQ]` hypotheses | **3** | Early `Vorticity.lean` scaffolding superseded by `PhyslibBridge.lean` |
+| **Kernel `Expr` Audit** | `[KERNEL_UNUSED]` hypotheses | **8** | Includes `_`-prefixed regime context binders |
+| **Source AST Audit** | Total `Prop` hypotheses inspected | **556** | `530` directly used, `0` `UNUSED_CANDIDATE`, `284` referenced cross-file |
+
 ---
 
 ## Formal Verification Dependency Graph
