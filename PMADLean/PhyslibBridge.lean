@@ -28,6 +28,7 @@ public import PhyslibAlpha.Relativity.General.CoordinateMetric.Einstein
 public import PhyslibAlpha.Relativity.General.Metrics.Spherical.Schwarzschild
 public import PhyslibAlpha.Relativity.General.Metrics.Spherical.KretschmannValue
 public import PhyslibAlpha.Relativity.General.Metrics.Spherical.ReissnerNordstromDeSitter
+public import PhyslibAlpha.Relativity.General.Metrics.Spheroidal.ReissnerNordstrom
 public import PhyslibAlpha.Relativity.General.Metrics.ReissnerNordstrom
 public import PhyslibAlpha.Relativity.General.Metrics.Conformal.Basic
 public import PhyslibAlpha.Relativity.General.Metrics.Conformal.NullVector
@@ -3241,6 +3242,186 @@ theorem pmad_emergent_rnds_profile_recovers_upstream_rnds_and_kretschmann
     field_simp [hr]
     ring
 
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.StaticDiagonal
+  GeneralRelativity.Metrics.Spheroidal in
+/-- Upstream `PhyslibAlpha` prolate spheroidal Reissner–Nordström chart (`PR #2360`) with focal
+    parameter `a`, emergent gravitational mass `M_phi`, and emergent electro-vorticity charge `Q_phi`. -/
+noncomputable def pmadUpstreamSpheroidalRNChart (a M_phi Q_phi : ℝ) : SpheroidalMetric :=
+  SpheroidalMetric.reissnerNordstrom a M_phi Q_phi
+
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.StaticDiagonal
+  GeneralRelativity.Metrics.Spheroidal in
+/-- **PMAD Spheroidal Electro-Vorticity Bridge (`PR #2360`)**:
+    When an axisymmetric (`a ≠ 0`) microscale stiffness + CLV compliance profile matches the
+    prolate spheroidal radial harmonic potential `Φ(ξ)` and Coulomb flux `E_ξ(ξ)` of a
+    `HarmonicElectroVorticityField`, the emergent prolate spheroidal chart recovers `PhyslibAlpha`'s
+    exact `SpheroidalMetric.reissnerNordstrom a M_phi Q_phi` (`(t, ξ, η, φ)` in `-+++` signature
+    with `A² = a²(sinh²ξ + sin²η)` and `B² = a² sinh²ξ sin²η`), inheriting:
+    1. Exact stiffness-to-metric match `g_{tt} = -(C_{11} + ε_{CLV})` and `g_{ξξ} = (C_{11} + ε_{CLV})⁻¹`,
+    2. Exact `g_{ηη} = a²(sinh²ξ + sin²η)` and `g_{φφ} = a² sinh²ξ sin²η` rotational chart scales,
+    3. Off-diagonal Ricci & Einstein vanishing for all pairs outside `(ξ, η)` (`{σ, ν} ≠ {ξ, η}`), AND
+    4. Upstream `SpheroidalMetric.reissnerNordstrom_kretschmann` closed-form Kretschmann scalar! -/
+theorem pmad_emergent_spheroidal_rn_recovers_upstream_spheroidal
+    {lambda_s : ℝ} (ω : N → ℝ) (κ : N → N → ℝ)
+    (ϕ : Trajectory N) (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t Ω a : ℝ) (g Φ E_ξ : ℝ → ℝ)
+    (hf : HarmonicElectroVorticityField ω κ ϕ t Ω g Φ E_ξ)
+    (h_stiff_spheroidal : ∀ x : SpaceTime 3, 0 < SpheroidalMetric.radialCoord x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
+        1 + Φ (SpheroidalMetric.radialCoord x) +
+          (SpheroidalMetric.radialCoord x * E_ξ (SpheroidalMetric.radialCoord x)) ^ 2) :
+    let M_phi : ℝ := ∑ i, ϕ t i
+    let Q_phi : ℝ := ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω
+    let rn := pmadUpstreamSpheroidalRNChart a M_phi Q_phi
+    let g_sph := SpheroidalMetric.toCoordinateMetric rn
+    (∀ x : SpaceTime 3, 0 < SpheroidalMetric.radialCoord x →
+      g_sph.gComp x (Sum.inl 0) (Sum.inl 0) =
+        -(MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t)) ∧
+    (∀ x : SpaceTime 3, 0 < SpheroidalMetric.radialCoord x →
+      g_sph.gComp x (Sum.inr 0) (Sum.inr 0) =
+        (MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t)⁻¹) ∧
+    (∀ x : SpaceTime 3,
+      g_sph.gComp x (Sum.inr 1) (Sum.inr 1) =
+        a ^ 2 * (Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 +
+          Real.sin (SpheroidalMetric.polarAngle x) ^ 2)) ∧
+    (∀ x : SpaceTime 3,
+      g_sph.gComp x (Sum.inr 2) (Sum.inr 2) =
+        a ^ 2 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 *
+          Real.sin (SpheroidalMetric.polarAngle x) ^ 2) ∧
+    (∀ x ∈ rn.regular, 0 < SpheroidalMetric.radialCoord x →
+      ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν →
+      ¬(σ = Sum.inr 0 ∧ ν = Sum.inr 1) → ¬(σ = Sum.inr 1 ∧ ν = Sum.inr 0) →
+      g_sph.ricciComp x σ ν = 0) ∧
+    (∀ x ∈ rn.regular, 0 < SpheroidalMetric.radialCoord x →
+      ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν →
+      ¬(σ = Sum.inr 0 ∧ ν = Sum.inr 1) → ¬(σ = Sum.inr 1 ∧ ν = Sum.inr 0) →
+      g_sph.einsteinComp x σ ν = 0) ∧
+    (∀ x ∈ rn.regular, 0 < SpheroidalMetric.radialCoord x →
+      SpheroidalMetric.kretschmann rn x =
+        4 * ((rn.ginvComp x (Sum.inl 0) (Sum.inl 0) * rn.ginvComp x (Sum.inr 0) (Sum.inr 0) *
+            ((-4 * M_phi / SpheroidalMetric.radialCoord x ^ 3 +
+              6 * Q_phi ^ 2 / SpheroidalMetric.radialCoord x ^ 4) / 2)) ^ 2 +
+          (rn.ginvComp x (Sum.inl 0) (Sum.inl 0) * rn.ginvComp x (Sum.inr 1) (Sum.inr 1) *
+            (rn.a ^ 2 * Real.cosh (SpheroidalMetric.radialCoord x) *
+              (2 * M_phi / SpheroidalMetric.radialCoord x ^ 2 -
+                2 * Q_phi ^ 2 / SpheroidalMetric.radialCoord x ^ 3) *
+              rn.metricFn (SpheroidalMetric.radialCoord x) *
+              Real.sinh (SpheroidalMetric.radialCoord x) / 2)) ^ 2 +
+          (rn.ginvComp x (Sum.inl 0) (Sum.inl 0) * rn.ginvComp x (Sum.inr 2) (Sum.inr 2) *
+            (rn.a ^ 2 * Real.cosh (SpheroidalMetric.radialCoord x) *
+              (2 * M_phi / SpheroidalMetric.radialCoord x ^ 2 -
+                2 * Q_phi ^ 2 / SpheroidalMetric.radialCoord x ^ 3) *
+              rn.metricFn (SpheroidalMetric.radialCoord x) *
+              Real.sinh (SpheroidalMetric.radialCoord x) *
+              Real.sin (SpheroidalMetric.polarAngle x) ^ 2 / 2)) ^ 2 +
+          (rn.ginvComp x (Sum.inr 0) (Sum.inr 0) * rn.ginvComp x (Sum.inr 1) (Sum.inr 1) *
+            (-(rn.metricFn (SpheroidalMetric.radialCoord x) *
+                (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ *
+                rn.a ^ 2 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2) -
+              rn.metricFn (SpheroidalMetric.radialCoord x) *
+                (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ *
+                rn.a ^ 2 * Real.cosh (SpheroidalMetric.radialCoord x) ^ 2 +
+              rn.metricFn (SpheroidalMetric.radialCoord x) *
+                (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ *
+                rn.a ^ 4 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.cosh (SpheroidalMetric.radialCoord x) ^ 2 * (rn.scale x)⁻¹ +
+              rn.metricFn (SpheroidalMetric.radialCoord x) *
+                (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ ^ 2 *
+                rn.a ^ 2 * (2 * M_phi / SpheroidalMetric.radialCoord x ^ 2 -
+                  2 * Q_phi ^ 2 / SpheroidalMetric.radialCoord x ^ 3) *
+                Real.sinh (SpheroidalMetric.radialCoord x) *
+                Real.cosh (SpheroidalMetric.radialCoord x) * (1 / 2) -
+              (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ *
+                rn.a ^ 2 * (2 * M_phi / SpheroidalMetric.radialCoord x ^ 2 -
+                  2 * Q_phi ^ 2 / SpheroidalMetric.radialCoord x ^ 3) *
+                Real.sinh (SpheroidalMetric.radialCoord x) *
+                Real.cosh (SpheroidalMetric.radialCoord x))) ^ 2 +
+          (rn.ginvComp x (Sum.inr 0) (Sum.inr 0) * rn.ginvComp x (Sum.inr 2) (Sum.inr 2) *
+            (-(rn.metricFn (SpheroidalMetric.radialCoord x) *
+                (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ *
+                rn.a ^ 2 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 2) -
+              rn.metricFn (SpheroidalMetric.radialCoord x) *
+                (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ *
+                rn.a ^ 2 * Real.cosh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 2 +
+              rn.metricFn (SpheroidalMetric.radialCoord x) *
+                (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ *
+                rn.a ^ 4 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.cosh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 4 * (rn.axialScale x)⁻¹ +
+              rn.metricFn (SpheroidalMetric.radialCoord x) *
+                (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ ^ 2 *
+                rn.a ^ 2 * (2 * M_phi / SpheroidalMetric.radialCoord x ^ 2 -
+                  2 * Q_phi ^ 2 / SpheroidalMetric.radialCoord x ^ 3) *
+                Real.sinh (SpheroidalMetric.radialCoord x) *
+                Real.cosh (SpheroidalMetric.radialCoord x) *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 2 * (1 / 2) -
+              (rn.metricFn (SpheroidalMetric.radialCoord x))⁻¹ *
+                rn.a ^ 2 * (2 * M_phi / SpheroidalMetric.radialCoord x ^ 2 -
+                  2 * Q_phi ^ 2 / SpheroidalMetric.radialCoord x ^ 3) *
+                Real.sinh (SpheroidalMetric.radialCoord x) *
+                Real.cosh (SpheroidalMetric.radialCoord x) *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 2)) ^ 2 +
+          (rn.ginvComp x (Sum.inr 1) (Sum.inr 1) * rn.ginvComp x (Sum.inr 2) (Sum.inr 2) *
+            (rn.scale x * rn.a ^ 4 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.cos (SpheroidalMetric.polarAngle x) ^ 2 *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 2 * (rn.scale x)⁻¹ ^ 2 -
+              rn.scale x * rn.a ^ 4 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 2 * (rn.scale x)⁻¹ *
+                Real.cosh (SpheroidalMetric.radialCoord x) ^ 2 *
+                rn.metricFn (SpheroidalMetric.radialCoord x) +
+              rn.scale x * rn.a ^ 4 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 4 *
+                Real.cos (SpheroidalMetric.polarAngle x) ^ 2 *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 2 * (rn.scale x)⁻¹ *
+                (rn.axialScale x)⁻¹ -
+              rn.scale x ^ 2 * rn.a ^ 2 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.cos (SpheroidalMetric.polarAngle x) ^ 2 * (rn.scale x)⁻¹ ^ 2 +
+              rn.scale x ^ 2 * rn.a ^ 2 * Real.sinh (SpheroidalMetric.radialCoord x) ^ 2 *
+                Real.sin (SpheroidalMetric.polarAngle x) ^ 2 * (rn.scale x)⁻¹ ^ 2)) ^ 2) +
+        8 * (rn.ginvComp x (Sum.inr 0) (Sum.inr 0) * rn.ginvComp x (Sum.inr 1) (Sum.inr 1) *
+          (rn.ginvComp x (Sum.inr 2) (Sum.inr 2)) ^ 2 *
+          (-(rn.a ^ 4 * Real.sinh (SpheroidalMetric.radialCoord x) *
+            Real.cosh (SpheroidalMetric.radialCoord x) *
+            Real.sin (SpheroidalMetric.polarAngle x) ^ 3 *
+            Real.cos (SpheroidalMetric.polarAngle x) / rn.scale x)) ^ 2)) := by
+  intro M_phi Q_phi rn g_sph
+  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 g Φ E_ξ hf
+  have h_f_match : ∀ x : SpaceTime 3, 0 < SpheroidalMetric.radialCoord x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
+        rn.metricFn (SpheroidalMetric.radialCoord x) := by
+    intro x hx
+    rw [h_stiff_spheroidal x hx]
+    have hrn := (h_harm (SpheroidalMetric.radialCoord x) hx).2.2.2.2.2.1
+    dsimp [rn, pmadUpstreamSpheroidalRNChart, SpheroidalMetric.reissnerNordstrom]
+    linarith
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x hx
+    rw [h_f_match x hx]
+    dsimp only [g_sph, rn, pmadUpstreamSpheroidalRNChart]
+    rw [SpheroidalMetric.toCoordinateMetric_gComp, SpheroidalMetric.gComp_tt]
+  · intro x hx
+    rw [h_f_match x hx]
+    dsimp only [g_sph, rn, pmadUpstreamSpheroidalRNChart]
+    rw [SpheroidalMetric.toCoordinateMetric_gComp, SpheroidalMetric.gComp_xixi]
+  · intro x
+    dsimp only [g_sph, rn, pmadUpstreamSpheroidalRNChart]
+    rw [SpheroidalMetric.toCoordinateMetric_gComp, SpheroidalMetric.gComp_etaeta,
+      SpheroidalMetric.scale_eq]
+    rfl
+  · intro x
+    dsimp only [g_sph, rn, pmadUpstreamSpheroidalRNChart, SpheroidalMetric.reissnerNordstrom]
+    rw [SpheroidalMetric.toCoordinateMetric_gComp, SpheroidalMetric.gComp_phiphi,
+      SpheroidalMetric.axialScale_eq]
+    ring
+  · intro x hx_reg hx_pos σ ν hσν h01 h10
+    exact SpheroidalMetric.reissnerNordstrom_ricciComp_eq_zero a M_phi Q_phi x hx_reg
+      (ne_of_gt hx_pos) hσν h01 h10
+  · intro x hx_reg hx_pos σ ν hσν h01 h10
+    exact SpheroidalMetric.reissnerNordstrom_einsteinComp_eq_zero a M_phi Q_phi x hx_reg
+      (ne_of_gt hx_pos) hσν h01 h10
+  · intro x hx_reg hx_pos
+    exact SpheroidalMetric.reissnerNordstrom_kretschmann a M_phi Q_phi x hx_reg (ne_of_gt hx_pos)
 
 open GeneralRelativity GeneralRelativity.Metrics.Conformal in
 /-- Isotropic compliance-rescaled Minkowski metric `g̃_{μν}(x) = φ(x)² η_{μν}` (PR #2353). -/
