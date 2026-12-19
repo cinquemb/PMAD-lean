@@ -666,94 +666,463 @@ theorem weakSector_card_eq_two
   rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, h_col3]
 
 omit [Fintype N] [DecidableEq N] in
-/-- Under minimal simplex frustration (`posSector_card_eq_three_of_minimal_frustration`) and
-    the emergent `(C, W)` sector coupling classes (`h_col_supp`, `h_weak_supp`),
-    `vorticityChiralProfile K5 P5 tv` derives `(6, 3, 3, 2, 1)`, `(2, 1, 1, 0, 0)`, and `(3, 0, 0, 1, 0)`
-    purely from `PhaseVorticityTensor` invariants. -/
-theorem vorticityChiralProfile_weights_of_minimal_frustration
+/-- **Coordinate-Free `(3, 2)` Species Permutation Theorem (`Equiv.Perm (Fin 5)`)**:
+    Eliminates fixed `{0, 1, 2}` and `{0, 3}` index assumptions completely.
+    Given ANY `3`-element color-coupled sector `C_supp` (`= {s | inColorCoupling K5 P5 tv s}`)
+    and ANY `2`-element weak-coupled sector `W_supp` (`= {s | inWeakCoupling K5 P5 tv s}`)
+    intersecting in a single doublet-triplet species `(C_supp ∩ W_supp).card = 1`,
+    there exists a canonical species permutation `σ : Equiv.Perm (Fin 5)` such that
+    `vorticityChiralProfile K5 P5 tv` composed with `σ` evaluates to the exact Standard Model
+    multiplicity and trace weights `![6, 3, 3, 2, 1]`, `![2, 1, 1, 0, 0]`, `![3, 0, 0, 1, 0]`,
+    and `![1, 8, 2, 3, 6]`! -/
+theorem vorticityChiralProfile_coordinate_free_perm
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
     (h_nontriv : (posSector K5 P5 tv).card ∈ ({1, 2, 3, 4} : Finset ℕ))
     (h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
       simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m)
     (h_color_dom : 2 < (posSector K5 P5 tv).card)
-    (h_col_supp : ∀ s : Fin 5, inColorCoupling K5 P5 tv s ↔ s ∈ ({0, 1, 2} : Finset (Fin 5)))
-    (h_weak_supp : ∀ s : Fin 5, inWeakCoupling K5 P5 tv s ↔ s ∈ ({0, 3} : Finset (Fin 5))) :
-    (vorticityChiralProfile K5 P5 tv).multipletWeight = ![6, 3, 3, 2, 1] ∧
-    (vorticityChiralProfile K5 P5 tv).colorWeight = ![2, 1, 1, 0, 0] ∧
-    (vorticityChiralProfile K5 P5 tv).weakWeight = ![3, 0, 0, 1, 0] := by
-  have hc3 : (posSector K5 P5 tv).card = 3 :=
-    posSector_card_eq_three_of_minimal_frustration K5 P5 tv h_nontriv h_min h_color_dom
-  have hw2 : (weakSector K5 P5 tv).card = 2 :=
-    weakSector_card_eq_two K5 P5 tv hc3
-  have hnc : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_c s =
-      if s ∈ ({0, 1, 2} : Finset (Fin 5)) then 3 else 1 := by
-    intro s
-    unfold vorticityChiralProfile
-    dsimp only
-    by_cases hs : s ∈ ({0, 1, 2} : Finset (Fin 5))
-    · rw [ite_eq_left ((h_col_supp s).mpr hs), ite_eq_left hs, hc3]
-    · rw [ite_eq_right (mt (h_col_supp s).mp hs), ite_eq_right hs]
-  have hnw : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_w s =
-      if s ∈ ({0, 3} : Finset (Fin 5)) then 2 else 1 := by
-    intro s
-    unfold vorticityChiralProfile
-    dsimp only
-    by_cases hs : s ∈ ({0, 3} : Finset (Fin 5))
-    · rw [ite_eq_left ((h_weak_supp s).mpr hs), ite_eq_left hs, hw2]
-    · rw [ite_eq_right (mt (h_weak_supp s).mp hs), ite_eq_right hs]
-  refine ⟨?_, ?_, ?_⟩ <;>
-  · ext s
-    fin_cases s <;>
-      simp [ChiralSubbundleProfile.multipletWeight,
-        ChiralSubbundleProfile.colorWeight, ChiralSubbundleProfile.weakWeight, hnc, hnw]
-
-omit [Fintype N] [DecidableEq N] in
-/-- Under minimal simplex frustration (`posSector` size `3`, `weakSector` size `2`) and
-    emergent `(C, W)` sector coupling classes (`h_col_supp`, `h_weak_supp`),
-    `(vorticityChiralProfile K5 P5 tv).algebraicMixedWeight` evaluates to `![1, 8, 2, 3, 6]`. -/
-theorem vorticityChiralProfile_algebraic_mixed_weight
-    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
-    (h_nontriv : (posSector K5 P5 tv).card ∈ ({1, 2, 3, 4} : Finset ℕ))
-    (h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
-      simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m)
-    (h_color_dom : 2 < (posSector K5 P5 tv).card)
-    (h_col_supp : ∀ s : Fin 5, inColorCoupling K5 P5 tv s ↔ s ∈ ({0, 1, 2} : Finset (Fin 5)))
-    (h_weak_supp : ∀ s : Fin 5, inWeakCoupling K5 P5 tv s ↔ s ∈ ({0, 3} : Finset (Fin 5)))
+    (C_supp W_supp : Finset (Fin 5))
+    (hC_card : C_supp.card = 3)
+    (hW_card : W_supp.card = 2)
+    (hCW_inter : (C_supp ∩ W_supp).card = 1)
+    (h_col_supp : ∀ s : Fin 5, inColorCoupling K5 P5 tv s ↔ s ∈ C_supp)
+    (h_weak_supp : ∀ s : Fin 5, inWeakCoupling K5 P5 tv s ↔ s ∈ W_supp)
     (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
     (ch : Fin 5 → Fin 4 × Fin 4)
-    (hΩ_1_neg : PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2 < 0)
-    (hΩ_2_pos : 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 2).1 (ch 2).2) :
-    (vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch = ![1, 8, 2, 3, 6] := by
+    (hΩ_neg_pos : ∃ σ_orient : Equiv.Perm (Fin 5),
+      σ_orient 1 ∈ C_supp \ W_supp ∧ σ_orient 2 ∈ C_supp \ W_supp ∧
+      σ_orient 1 ≠ σ_orient 2 ∧
+      PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ_orient 1)).1 (ch (σ_orient 1)).2 < 0 ∧
+      0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ_orient 2)).1 (ch (σ_orient 2)).2) :
+    ∃ σ : Equiv.Perm (Fin 5),
+      (∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).multipletWeight (σ s) =
+        (![6, 3, 3, 2, 1] : Fin 5 → ℝ) s) ∧
+      (∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).colorWeight (σ s) =
+        (![2, 1, 1, 0, 0] : Fin 5 → ℝ) s) ∧
+      (∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).weakWeight (σ s) =
+        (![3, 0, 0, 1, 0] : Fin 5 → ℝ) s) ∧
+      (∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch (σ s) =
+        (![1, 8, 2, 3, 6] : Fin 5 → ℝ) s) := by
   have hc3 : (posSector K5 P5 tv).card = 3 :=
     posSector_card_eq_three_of_minimal_frustration K5 P5 tv h_nontriv h_min h_color_dom
   have hw2 : (weakSector K5 P5 tv).card = 2 :=
     weakSector_card_eq_two K5 P5 tv hc3
-  have hnc : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_c s =
-      if s ∈ ({0, 1, 2} : Finset (Fin 5)) then 3 else 1 := by
-    intro s
-    unfold vorticityChiralProfile
-    dsimp only
-    by_cases hs : s ∈ ({0, 1, 2} : Finset (Fin 5))
-    · rw [ite_eq_left ((h_col_supp s).mpr hs), ite_eq_left hs, hc3]
-    · rw [ite_eq_right (mt (h_col_supp s).mp hs), ite_eq_right hs]
-  have hnw : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_w s =
-      if s ∈ ({0, 3} : Finset (Fin 5)) then 2 else 1 := by
-    intro s
-    unfold vorticityChiralProfile
-    dsimp only
-    by_cases hs : s ∈ ({0, 3} : Finset (Fin 5))
-    · rw [ite_eq_left ((h_weak_supp s).mpr hs), ite_eq_left hs, hw2]
-    · rw [ite_eq_right (mt (h_weak_supp s).mp hs), ite_eq_right hs]
-  have hσ1 : Vorticity.sgnReal (PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2) = -1 := by
+  have hWL_card : (W_supp \ C_supp).card = 1 := by
+    have h := Finset.card_sdiff_add_card_inter W_supp C_supp
+    rw [Finset.inter_comm] at h
+    omega
+  have hUnion_card : (C_supp ∪ W_supp).card = 4 := by
+    have h := Finset.card_union_add_card_inter C_supp W_supp
+    omega
+  have hE_card : (Finset.univ \ (C_supp ∪ W_supp)).card = 1 := by
+    rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, hUnion_card]
+  obtain ⟨σ_orient, hu1_mem, hd2_mem, hud_ne, hΩ1, hΩ2⟩ := hΩ_neg_pos
+  obtain ⟨q0, hq0_eq⟩ := Finset.card_eq_one.mp hCW_inter
+  obtain ⟨l3, hl3_eq⟩ := Finset.card_eq_one.mp hWL_card
+  obtain ⟨e4, he4_eq⟩ := Finset.card_eq_one.mp hE_card
+  have hq0_mem : q0 ∈ C_supp ∩ W_supp := by rw [hq0_eq]; exact Finset.mem_singleton_self q0
+  have hl3_mem : l3 ∈ W_supp \ C_supp := by rw [hl3_eq]; exact Finset.mem_singleton_self l3
+  have he4_mem : e4 ∈ Finset.univ \ (C_supp ∪ W_supp) := by rw [he4_eq]; exact Finset.mem_singleton_self e4
+  have hq0_C : q0 ∈ C_supp := (Finset.mem_inter.mp hq0_mem).1
+  have hq0_W : q0 ∈ W_supp := (Finset.mem_inter.mp hq0_mem).2
+  have hu1_C : σ_orient 1 ∈ C_supp := (Finset.mem_sdiff.mp hu1_mem).1
+  have hu1_nW : σ_orient 1 ∉ W_supp := (Finset.mem_sdiff.mp hu1_mem).2
+  have hd2_C : σ_orient 2 ∈ C_supp := (Finset.mem_sdiff.mp hd2_mem).1
+  have hd2_nW : σ_orient 2 ∉ W_supp := (Finset.mem_sdiff.mp hd2_mem).2
+  have hl3_W : l3 ∈ W_supp := (Finset.mem_sdiff.mp hl3_mem).1
+  have hl3_nC : l3 ∉ C_supp := (Finset.mem_sdiff.mp hl3_mem).2
+  have he4_nCW : e4 ∉ C_supp ∪ W_supp := (Finset.mem_sdiff.mp he4_mem).2
+  have he4_nC : e4 ∉ C_supp := fun h => he4_nCW (Finset.mem_union_left _ h)
+  have he4_nW : e4 ∉ W_supp := fun h => he4_nCW (Finset.mem_union_right _ h)
+  let f : Fin 5 → Fin 5 := ![q0, σ_orient 1, σ_orient 2, l3, e4]
+  have hf_inj : Function.Injective f := by
+    intro a b hab
+    fin_cases a <;> fin_cases b <;> dsimp [f] at hab
+    · rfl
+    · exact absurd hab (fun h => hu1_nW (h ▸ hq0_W))
+    · exact absurd hab (fun h => hd2_nW (h ▸ hq0_W))
+    · exact absurd hab (fun h => hl3_nC (h ▸ hq0_C))
+    · exact absurd hab (fun h => he4_nC (h ▸ hq0_C))
+    · exact absurd hab (fun h => hu1_nW (h ▸ hq0_W))
+    · rfl
+    · exact absurd hab hud_ne
+    · exact absurd hab (fun h => hl3_nC (h ▸ hu1_C))
+    · exact absurd hab (fun h => he4_nC (h ▸ hu1_C))
+    · exact absurd hab (fun h => hd2_nW (h ▸ hq0_W))
+    · exact absurd hab hud_ne.symm
+    · rfl
+    · exact absurd hab (fun h => hl3_nC (h ▸ hd2_C))
+    · exact absurd hab (fun h => he4_nC (h ▸ hd2_C))
+    · exact absurd hab (fun h => hl3_nC (h ▸ hq0_C))
+    · exact absurd hab (fun h => hl3_nC (h ▸ hu1_C))
+    · exact absurd hab (fun h => hl3_nC (h ▸ hd2_C))
+    · rfl
+    · exact absurd hab (fun h => he4_nW (h ▸ hl3_W))
+    · exact absurd hab (fun h => he4_nC (h ▸ hq0_C))
+    · exact absurd hab (fun h => he4_nC (h ▸ hu1_C))
+    · exact absurd hab (fun h => he4_nC (h ▸ hd2_C))
+    · exact absurd hab (fun h => he4_nW (h ▸ hl3_W))
+    · rfl
+  let σ : Equiv.Perm (Fin 5) := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, rfl⟩)
+  have hσ0 : σ 0 = q0 := rfl
+  have hσ1 : σ 1 = σ_orient 1 := rfl
+  have hσ2 : σ 2 = σ_orient 2 := rfl
+  have hσ3 : σ 3 = l3 := rfl
+  have hσ4 : σ 4 = e4 := rfl
+  have hσ1_neg : Vorticity.sgnReal (PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ 1)).1 (ch (σ 1)).2) = -1 := by
+    rw [hσ1]
     unfold Vorticity.sgnReal
-    rw [ite_eq_right (not_lt.mpr (le_of_lt hΩ_1_neg)), ite_eq_left hΩ_1_neg]
-  have hσ2 : Vorticity.sgnReal (PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 2).1 (ch 2).2) = 1 := by
+    rw [ite_eq_right (not_lt.mpr (le_of_lt hΩ1)), ite_eq_left hΩ1]
+  have hσ2_pos : Vorticity.sgnReal (PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ 2)).1 (ch (σ 2)).2) = 1 := by
+    rw [hσ2]
     unfold Vorticity.sgnReal
-    rw [ite_eq_left hΩ_2_pos]
-  ext s
-  fin_cases s <;>
-    simp [ChiralSubbundleProfile.algebraicMixedWeight, hnc, hnw, hσ1, hσ2] <;>
-    norm_num
+    rw [ite_eq_left hΩ2]
+  have hnc_val : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_c (σ s) =
+      match s with | 0 => 3 | 1 => 3 | 2 => 3 | 3 => 1 | 4 => 1 := by
+    intro s; unfold vorticityChiralProfile; dsimp only
+    fin_cases s
+    · rw [ite_eq_left ((h_col_supp _).mpr (hσ0 ▸ hq0_C)), hc3]
+    · rw [ite_eq_left ((h_col_supp _).mpr (hσ1 ▸ hu1_C)), hc3]
+    · rw [ite_eq_left ((h_col_supp _).mpr (hσ2 ▸ hd2_C)), hc3]
+    · rw [ite_eq_right (mt (h_col_supp _).mp (hσ3 ▸ hl3_nC))]
+    · rw [ite_eq_right (mt (h_col_supp _).mp (hσ4 ▸ he4_nC))]
+  have hnw_val : ∀ s : Fin 5, (vorticityChiralProfile K5 P5 tv).n_w (σ s) =
+      match s with | 0 => 2 | 1 => 1 | 2 => 1 | 3 => 2 | 4 => 1 := by
+    intro s; unfold vorticityChiralProfile; dsimp only
+    fin_cases s
+    · rw [ite_eq_left ((h_weak_supp _).mpr (hσ0 ▸ hq0_W)), hw2]
+    · rw [ite_eq_right (mt (h_weak_supp _).mp (hσ1 ▸ hu1_nW))]
+    · rw [ite_eq_right (mt (h_weak_supp _).mp (hσ2 ▸ hd2_nW))]
+    · rw [ite_eq_left ((h_weak_supp _).mpr (hσ3 ▸ hl3_W)), hw2]
+    · rw [ite_eq_right (mt (h_weak_supp _).mp (hσ4 ▸ he4_nW))]
+  refine ⟨σ, ?_, ?_, ?_, ?_⟩
+  · intro s; fin_cases s <;> simp [ChiralSubbundleProfile.multipletWeight, hnc_val, hnw_val]
+  · intro s; fin_cases s <;> simp [ChiralSubbundleProfile.colorWeight, hnc_val, hnw_val]
+  · intro s; fin_cases s <;> simp [ChiralSubbundleProfile.weakWeight, hnc_val, hnw_val]
+  · intro s; fin_cases s <;>
+      simp [ChiralSubbundleProfile.algebraicMixedWeight, hnc_val, hnw_val, hσ1_neg, hσ2_pos] <;>
+      norm_num
+
+
+omit [Fintype N] [DecidableEq N] in
+/-- **Coordinate-Free 4D Chiral Vorticity Regime (Zero Hardcoded `{0, 1, 2}` or `{0, 3}` Indices!)**:
+    Replaces all fixed vertex indices in `FourDimChiralVorticityRegime` with arbitrary
+    `(3, 2)` sector subsets `(C_supp, W_supp)` on `Fin 5` (`(C_supp ∩ W_supp).card = 1`).
+    `vorticityChiralProfile_coordinate_free_perm` then dynamically constructs the species
+    permutation `σ : Equiv.Perm (Fin 5)` identifying `(Q, U, D, L, E)`. -/
+structure FourDimChiralVorticityRegimeCoordFree
+    {M : Type*} [Fintype M]
+    (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (C_supp W_supp : Finset (Fin 5))
+    (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
+    (ch : Fin 5 → Fin 4 × Fin 4)
+    (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
+    (κ : Fin 5 → Fin 5 → ℝ) : Prop where
+  hΩ_IR : 0 < Ω_IR
+  h_rg_step : Ω_IR ≤ Ω_UV
+  h_ir_dim : AttractorDimensionality μ_spectrum Ω_IR = 4
+  h_nontriv : (posSector K5 P5 tv).card ∈ ({1, 2, 3, 4} : Finset ℕ)
+  h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
+    simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m
+  h_color_dom : 2 < (posSector K5 P5 tv).card
+  hC_card : C_supp.card = 3
+  hW_card : W_supp.card = 2
+  hCW_inter : (C_supp ∩ W_supp).card = 1
+  h_col_supp : ∀ s : Fin 5, inColorCoupling K5 P5 tv s ↔ s ∈ C_supp
+  h_weak_supp : ∀ s : Fin 5, inWeakCoupling K5 P5 tv s ↔ s ∈ W_supp
+  h_ch_upper : ∀ s : Fin 5, ch s ∈ vorticityUpperChannels4
+  h_ch_active : ∀ s : Fin 5, modeActive s (ch s)
+  h_vort_nonzero : ∀ s : Fin 5,
+    PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch s).1 (ch s).2 ≠ 0
+  h_singlet_vort : ∀ e : Fin 5, e ∉ C_supp ∪ W_supp →
+    0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch e).1 (ch e).2
+  hκ_diag : Matrix.of κ =
+    Matrix.diagonal (fun s : Fin 5 =>
+      ((activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card : ℝ))
+  hΩ_neg_pos : ∃ σ_orient : Equiv.Perm (Fin 5),
+    σ_orient 1 ∈ C_supp \ W_supp ∧ σ_orient 2 ∈ C_supp \ W_supp ∧
+    σ_orient 1 ≠ σ_orient 2 ∧
+    PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ_orient 1)).1 (ch (σ_orient 1)).2 < 0 ∧
+    0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ_orient 2)).1 (ch (σ_orient 2)).2
+  h_gauge_plateaus :
+    let k_s := fun s : Fin 5 => (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
+    let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (k_s s)
+    IsPmadFlowSubbundlePlateau 4 (vorticityChiralProfile K5 P5 tv).multipletWeight y ∧
+    IsPmadFlowSubbundlePlateau 2 (vorticityChiralProfile K5 P5 tv).colorWeight y ∧
+    IsPmadFlowSubbundlePlateau 2 (vorticityChiralProfile K5 P5 tv).weakWeight y ∧
+    IsPmadFlowSubbundlePlateau 2 ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
+
+omit [Fintype N] [DecidableEq N] in
+/-- Derived Harmonic Stiffness Count `k_s` from `FourDimChiralVorticityRegimeCoordFree`. -/
+noncomputable def FourDimChiralVorticityRegimeCoordFree.k_s
+    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
+    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
+    {C_supp W_supp : Finset (Fin 5)}
+    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
+    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
+    {κ : Fin 5 → Fin 5 → ℝ}
+    (_h_regime : FourDimChiralVorticityRegimeCoordFree
+      μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ)
+    (s : Fin 5) : ℕ :=
+  (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
+
+omit [Fintype N] [DecidableEq N] in
+/-- Derived Channel-Saturation Theorem (`1 ≤ k_s s ≤ 6`) for `FourDimChiralVorticityRegimeCoordFree`. -/
+theorem FourDimChiralVorticityRegimeCoordFree.hk_bounds
+    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
+    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
+    {C_supp W_supp : Finset (Fin 5)}
+    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
+    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
+    {κ : Fin 5 → Fin 5 → ℝ}
+    (h_regime : FourDimChiralVorticityRegimeCoordFree
+      μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ)
+    (s : Fin 5) :
+    1 ≤ h_regime.k_s s ∧ h_regime.k_s s ≤ vorticityUpperChannels4.card :=
+  activeVorticityChannels_card_bounds κ_4 ϕ_4 t_vort (modeActive s) (ch s)
+    (h_regime.h_ch_upper s) (h_regime.h_vort_nonzero s) (h_regime.h_ch_active s)
+
+omit [Fintype N] [DecidableEq N] in
+theorem vorticity_four_dim_independent_channel_count
+    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ) :
+    (∀ i : Fin 4, PhaseVorticityTensor κ ϕ t i i = 0) ∧
+    (∀ i j : Fin 4, j < i →
+      PhaseVorticityTensor κ ϕ t i j = -PhaseVorticityTensor κ ϕ t j i) ∧
+    vorticityUpperChannels4.card = 6 := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i
+    have h_anti := vorticity_tensor_antisymmetric κ ϕ t i i
+    linarith
+  · intro i j _
+    exact vorticity_tensor_antisymmetric κ ϕ t i j
+  · decide
+
+
+omit [Fintype N] [DecidableEq N] in
+/-- PMAD RG-Flow & `PhaseVorticityTensor` Chiral Hypercharge & `5`-Exclusion Theorem:
+    Combines:
+    1. `Renormalization.rg_flow_c_theorem_analog` (`0 < Ω_IR ≤ Ω_UV` compresses `AttractorDimensionality`
+       at or below the `D_A = 4` IR fixed point),
+    2. `vorticity_four_dim_independent_channel_count` (bounding harmonic winding magnitudes by
+       `vorticityUpperChannels4.card = 6`), and
+    3. `PhaseVorticityTensor κ ϕ t` circulation signs (`0 < (y_s : ℝ) * PhaseVorticityTensor κ ϕ t ...`,
+       with NO signs assumed on `y_Q, y_U, y_D, y_L`!),
+    to prove that anomaly/gauge conservation uniquely forces BOTH:
+    - Exact integer hypercharges `(y_Q, y_U, y_D, y_L, y_E) = (1, -4, 2, -3, 6)` (excluding `|y_s| = 5`), AND
+    - Alternating vorticity circulation signs across the 5 species (`Ω_Q > 0, Ω_U < 0, Ω_D > 0, Ω_L < 0`). -/
+theorem emergent_chiral_vorticity_and_sm_spectrum
+    {M : Type*} [Fintype M] (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
+    (hΩ_IR : 0 < Ω_IR) (h_rg_step : Ω_IR ≤ Ω_UV)
+    (h_ir_dim : AttractorDimensionality μ_spectrum Ω_IR = 4)
+    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ)
+    (ch_Q ch_U ch_D ch_L ch_E : Fin 4 × Fin 4)
+    (y_Q y_U y_D y_L y_E : ℤ)
+    -- 1. Harmonic magnitudes bounded by the 6 independent 4D `PhaseVorticityTensor` channels
+    (h_cut_Q : 1 ≤ |y_Q| ∧ |y_Q| ≤ (vorticityUpperChannels4.card : ℤ))
+    (h_cut_U : 1 ≤ |y_U| ∧ |y_U| ≤ (vorticityUpperChannels4.card : ℤ))
+    (h_cut_D : 1 ≤ |y_D| ∧ |y_D| ≤ (vorticityUpperChannels4.card : ℤ))
+    (h_cut_L : 1 ≤ |y_L| ∧ |y_L| ≤ (vorticityUpperChannels4.card : ℤ))
+    (h_cut_E : 1 ≤ |y_E| ∧ |y_E| ≤ (vorticityUpperChannels4.card : ℤ))
+    -- 2. Each mode's winding sign aligns with its `PhaseVorticityTensor` circulation (NO signs assumed!)
+    (h_vort_Q : 0 < (y_Q : ℝ) * PhaseVorticityTensor κ ϕ t ch_Q.1 ch_Q.2)
+    (h_vort_U : 0 < (y_U : ℝ) * PhaseVorticityTensor κ ϕ t ch_U.1 ch_U.2)
+    (h_vort_D : 0 < (y_D : ℝ) * PhaseVorticityTensor κ ϕ t ch_D.1 ch_D.2)
+    (h_vort_L : 0 < (y_L : ℝ) * PhaseVorticityTensor κ ϕ t ch_L.1 ch_L.2)
+    (h_vort_E : 0 < (y_E : ℝ) * PhaseVorticityTensor κ ϕ t ch_E.1 ch_E.2)
+    -- 3. Positive reference circulation on the singlet channel `ch_E`
+    (h_ref_vort : 0 < PhaseVorticityTensor κ ϕ t ch_E.1 ch_E.2)
+    -- 4. Gauge / anomaly conservation laws (including `accYY` to break `U ↔ D` symmetry!)
+    (h_su3 : 2 * y_Q + y_U + y_D = 0)
+    (h_su2 : 3 * y_Q + y_L = 0)
+    (h_yy : y_Q + 8 * y_U + 2 * y_D + 3 * y_L + 6 * y_E = 0)
+    (h_cube : 6 * y_Q ^ 3 + 3 * y_U ^ 3 + 3 * y_D ^ 3 + 2 * y_L ^ 3 + y_E ^ 3 = 0) :
+    -- Conclusions:
+    (AttractorDimensionality μ_spectrum Ω_UV ≤ 4) ∧
+    (y_Q = 1 ∧ y_U = -4 ∧ y_D = 2 ∧ y_L = -3 ∧ y_E = 6) ∧
+    (|y_Q| ≠ 5 ∧ |y_U| ≠ 5 ∧ |y_D| ≠ 5 ∧ |y_L| ≠ 5 ∧ |y_E| ≠ 5) ∧
+    (0 < PhaseVorticityTensor κ ϕ t ch_Q.1 ch_Q.2 ∧
+     PhaseVorticityTensor κ ϕ t ch_U.1 ch_U.2 < 0 ∧
+     0 < PhaseVorticityTensor κ ϕ t ch_D.1 ch_D.2 ∧
+     PhaseVorticityTensor κ ϕ t ch_L.1 ch_L.2 < 0) := by
+  -- 1. Active RG compression bound via `Renormalization.rg_flow_c_theorem_analog`
+  have h_rg_bound : AttractorDimensionality μ_spectrum Ω_UV ≤ 4 := by
+    have h_mono := rg_flow_c_theorem_analog μ_spectrum Ω_IR Ω_UV hΩ_IR h_rg_step
+    linarith
+  -- 2. Extract `vorticityUpperChannels4.card = 6` from `vorticity_four_dim_independent_channel_count`
+  have h_card6 : (vorticityUpperChannels4.card : ℤ) = 6 := by
+    exact_mod_cast (vorticity_four_dim_independent_channel_count κ ϕ t).2.2
+  rw [h_card6] at h_cut_Q h_cut_U h_cut_D h_cut_L h_cut_E
+  -- 3. Deduce `0 < y_E` from `0 < y_E * Ω_E` and `0 < Ω_E`
+  have hyE_pos : 0 < y_E := by
+    have hyE_real : (0 : ℝ) < (y_E : ℝ) := pos_of_mul_pos_left h_vort_E (le_of_lt h_ref_vort)
+    exact_mod_cast hyE_real
+  -- 4. Solve the signed integer system over `[-6, 6] \ {0}` without assumed signs on Q, U, D, L
+  have hL_range : -6 ≤ y_L ∧ y_L ≤ 6 := abs_le.mp h_cut_L.2
+  have hQ_lo : -2 ≤ y_Q := by omega
+  have hQ_hi : y_Q ≤ 2 := by omega
+  have hU_lo : -6 ≤ y_U := (abs_le.mp h_cut_U.2).1
+  have hU_hi : y_U ≤ 6 := (abs_le.mp h_cut_U.2).2
+  have hE_lo : 1 ≤ y_E := hyE_pos
+  have hE_hi : y_E ≤ 6 := (abs_le.mp h_cut_E.2).2
+  have hL_sub : y_L = -3 * y_Q := by omega
+  have hD_sub : y_D = -2 * y_Q - y_U := by omega
+  subst hL_sub hD_sub
+  have h_sol : y_Q = 1 ∧ y_U = -4 ∧ -2 * y_Q - y_U = 2 ∧ -3 * y_Q = -3 ∧ y_E = 6 := by
+    interval_cases y_Q <;> interval_cases y_E <;> interval_cases y_U <;> norm_num at *
+  rcases h_sol with ⟨hQ1, hU4, _, _, hE6⟩
+  subst hQ1 hU4 hE6
+  norm_num at h_vort_Q h_vort_U h_vort_D h_vort_L
+  -- 5. Deduce the alternating vorticity circulation signs `(+, -, +, -)` directly from `h_vort_*`
+  refine ⟨h_rg_bound, ⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨by decide, by decide, by decide, by decide, by decide⟩, ?_⟩
+  exact ⟨h_vort_Q, by linarith, h_vort_D, by linarith⟩
+  
+omit [Fintype N] [DecidableEq N] in
+/-- **Master Coordinate-Free Extraction Theorem**:
+    Given ANY `FourDimChiralVorticityRegimeCoordFree`, constructs the canonical species
+    permutation `σ : Equiv.Perm (Fin 5)` and proves:
+    1. `σ 4 ∉ C_supp ∪ W_supp` (so `σ 4` is the dynamically color-neutral singlet mode),
+    2. `0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ 4)).1 (ch (σ 4)).2`, AND
+    3. Exact permuted Standard Model integer hypercharges
+       `(y (σ 0), y (σ 1), y (σ 2), y (σ 3), y (σ 4)) = (1, -4, 2, -3, 6)`. -/
+theorem FourDimChiralVorticityRegimeCoordFree.exists_perm_hypercharges
+    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
+    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
+    {C_supp W_supp : Finset (Fin 5)}
+    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
+    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
+    {κ : Fin 5 → Fin 5 → ℝ}
+    (h_regime : FourDimChiralVorticityRegimeCoordFree
+      μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ) :
+    let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
+    ∃ σ : Equiv.Perm (Fin 5),
+      (σ 4 ∉ C_supp ∪ W_supp) ∧
+      (0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ 4)).1 (ch (σ 4)).2) ∧
+      (y (σ 0) = 1 ∧ y (σ 1) = -4 ∧ y (σ 2) = 2 ∧ y (σ 3) = -3 ∧ y (σ 4) = 6) := by
+  intro y
+  obtain ⟨σ, hw_mult, hw_col, hw_weak, hw_mix⟩ :=
+    vorticityChiralProfile_coordinate_free_perm K5 P5 tv
+      h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom
+      C_supp W_supp h_regime.hC_card h_regime.hW_card h_regime.hCW_inter
+      h_regime.h_col_supp h_regime.h_weak_supp κ_4 ϕ_4 t_vort ch h_regime.hΩ_neg_pos
+  have hc3 : (posSector K5 P5 tv).card = 3 :=
+    posSector_card_eq_three_of_minimal_frustration K5 P5 tv
+      h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom
+  have hw2 : (weakSector K5 P5 tv).card = 2 := weakSector_card_eq_two K5 P5 tv hc3
+  have hσ4_nCW : σ 4 ∉ C_supp ∪ W_supp := by
+    intro h_mem
+    have hm1 := hw_mult 4
+    simp only [Matrix.cons_val_four] at hm1
+    unfold ChiralSubbundleProfile.multipletWeight vorticityChiralProfile at hm1
+    dsimp only at hm1
+    rcases Finset.mem_union.mp h_mem with hC | hW
+    · rw [ite_eq_left ((h_regime.h_col_supp (σ 4)).mpr hC), hc3] at hm1
+      split_ifs at hm1
+      · rw [hw2] at hm1; norm_num at hm1
+      · norm_num at hm1
+    · rw [ite_eq_left ((h_regime.h_weak_supp (σ 4)).mpr hW), hw2] at hm1
+      split_ifs at hm1
+      · rw [hc3] at hm1; norm_num at hm1
+      · norm_num at hm1
+  have h_ref4 : 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ 4)).1 (ch (σ 4)).2 :=
+    h_regime.h_singlet_vort (σ 4) hσ4_nCW
+  have h_plat_perm : ∀ (p : ℕ) (w : Fin 5 → ℝ) (y0 : Fin 5 → ℤ),
+      IsPmadFlowSubbundlePlateau p w y0 →
+      IsPmadFlowSubbundlePlateau p (fun s => w (σ s)) (fun s => y0 (σ s)) := by
+    intro p w y0 ⟨κ_0, δ, C, hκ_0, hδ, hC, hp⟩
+    refine ⟨κ_0, δ, C, hκ_0, hδ, hC, fun θ hθ => ?_⟩
+    obtain ⟨ω', κ', ξ', B', ϕ', t', hfl, hω5, hξ5, hκ55, hκ5s, htw, hst⟩ := hp θ hθ
+    let perm6 : Equiv.Perm (Fin 6) := {
+      toFun := fun i => if h : i.val < 5 then (σ ⟨i.val, h⟩).castSucc else 5
+      invFun := fun i => if h : i.val < 5 then (σ.symm ⟨i.val, h⟩).castSucc else 5
+      left_inv := fun i => by fin_cases i <;> simp
+      right_inv := fun i => by fin_cases i <;> simp
+    }
+    let ϕ_p : Trajectory (Fin 6) := fun t1 i => ϕ' t1 (perm6 i)
+    let ω_p : Fin 6 → ℝ := fun i => ω' (perm6 i)
+    let κ_p : Fin 6 → Fin 6 → ℝ := fun i j => κ' (perm6 i) (perm6 j)
+    let ξ_p : ℝ → Fin 6 → ℝ := fun t1 i => ξ' t1 (perm6 i)
+    refine ⟨ω_p, κ_p, ξ_p, B', ϕ_p, t', ?_, by simp [ω_p, perm6, hω5],
+      by simp [ξ_p, perm6, hξ5], by simp [κ_p, perm6, hκ55], ?_, ?_, ?_⟩
+    · refine ⟨fun t1 i => hfl.1 t1 (perm6 i), fun t1 i => ?_⟩
+      have heq : (fun t2 => ϕ_p t2 i) = (fun t2 => ϕ' t2 (perm6 i)) := rfl
+      rw [heq]
+      have h_sum_perm : ∑ j : Fin 6, κ_p i j * Real.sin (ϕ_p t1 j - ϕ_p t1 i) =
+          ∑ j : Fin 6, κ' (perm6 i) j * Real.sin (ϕ' t1 j - ϕ' t1 (perm6 i)) :=
+        Equiv.sum_comp perm6 (fun j => κ' (perm6 i) j * Real.sin (ϕ' t1 j - ϕ' t1 (perm6 i)))
+      dsimp [ω_p, ξ_p]
+      rw [h_sum_perm]
+      exact hfl.2 t1 (perm6 i)
+    · intro s
+      have hp5 : perm6 5 = 5 := rfl
+      have hps : perm6 s.castSucc = (σ s).castSucc := by simp [perm6]
+      dsimp [κ_p]; rw [hp5, hps]; exact hκ5s (σ s)
+    · intro s
+      have hp5 : perm6 5 = 5 := rfl
+      have hps : perm6 s.castSucc = (σ s).castSucc := by simp [perm6]
+      dsimp [ϕ_p]; rw [hp5, hps]; exact htw (σ s)
+    · have hp5 : (fun t2 => ϕ_p t2 5) = (fun t2 => ϕ' t2 5) := rfl
+      rw [hp5]; exact hst
+  -- Extract the 4 linear/cubic anomaly equations on `fun s => y (σ s)`
+  have h_lin_col := pmad_flow_subbundle_plateau_derives_linear_balance _ _
+    (h_plat_perm 2 _ _ h_regime.h_gauge_plateaus.2.1)
+  simp only [hw_col] at h_lin_col
+  have h_su3 : 2 * y (σ 0) + y (σ 1) + y (σ 2) = 0 := by
+    simp only [Fin.sum_univ_five, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, Matrix.cons_val_four] at h_lin_col
+    norm_num at h_lin_col
+    exact_mod_cast h_lin_col
+  have h_lin_weak := pmad_flow_subbundle_plateau_derives_linear_balance _ _
+    (h_plat_perm 2 _ _ h_regime.h_gauge_plateaus.2.2.1)
+  simp only [hw_weak] at h_lin_weak
+  have h_su2 : 3 * y (σ 0) + y (σ 3) = 0 := by
+    simp only [Fin.sum_univ_five, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, Matrix.cons_val_four] at h_lin_weak
+    norm_num at h_lin_weak
+    exact_mod_cast h_lin_weak
+  have h_lin_mix := pmad_flow_subbundle_plateau_derives_linear_balance _ _
+    (h_plat_perm 2 _ _ h_regime.h_gauge_plateaus.2.2.2)
+  simp only [hw_mix] at h_lin_mix
+  have h_yy : y (σ 0) + 8 * y (σ 1) + 2 * y (σ 2) + 3 * y (σ 3) + 6 * y (σ 4) = 0 := by
+    simp only [Fin.sum_univ_five, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, Matrix.cons_val_four] at h_lin_mix
+    norm_num at h_lin_mix
+    exact_mod_cast h_lin_mix
+  have h_cub_mult := (pmad_flow_subbundle_plateau_derives_cubic_balance _ _
+    (h_plat_perm 4 _ _ h_regime.h_gauge_plateaus.1)).2
+  simp only [hw_mult] at h_cub_mult
+  have h_cube : 6 * y (σ 0) ^ 3 + 3 * y (σ 1) ^ 3 + 3 * y (σ 2) ^ 3 + 2 * y (σ 3) ^ 3 + y (σ 4) ^ 3 = 0 := by
+    simp only [Fin.sum_univ_five, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, Matrix.cons_val_four] at h_cub_mult
+    norm_num at h_cub_mult
+    exact_mod_cast h_cub_mult
+  have h_cut : ∀ s : Fin 5, 1 ≤ |y (σ s)| ∧ |y (σ s)| ≤ (vorticityUpperChannels4.card : ℤ) := by
+    intro s
+    obtain ⟨hk_lo, hk_hi⟩ := h_regime.hk_bounds (σ s)
+    dsimp [y, derivedWinding]
+    split_ifs
+    · rw [abs_of_nonneg (Nat.cast_nonneg _)]; exact ⟨by exact_mod_cast hk_lo, by exact_mod_cast hk_hi⟩
+    · rw [abs_neg, abs_of_nonneg (Nat.cast_nonneg _)]; exact ⟨by exact_mod_cast hk_lo, by exact_mod_cast hk_hi⟩
+  have h_vort : ∀ s : Fin 5,
+      0 < (y (σ s) : ℝ) * PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ s)).1 (ch (σ s)).2 := by
+    intro s
+    obtain ⟨hk_lo, _⟩ := h_regime.hk_bounds (σ s)
+    have hk_pos : (0 : ℝ) < (h_regime.k_s (σ s) : ℝ) := Nat.cast_pos.mpr (by omega)
+    dsimp [y, derivedWinding]
+    split_ifs with h_pos
+    · exact mul_pos hk_pos h_pos
+    · have h_neg : PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ s)).1 (ch (σ s)).2 < 0 :=
+        lt_of_le_of_ne (not_lt.mp h_pos) (h_regime.h_vort_nonzero (σ s))
+      push_cast; nlinarith
+  obtain ⟨_, hy_all, _, _⟩ :=
+    emergent_chiral_vorticity_and_sm_spectrum μ_spectrum Ω_IR Ω_UV
+      h_regime.hΩ_IR h_regime.h_rg_step h_regime.h_ir_dim
+      κ_4 ϕ_4 t_vort (ch (σ 0)) (ch (σ 1)) (ch (σ 2)) (ch (σ 3)) (ch (σ 4))
+      (y (σ 0)) (y (σ 1)) (y (σ 2)) (y (σ 3)) (y (σ 4))
+      (h_cut 0) (h_cut 1) (h_cut 2) (h_cut 3) (h_cut 4)
+      (h_vort 0) (h_vort 1) (h_vort 2) (h_vort 3) (h_vort 4)
+      h_ref4 h_su3 h_su2 h_yy h_cube
+  exact ⟨σ, hσ4_nCW, h_ref4, hy_all⟩
 
 /-! ### General `d`-Dimensional Chiral Vorticity Regime & Dimensional Selection (`d = 3` vs `d = 4`) -/
 
@@ -1365,170 +1734,6 @@ theorem orthogonal_bulk_modes_zero_inflow
   rw [h_orth h, abs_zero, zero_div, mul_zero]
 
 
-/-- Bundled 4D Chiral Vorticity & `IsPmadFlow` Plateau-Balanced Regime
-    (Zero `hk_bounds`, Zero Branching Weights, and `n = 3` Generation Locking):
-    - Uses `Vorticity.vorticity_tensor_antisymmetric` (`phaseVorticityTensor_determined_by_upper4`)
-      to reduce the 16-component `PhaseVorticityTensor κ_4 ϕ_4 t_vort` on `Fin 4` to the
-      `6` independent upper-triangular 2-planes in `vorticityUpperChannels4`.
-    - Derives `n = 3` fermion generations (`Fintype.card (GenerationSector K5 P5 tv) = 3`) from
-      `PhaseVorticityTensor` frustration minimization on the 4-simplex (`Fin 5`).
-    - Derives all four anomaly conservation equations (`h_su3`, `h_su2`, `h_yy`, `h_cube`) directly
-      from `IsPmadFlowSubbundlePlateau` and the branch-free `algebraicMixedWeight`. -/
-structure FourDimChiralVorticityRegime
-    {M : Type*} [Fintype M]
-    (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
-    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
-    (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
-    (ch : Fin 5 → Fin 4 × Fin 4)
-    (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
-    (κ : Fin 5 → Fin 5 → ℝ) : Prop where
-  -- Renormalization-group flow regime landing on the 4D IR fixed point
-  hΩ_IR : 0 < Ω_IR
-  h_rg_step : Ω_IR ≤ Ω_UV
-  h_ir_dim : AttractorDimensionality μ_spectrum Ω_IR = 4
-  -- Dynamic S₅ → S₃ × S₂ simplex frustration minimization locking n = 3 generations
-  h_nontriv : (posSector K5 P5 tv).card ∈ ({1, 2, 3, 4} : Finset ℕ)
-  h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
-    simplexFrustration (posSector K5 P5 tv).card ≤ simplexFrustration m
-  h_color_dom : 2 < (posSector K5 P5 tv).card
-  h_col_supp : ∀ s : Fin 5, inColorCoupling K5 P5 tv s ↔ s ∈ ({0, 1, 2} : Finset (Fin 5))
-  h_weak_supp : ∀ s : Fin 5, inWeakCoupling K5 P5 tv s ↔ s ∈ ({0, 3} : Finset (Fin 5))  
-  -- Canonical upper-triangular representative and primary mode excitation for each species
-  h_ch_upper : ∀ s : Fin 5, ch s ∈ vorticityUpperChannels4
-  h_ch_active : ∀ s : Fin 5, modeActive s (ch s)
-  -- Non-vanishing vorticity circulation `Ω_{ch(s)} ≠ 0` and positive reference orientation
-  h_vort_nonzero : ∀ s : Fin 5,
-    PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch s).1 (ch s).2 ≠ 0
-  h_ref_vort :
-    0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 4).1 (ch 4).2
-  -- Independent harmonic stiffness matched to derived active vorticity channel counts
-  hκ_diag : Matrix.of κ =
-    Matrix.diagonal (fun s : Fin 5 =>
-      ((activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card : ℝ))
-  -- Chiral vorticity orientation signs for right-handed quark singlets (`s = 1, 2`)
-  hΩ_1_neg : PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 1).1 (ch 1).2 < 0
-  hΩ_2_pos : 0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 2).1 (ch 2).2
-  -- Stationary `IsPmadFlow` Arnold-tongue plateaus across the 4 gauge-sector profiles
-  h_gauge_plateaus :
-    let k_s := fun s : Fin 5 => (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
-    let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (k_s s)
-    IsPmadFlowSubbundlePlateau 4 (vorticityChiralProfile K5 P5 tv).multipletWeight y ∧
-    IsPmadFlowSubbundlePlateau 2 (vorticityChiralProfile K5 P5 tv).colorWeight y ∧
-    IsPmadFlowSubbundlePlateau 2 (vorticityChiralProfile K5 P5 tv).weakWeight y ∧
-    IsPmadFlowSubbundlePlateau 2 ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y
-
-omit [Fintype N] [DecidableEq N] in
-/-- Derived Harmonic Stiffness Count `k_s` from `FourDimChiralVorticityRegime`. -/
-noncomputable def FourDimChiralVorticityRegime.k_s
-    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
-    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
-    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
-    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
-    {κ : Fin 5 → Fin 5 → ℝ}
-    (_h_regime : FourDimChiralVorticityRegime μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ)
-    (s : Fin 5) : ℕ :=
-  (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
-
-omit [Fintype N] [DecidableEq N] in
-/-- Derived Channel-Saturation Theorem (`1 ≤ k_s s ≤ 6` proved, not assumed!). -/
-theorem FourDimChiralVorticityRegime.hk_bounds
-    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
-    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
-    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
-    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
-    {κ : Fin 5 → Fin 5 → ℝ}
-    (h_regime : FourDimChiralVorticityRegime μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ)
-    (s : Fin 5) :
-    1 ≤ h_regime.k_s s ∧ h_regime.k_s s ≤ vorticityUpperChannels4.card :=
-  activeVorticityChannels_card_bounds κ_4 ϕ_4 t_vort (modeActive s) (ch s)
-    (h_regime.h_ch_upper s) (h_regime.h_vort_nonzero s) (h_regime.h_ch_active s)
-
-omit [Fintype N] [DecidableEq N] in
-/-- Derived `SU(3)` Color-Subbundle Torque Balance (`2*y_0 + y_1 + y_2 = 0`) from `IsPmadFlowSubbundlePlateau`. -/
-theorem FourDimChiralVorticityRegime.h_su3
-    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
-    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
-    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
-    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
-    {κ : Fin 5 → Fin 5 → ℝ}
-    (h_regime : FourDimChiralVorticityRegime μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ) :
-    let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
-    2 * y 0 + y 1 + y 2 = 0 := by
-  intro y
-  have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance (vorticityChiralProfile K5 P5 tv).colorWeight y h_regime.h_gauge_plateaus.2.1
-  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom h_regime.h_col_supp h_regime.h_weak_supp).2.1] at h_lin
-  have hw : ∀ s : Fin 5, (![2, 1, 1, 0, 0] : Fin 5 → ℝ) s =
-      match s with | 0 => 2 | 1 => 1 | 2 => 1 | 3 => 0 | 4 => 0 := by
-    intro s; fin_cases s <;> rfl
-  simp only [Fin.sum_univ_five, hw] at h_lin
-  norm_num at h_lin
-  exact_mod_cast h_lin
-
-omit [Fintype N] [DecidableEq N] in
-/-- Derived `SU(2)` Weak-Subbundle Torque Balance (`3*y_0 + y_3 = 0`) from `IsPmadFlowSubbundlePlateau`. -/
-theorem FourDimChiralVorticityRegime.h_su2
-    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
-    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
-    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
-    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
-    {κ : Fin 5 → Fin 5 → ℝ}
-    (h_regime : FourDimChiralVorticityRegime μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ) :
-    let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
-    3 * y 0 + y 3 = 0 := by
-  intro y
-  have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance (vorticityChiralProfile K5 P5 tv).weakWeight y h_regime.h_gauge_plateaus.2.2.1
-  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom h_regime.h_col_supp h_regime.h_weak_supp).2.2] at h_lin
-  have hw : ∀ s : Fin 5, (![3, 0, 0, 1, 0] : Fin 5 → ℝ) s =
-      match s with | 0 => 3 | 1 => 0 | 2 => 0 | 3 => 1 | 4 => 0 := by
-    intro s; fin_cases s <;> rfl
-  simp only [Fin.sum_univ_five, hw] at h_lin
-  norm_num at h_lin
-  exact_mod_cast h_lin
-
-omit [Fintype N] [DecidableEq N] in
-/-- Derived Mixed `U(1)_Y²` Balance (`y_0 + 8*y_1 + 2*y_2 + 3*y_3 + 6*y_4 = 0`)
-    from `IsPmadFlowSubbundlePlateau ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch)`. -/
-theorem FourDimChiralVorticityRegime.h_yy
-    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
-    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
-    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
-    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
-    {κ : Fin 5 → Fin 5 → ℝ}
-    (h_regime : FourDimChiralVorticityRegime μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ) :
-    let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
-    y 0 + 8 * y 1 + 2 * y 2 + 3 * y 3 + 6 * y 4 = 0 := by
-  intro y
-  have h_lin := pmad_flow_subbundle_plateau_derives_linear_balance ((vorticityChiralProfile K5 P5 tv).algebraicMixedWeight κ_4 ϕ_4 t_vort ch) y h_regime.h_gauge_plateaus.2.2.2
-  rw [vorticityChiralProfile_algebraic_mixed_weight K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom h_regime.h_col_supp h_regime.h_weak_supp κ_4 ϕ_4 t_vort ch h_regime.hΩ_1_neg h_regime.hΩ_2_pos] at h_lin
-  have hw : ∀ s : Fin 5, (![1, 8, 2, 3, 6] : Fin 5 → ℝ) s =
-      match s with | 0 => 1 | 1 => 8 | 2 => 2 | 3 => 3 | 4 => 6 := by
-    intro s; fin_cases s <;> rfl
-  simp only [Fin.sum_univ_five, hw] at h_lin
-  norm_num at h_lin
-  exact_mod_cast h_lin
-
-omit [Fintype N] [DecidableEq N] in
-/-- Derived Cubic Anomaly Balance (`6*y_0^3 + 3*y_1^3 + 3*y_2^3 + 2*y_3^3 + y_4^3 = 0`)
-    from the `k = 3` Derivative of `IsPmadFlowSubbundlePlateau (vorticityChiralProfile K5 P5 tv).multipletWeight`. -/
-theorem FourDimChiralVorticityRegime.h_cube
-    {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
-    {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
-    {κ_4 : Fin 4 → Fin 4 → ℝ} {ϕ_4 : Trajectory (Fin 4)} {t_vort : ℝ}
-    {ch : Fin 5 → Fin 4 × Fin 4} {modeActive : Fin 5 → Fin 4 × Fin 4 → Prop}
-    {κ : Fin 5 → Fin 5 → ℝ}
-    (h_regime : FourDimChiralVorticityRegime μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ) :
-    let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
-    6 * (y 0) ^ 3 + 3 * (y 1) ^ 3 + 3 * (y 2) ^ 3 + 2 * (y 3) ^ 3 + (y 4) ^ 3 = 0 := by
-  intro y
-  have h_cub := (pmad_flow_subbundle_plateau_derives_cubic_balance (vorticityChiralProfile K5 P5 tv).multipletWeight y h_regime.h_gauge_plateaus.1).2
-  rw [(vorticityChiralProfile_weights_of_minimal_frustration K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom h_regime.h_col_supp h_regime.h_weak_supp).1] at h_cub
-  have hw : ∀ s : Fin 5, (![6, 3, 3, 2, 1] : Fin 5 → ℝ) s =
-      match s with | 0 => 6 | 1 => 3 | 2 => 3 | 3 => 2 | 4 => 1 := by
-    intro s; fin_cases s <;> rfl
-  simp only [Fin.sum_univ_five, hw] at h_cub
-  norm_num at h_cub
-  exact_mod_cast h_cub
-
 omit [Fintype N] [DecidableEq N] in
 theorem demoSpec_ir_dim :
     AttractorDimensionality demoSpec 1 = 4 := by
@@ -1833,66 +2038,76 @@ lemma stationary_twist_is_subbundle_plateau4
     exact mul_le_mul_of_nonneg_left h_pow hC
 
 omit [Fintype N] [DecidableEq N] in
-/-- Concrete Inhabitation Proof: `FourDimChiralVorticityRegime` is non-empty (`Nonempty`),
-    certifying that all coupled RG, 5-simplex frustration, dynamical `(C, W)` sector-coupling,
-    4D vorticity channel, and `IsPmadFlowSubbundlePlateau` hypotheses are mutually consistent. -/
-theorem fourDimChiralVorticityRegime_nonempty :
-    Nonempty (FourDimChiralVorticityRegime
+/-- Concrete Inhabitation Proof for `FourDimChiralVorticityRegimeCoordFree`:
+    Certifies that the coordinate-free `(3, 2)` chiral vorticity & `IsPmadFlowSubbundlePlateau`
+    regime is non-empty (`Nonempty`) on `(C_supp, W_supp) = ({0, 1, 2}, {0, 3})`. -/
+theorem fourDimChiralVorticityRegimeCoordFree_nonempty :
+    Nonempty (FourDimChiralVorticityRegimeCoordFree
       demoSpec (1 : ℝ) (1 : ℝ)
       demoCoupling5 (fun _ _ => 0) (0 : ℝ)
+      ({0, 1, 2} : Finset (Fin 5)) ({0, 3} : Finset (Fin 5))
       demoCoupling4 (fun _ _ => 0) (0 : ℝ)
       demoChannels
       (fun s p => p ∈ demoActiveSet s)
       (fun i j => if i = j then ((demoActiveSet i).card : ℝ) else 0)) := by
-  have hw_all := vorticityChiralProfile_weights_of_minimal_frustration
-    demoCoupling5 (fun _ _ => 0) 0
-    (by rw [demoCoupling5_posSector]; decide)
-    (by intro m hm; rw [demoCoupling5_posSector]; fin_cases hm <;> decide)
-    (by rw [demoCoupling5_posSector]; decide)
-    demoCoupling5_col_supp
-    demoCoupling5_weak_supp
-  have hw_mix := vorticityChiralProfile_algebraic_mixed_weight
-    demoCoupling5 (fun _ _ => 0) 0
-    (by rw [demoCoupling5_posSector]; decide)
-    (by intro m hm; rw [demoCoupling5_posSector]; fin_cases hm <;> decide)
-    (by rw [demoCoupling5_posSector]; decide)
-    demoCoupling5_col_supp
-    demoCoupling5_weak_supp
-    demoCoupling4 (fun _ _ => 0) 0 demoChannels
-    (by simp [demoChannels, demoCoupling4_vorticity, demoCoupling4])
-    (by simp [demoChannels, demoCoupling4_vorticity, demoCoupling4])
+  have hnc : ∀ s : Fin 5, (vorticityChiralProfile demoCoupling5 (fun _ _ => 0) 0).n_c s =
+      if s ∈ ({0, 1, 2} : Finset (Fin 5)) then 3 else 1 := by
+    intro s; unfold vorticityChiralProfile; dsimp only
+    by_cases hs : s ∈ ({0, 1, 2} : Finset (Fin 5))
+    · rw [ite_eq_left ((demoCoupling5_col_supp s).mpr hs), ite_eq_left hs, demoCoupling5_posSector]; decide
+    · rw [ite_eq_right (mt (demoCoupling5_col_supp s).mp hs), ite_eq_right hs]
+  have hnw : ∀ s : Fin 5, (vorticityChiralProfile demoCoupling5 (fun _ _ => 0) 0).n_w s =
+      if s ∈ ({0, 3} : Finset (Fin 5)) then 2 else 1 := by
+    intro s; unfold vorticityChiralProfile; dsimp only
+    by_cases hs : s ∈ ({0, 3} : Finset (Fin 5))
+    · rw [ite_eq_left ((demoCoupling5_weak_supp s).mpr hs), ite_eq_left hs, demoCoupling5_weakSector]; decide
+    · rw [ite_eq_right (mt (demoCoupling5_weak_supp s).mp hs), ite_eq_right hs]
+  have hσ1 : Vorticity.sgnReal (PhaseVorticityTensor demoCoupling4 (fun _ _ => 0) 0
+      (demoChannels 1).1 (demoChannels 1).2) = -1 := by
+    unfold Vorticity.sgnReal
+    simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
+  have hσ2 : Vorticity.sgnReal (PhaseVorticityTensor demoCoupling4 (fun _ _ => 0) 0
+      (demoChannels 2).1 (demoChannels 2).2) = 1 := by
+    unfold Vorticity.sgnReal
+    simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
+  have hw1 : (vorticityChiralProfile demoCoupling5 (fun _ _ => 0) 0).multipletWeight = ![6, 3, 3, 2, 1] := by
+    ext s; fin_cases s <;> simp [ChiralSubbundleProfile.multipletWeight, hnc, hnw]
+  have hw2 : (vorticityChiralProfile demoCoupling5 (fun _ _ => 0) 0).colorWeight = ![2, 1, 1, 0, 0] := by
+    ext s; fin_cases s <;> simp [ChiralSubbundleProfile.colorWeight, hnc, hnw]
+  have hw3 : (vorticityChiralProfile demoCoupling5 (fun _ _ => 0) 0).weakWeight = ![3, 0, 0, 1, 0] := by
+    ext s; fin_cases s <;> simp [ChiralSubbundleProfile.weakWeight, hnc, hnw]
+  have hw4 : (vorticityChiralProfile demoCoupling5 (fun _ _ => 0) 0).algebraicMixedWeight
+      demoCoupling4 (fun _ _ => 0) 0 demoChannels = ![1, 8, 2, 3, 6] := by
+    ext s; fin_cases s <;> simp [ChiralSubbundleProfile.algebraicMixedWeight, hnc, hnw, hσ1, hσ2] <;> norm_num
   refine ⟨{
     hΩ_IR := zero_lt_one
     h_rg_step := le_rfl
     h_ir_dim := demoSpec_ir_dim
     h_nontriv := by rw [demoCoupling5_posSector]; decide
-    h_min := by
-      intro m hm
-      rw [demoCoupling5_posSector]
-      fin_cases hm <;> decide
+    h_min := by intro m hm; rw [demoCoupling5_posSector]; fin_cases hm <;> decide
     h_color_dom := by rw [demoCoupling5_posSector]; decide
+    hC_card := by decide
+    hW_card := by decide
+    hCW_inter := by decide
     h_col_supp := demoCoupling5_col_supp
     h_weak_supp := demoCoupling5_weak_supp
     h_ch_upper := fun s => by fin_cases s <;> decide
     h_ch_active := fun s => by fin_cases s <;> decide
-    h_vort_nonzero := fun s => by
-      fin_cases s <;>
-        simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
-    h_ref_vort := by
+    h_vort_nonzero := fun s => by fin_cases s <;> simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
+    h_singlet_vort := fun e he => by
+      fin_cases e <;> simp at he
       simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
     hκ_diag := by
-      ext a b
-      simp only [demo_active_channels_eq]
+      ext a b; simp only [demo_active_channels_eq]
       by_cases hab : a = b
       · subst hab; simp [Matrix.diagonal_apply_eq]
       · simp [hab]
-    hΩ_1_neg := by
-      simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
-    hΩ_2_pos := by
-      simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]
+    hΩ_neg_pos := ⟨Equiv.refl _, by decide, by decide, by decide,
+      by simp [demoChannels, demoCoupling4_vorticity, demoCoupling4],
+      by simp [demoChannels, demoCoupling4_vorticity, demoCoupling4]⟩
     h_gauge_plateaus := by
       dsimp only
-      rw [demo_derived_winding, hw_all.1, hw_all.2.1, hw_all.2.2, hw_mix]
+      rw [demo_derived_winding, hw1, hw2, hw3, hw4]
       exact ⟨
         stationary_twist_is_subbundle_plateau4 ![6, 3, 3, 2, 1] ![1, -4, 2, -3, 6]
           (by simp [Fin.sum_univ_five]; norm_num) (by simp [Fin.sum_univ_five]; norm_num),
@@ -2177,99 +2392,6 @@ theorem pmadDynamicStiffness_det_of_flow
     · simp [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, hab]
   rw [hM, Matrix.det_diagonal]
 
-omit [Fintype N] [DecidableEq N] in
-theorem vorticity_four_dim_independent_channel_count
-    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ) :
-    (∀ i : Fin 4, PhaseVorticityTensor κ ϕ t i i = 0) ∧
-    (∀ i j : Fin 4, j < i →
-      PhaseVorticityTensor κ ϕ t i j = -PhaseVorticityTensor κ ϕ t j i) ∧
-    vorticityUpperChannels4.card = 6 := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i
-    have h_anti := vorticity_tensor_antisymmetric κ ϕ t i i
-    linarith
-  · intro i j _
-    exact vorticity_tensor_antisymmetric κ ϕ t i j
-  · decide
-
-omit [Fintype N] [DecidableEq N] in
-/-- PMAD RG-Flow & `PhaseVorticityTensor` Chiral Hypercharge & `5`-Exclusion Theorem:
-    Combines:
-    1. `Renormalization.rg_flow_c_theorem_analog` (`0 < Ω_IR ≤ Ω_UV` compresses `AttractorDimensionality`
-       at or below the `D_A = 4` IR fixed point),
-    2. `vorticity_four_dim_independent_channel_count` (bounding harmonic winding magnitudes by
-       `vorticityUpperChannels4.card = 6`), and
-    3. `PhaseVorticityTensor κ ϕ t` circulation signs (`0 < (y_s : ℝ) * PhaseVorticityTensor κ ϕ t ...`,
-       with NO signs assumed on `y_Q, y_U, y_D, y_L`!),
-    to prove that anomaly/gauge conservation uniquely forces BOTH:
-    - Exact integer hypercharges `(y_Q, y_U, y_D, y_L, y_E) = (1, -4, 2, -3, 6)` (excluding `|y_s| = 5`), AND
-    - Alternating vorticity circulation signs across the 5 species (`Ω_Q > 0, Ω_U < 0, Ω_D > 0, Ω_L < 0`). -/
-theorem emergent_chiral_vorticity_and_sm_spectrum
-    {M : Type*} [Fintype M] (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
-    (hΩ_IR : 0 < Ω_IR) (h_rg_step : Ω_IR ≤ Ω_UV)
-    (h_ir_dim : AttractorDimensionality μ_spectrum Ω_IR = 4)
-    (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ)
-    (ch_Q ch_U ch_D ch_L ch_E : Fin 4 × Fin 4)
-    (y_Q y_U y_D y_L y_E : ℤ)
-    -- 1. Harmonic magnitudes bounded by the 6 independent 4D `PhaseVorticityTensor` channels
-    (h_cut_Q : 1 ≤ |y_Q| ∧ |y_Q| ≤ (vorticityUpperChannels4.card : ℤ))
-    (h_cut_U : 1 ≤ |y_U| ∧ |y_U| ≤ (vorticityUpperChannels4.card : ℤ))
-    (h_cut_D : 1 ≤ |y_D| ∧ |y_D| ≤ (vorticityUpperChannels4.card : ℤ))
-    (h_cut_L : 1 ≤ |y_L| ∧ |y_L| ≤ (vorticityUpperChannels4.card : ℤ))
-    (h_cut_E : 1 ≤ |y_E| ∧ |y_E| ≤ (vorticityUpperChannels4.card : ℤ))
-    -- 2. Each mode's winding sign aligns with its `PhaseVorticityTensor` circulation (NO signs assumed!)
-    (h_vort_Q : 0 < (y_Q : ℝ) * PhaseVorticityTensor κ ϕ t ch_Q.1 ch_Q.2)
-    (h_vort_U : 0 < (y_U : ℝ) * PhaseVorticityTensor κ ϕ t ch_U.1 ch_U.2)
-    (h_vort_D : 0 < (y_D : ℝ) * PhaseVorticityTensor κ ϕ t ch_D.1 ch_D.2)
-    (h_vort_L : 0 < (y_L : ℝ) * PhaseVorticityTensor κ ϕ t ch_L.1 ch_L.2)
-    (h_vort_E : 0 < (y_E : ℝ) * PhaseVorticityTensor κ ϕ t ch_E.1 ch_E.2)
-    -- 3. Positive reference circulation on the singlet channel `ch_E`
-    (h_ref_vort : 0 < PhaseVorticityTensor κ ϕ t ch_E.1 ch_E.2)
-    -- 4. Gauge / anomaly conservation laws (including `accYY` to break `U ↔ D` symmetry!)
-    (h_su3 : 2 * y_Q + y_U + y_D = 0)
-    (h_su2 : 3 * y_Q + y_L = 0)
-    (h_yy : y_Q + 8 * y_U + 2 * y_D + 3 * y_L + 6 * y_E = 0)
-    (h_cube : 6 * y_Q ^ 3 + 3 * y_U ^ 3 + 3 * y_D ^ 3 + 2 * y_L ^ 3 + y_E ^ 3 = 0) :
-    -- Conclusions:
-    (AttractorDimensionality μ_spectrum Ω_UV ≤ 4) ∧
-    (y_Q = 1 ∧ y_U = -4 ∧ y_D = 2 ∧ y_L = -3 ∧ y_E = 6) ∧
-    (|y_Q| ≠ 5 ∧ |y_U| ≠ 5 ∧ |y_D| ≠ 5 ∧ |y_L| ≠ 5 ∧ |y_E| ≠ 5) ∧
-    (0 < PhaseVorticityTensor κ ϕ t ch_Q.1 ch_Q.2 ∧
-     PhaseVorticityTensor κ ϕ t ch_U.1 ch_U.2 < 0 ∧
-     0 < PhaseVorticityTensor κ ϕ t ch_D.1 ch_D.2 ∧
-     PhaseVorticityTensor κ ϕ t ch_L.1 ch_L.2 < 0) := by
-  -- 1. Active RG compression bound via `Renormalization.rg_flow_c_theorem_analog`
-  have h_rg_bound : AttractorDimensionality μ_spectrum Ω_UV ≤ 4 := by
-    have h_mono := rg_flow_c_theorem_analog μ_spectrum Ω_IR Ω_UV hΩ_IR h_rg_step
-    linarith
-  -- 2. Extract `vorticityUpperChannels4.card = 6` from `vorticity_four_dim_independent_channel_count`
-  have h_card6 : (vorticityUpperChannels4.card : ℤ) = 6 := by
-    exact_mod_cast (vorticity_four_dim_independent_channel_count κ ϕ t).2.2
-  rw [h_card6] at h_cut_Q h_cut_U h_cut_D h_cut_L h_cut_E
-  -- 3. Deduce `0 < y_E` from `0 < y_E * Ω_E` and `0 < Ω_E`
-  have hyE_pos : 0 < y_E := by
-    have hyE_real : (0 : ℝ) < (y_E : ℝ) := pos_of_mul_pos_left h_vort_E (le_of_lt h_ref_vort)
-    exact_mod_cast hyE_real
-  -- 4. Solve the signed integer system over `[-6, 6] \ {0}` without assumed signs on Q, U, D, L
-  have hL_range : -6 ≤ y_L ∧ y_L ≤ 6 := abs_le.mp h_cut_L.2
-  have hQ_lo : -2 ≤ y_Q := by omega
-  have hQ_hi : y_Q ≤ 2 := by omega
-  have hU_lo : -6 ≤ y_U := (abs_le.mp h_cut_U.2).1
-  have hU_hi : y_U ≤ 6 := (abs_le.mp h_cut_U.2).2
-  have hE_lo : 1 ≤ y_E := hyE_pos
-  have hE_hi : y_E ≤ 6 := (abs_le.mp h_cut_E.2).2
-  have hL_sub : y_L = -3 * y_Q := by omega
-  have hD_sub : y_D = -2 * y_Q - y_U := by omega
-  subst hL_sub hD_sub
-  have h_sol : y_Q = 1 ∧ y_U = -4 ∧ -2 * y_Q - y_U = 2 ∧ -3 * y_Q = -3 ∧ y_E = 6 := by
-    interval_cases y_Q <;> interval_cases y_E <;> interval_cases y_U <;> norm_num at *
-  rcases h_sol with ⟨hQ1, hU4, _, _, hE6⟩
-  subst hQ1 hU4 hE6
-  norm_num at h_vort_Q h_vort_U h_vort_D h_vort_L
-  -- 5. Deduce the alternating vorticity circulation signs `(+, -, +, -)` directly from `h_vort_*`
-  refine ⟨h_rg_bound, ⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨by decide, by decide, by decide, by decide, by decide⟩, ?_⟩
-  exact ⟨h_vort_Q, by linarith, h_vort_D, by linarith⟩
-
 /-- Generation-locked Standard Model charge lifting (`Fin 3` certified by `generation_count_locked_to_three`). -/
 def toThreeGenSMCharges
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
@@ -2298,27 +2420,24 @@ lemma sm_accs_of_eq_three {n : ℕ} (h_n : n = 3)
   exact h_accs3
 
 omit [Fintype N] [DecidableEq N] in
-/-- End-to-End Bridge (`Dynamics` + `Renormalization` + `Vorticity` + `Spectrum` ⟶ `Physlib` SM ACCs):
-    Starts from an independent harmonic stiffness matrix `Matrix.of κ = Matrix.diagonal (fun s => (k_s s : ℝ))`
-    (`1 ≤ k_s s ≤ vorticityUpperChannels4.card`) and non-degenerate `PhaseVorticityTensor` channels `ch : Fin 5 → Fin 4 × Fin 4`.
-    Defines the signed winding numbers `y s := derivedWinding κ_4 ϕ_4 t_vort (ch s) (k_s s)` directly
-    from `κ` and `PhaseVorticityTensor` (eliminating `hκ_harmonics` and `h_vort_*` assumptions completely!),
-    and proves that gauge/anomaly torque balance (`h_su3`, `h_su2`, `h_yy`, `h_cube`) uniquely forces:
-    1. `k_s = (1, 4, 2, 3, 6)` (excluding `k_s = 5`),
-    2. Alternating vorticity circulation signs `(+, -, +, -)` across `Q, U, D, L`,
-    3. `RealizedBySpectralScan` on `pmadDynamicStiffness κ ϕ T`, and
-    4. All six `Physlib` Standard Model anomaly cancellation equations (`accGrav`, `accSU2`, `accSU3`, `accYY`, `accQuad`, `accCube`). -/
-theorem pmad_flow_spectrum_satisfies_sm_accs
+/-- End-to-End Bridge (`Dynamics` + `Renormalization` + `Vorticity` + `Spectrum` ⟶ `Physlib` SM ACCs), **Coordinate-Free SM ACCs Capstone (`Equiv.Perm (Fin 5)`)**:
+    Invokes `FourDimChiralVorticityRegimeCoordFree.exists_perm_hypercharges` to extract the
+    canonical species labeling `σ : Equiv.Perm (Fin 5)` for ANY `(3, 2)` frustrated partition
+    `(C_supp, W_supp)` on `Fin 5` and proves `RealizedBySpectralScan` + all six `Physlib`
+    Standard Model anomaly cancellation equations (`accGrav`, `accSU2`, `accSU3`, `accYY`,
+    `accQuad`, `accCube`) with zero hardcoded species indices! -/
+theorem pmad_flow_spectrum_satisfies_sm_accs_coordinate_free
     {M : Type*} [Fintype M] (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (C_supp W_supp : Finset (Fin 5))
     (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
     (ch : Fin 5 → Fin 4 × Fin 4)
     (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
     (ω : Fin 5 → ℝ) (κ : Fin 5 → Fin 5 → ℝ)
     (ξ : ℝ → Fin 5 → ℝ) (B lambda_phys : ℝ)
     (ϕ : Trajectory (Fin 5))
-    (h_regime : FourDimChiralVorticityRegime
-      μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ)
+    (h_regime : FourDimChiralVorticityRegimeCoordFree
+      μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ)
     (h_flow : IsPmadFlow ϕ ω κ ξ B)
     (h_dissipative : ∀ t ≥ 0, ∀ (i j : Fin 5),
       let Δ := ϕ t i - ϕ t j
@@ -2327,102 +2446,67 @@ theorem pmad_flow_spectrum_satisfies_sm_accs
       Δ * Δ_dot ≤ lambda_phys * Δ ^ 2)
     (h_init_sync : ∀ i j, ϕ 0 i = ϕ 0 j)
     (T : ℝ) (hT : 0 < T) :
-    let cfg : SpectralScanConfig := {
-      D_A := AttractorDimensionality μ_spectrum Ω_IR
-      ω_max := (vorticityUpperChannels4.card : ℝ)
-      steps := vorticityUpperChannels4.card
-      tol := 1e-6
-      h_ω := by
-        have h6 : (vorticityUpperChannels4.card : ℝ) = 6 := by
-          exact_mod_cast (vorticity_four_dim_independent_channel_count κ_4 ϕ_4 t_vort).2.2
-        linarith
-      h_steps := by
-        have h6 := (vorticity_four_dim_independent_channel_count κ_4 ϕ_4 t_vort).2.2
-        omega
-      h_tol := by norm_num
-    }
-    let y := fun s => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
-    let emergentAssignment : Fin 5 → Fin 3 → ℚ :=
-      fun s _ => (y s : ℚ) / (vorticityUpperChannels4.card : ℚ)
-    RealizedBySpectralScan (pmadDynamicStiffness κ ϕ T) cfg (vorticityUpperChannels4.card : ℝ) emergentAssignment ∧
-    let S := toThreeGenSMCharges K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom emergentAssignment
-    accGrav S = 0 ∧
-    accSU2 S = 0 ∧
-    accSU3 S = 0 ∧
-    accYY S = 0 ∧
-    accQuad S = 0 ∧
-    accCube S = 0 := by
-  intro cfg y emergentAssignment
-  set k_s := h_regime.k_s
-  have hΩ_IR := h_regime.hΩ_IR
-  have h_rg_step := h_regime.h_rg_step
-  have h_ir_dim := h_regime.h_ir_dim
-  have hκ_diag : Matrix.of κ = Matrix.diagonal (fun s : Fin 5 => (k_s s : ℝ)) := h_regime.hκ_diag
-  have h_vort_nonzero := h_regime.h_vort_nonzero
-  have h_ref_vort := h_regime.h_ref_vort
-  have hk_bounds := h_regime.hk_bounds
-  have h_su3 := h_regime.h_su3
-  have h_su2 := h_regime.h_su2
-  have h_yy := h_regime.h_yy
-  have h_cube := h_regime.h_cube
-
-  -- Derive winding magnitude bounds
-  have h_cut : ∀ s : Fin 5,
-      1 ≤ |y s| ∧ |y s| ≤ (vorticityUpperChannels4.card : ℤ) := by
-    intro s
-    obtain ⟨hk_lo, hk_hi⟩ := hk_bounds s
-    dsimp [y, derivedWinding]
-    split_ifs
-    · rw [abs_of_nonneg (Nat.cast_nonneg _)]
-      exact ⟨by exact_mod_cast hk_lo, by exact_mod_cast hk_hi⟩
-    · rw [abs_neg, abs_of_nonneg (Nat.cast_nonneg _)]
-      exact ⟨by exact_mod_cast hk_lo, by exact_mod_cast hk_hi⟩
-
-  -- Derive signed vorticity alignment
-  have h_vort : ∀ s : Fin 5,
-      0 < (y s : ℝ) *
-        PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch s).1 (ch s).2 := by
-    intro s
-    obtain ⟨hk_lo, _⟩ := hk_bounds s
-    have hk_pos : (0 : ℝ) < (k_s s : ℝ) :=
-      Nat.cast_pos.mpr (by dsimp [k_s]; omega)
-    dsimp [y, derivedWinding]
-    split_ifs with h_pos
-    · exact mul_pos hk_pos h_pos
-    · have h_neg :
-          PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch s).1 (ch s).2 < 0 :=
-        lt_of_le_of_ne (not_lt.mp h_pos) (h_vort_nonzero s)
-      push_cast
-      nlinarith
-  -- 2. Invoke `emergent_chiral_vorticity_and_sm_spectrum` on the derived winding numbers `y 0 .. y 4`
-  obtain ⟨_, ⟨hy0, hy1, hy2, hy3, hy4⟩, _, _⟩ :=
-    emergent_chiral_vorticity_and_sm_spectrum μ_spectrum Ω_IR Ω_UV hΩ_IR h_rg_step h_ir_dim
-      κ_4 ϕ_4 t_vort (ch 0) (ch 1) (ch 2) (ch 3) (ch 4) (y 0) (y 1) (y 2) (y 3) (y 4)
-      (h_cut 0) (h_cut 1) (h_cut 2) (h_cut 3) (h_cut 4)
-      (h_vort 0) (h_vort 1) (h_vort 2) (h_vort 3) (h_vort 4) h_ref_vort
-      h_su3 h_su2 h_yy h_cube
+    ∃ σ : Equiv.Perm (Fin 5),
+      let cfg : SpectralScanConfig := {
+        D_A := AttractorDimensionality μ_spectrum Ω_IR
+        ω_max := (vorticityUpperChannels4.card : ℝ)
+        steps := vorticityUpperChannels4.card
+        tol := 1e-6
+        h_ω := by
+          have h6 : (vorticityUpperChannels4.card : ℝ) = 6 := by
+            exact_mod_cast (vorticity_four_dim_independent_channel_count κ_4 ϕ_4 t_vort).2.2
+          linarith
+        h_steps := by
+          have h6 := (vorticity_four_dim_independent_channel_count κ_4 ϕ_4 t_vort).2.2
+          omega
+        h_tol := by norm_num
+      }
+      let k_s := fun s : Fin 5 => (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
+      let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (k_s s)
+      let emergentAssignment : Fin 5 → Fin 3 → ℚ :=
+        fun s _ => (y (σ s) : ℚ) / (vorticityUpperChannels4.card : ℚ)
+      RealizedBySpectralScan (pmadDynamicStiffness κ ϕ T) cfg (vorticityUpperChannels4.card : ℝ) emergentAssignment ∧
+      let S := toThreeGenSMCharges K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom emergentAssignment
+      accGrav S = 0 ∧
+      accSU2 S = 0 ∧
+      accSU3 S = 0 ∧
+      accYY S = 0 ∧
+      accQuad S = 0 ∧
+      accCube S = 0 := by
+  obtain ⟨σ, _, _, ⟨hy0, hy1, hy2, hy3, hy4⟩⟩ := h_regime.exists_perm_hypercharges
+  refine ⟨σ, ?_⟩
+  intro cfg k_s y emergentAssignment
+  change y (σ 0) = 1 at hy0
+  change y (σ 1) = -4 at hy1
+  change y (σ 2) = 2 at hy2
+  change y (σ 3) = -3 at hy3
+  change y (σ 4) = 6 at hy4
   have h_card6 : vorticityUpperChannels4.card = 6 :=
     (vorticity_four_dim_independent_channel_count κ_4 ϕ_4 t_vort).2.2
-  -- 3. Deduce `(k_s 0, k_s 1, k_s 2, k_s 3, k_s 4) = (1, 4, 2, 3, 6)` from `|y s| = k_s s`
   have hk_abs : ∀ s : Fin 5, (k_s s : ℤ) = |y s| := by
     intro s
     dsimp [y, derivedWinding]
     split_ifs
     · rw [abs_of_nonneg (Nat.cast_nonneg _)]
     · rw [abs_neg, abs_of_nonneg (Nat.cast_nonneg _)]
-  have hk0 : k_s 0 = 1 := by have := hk_abs 0; rw [hy0] at this; norm_num at this; exact_mod_cast this
-  have hk1 : k_s 1 = 4 := by have := hk_abs 1; rw [hy1] at this; norm_num at this; exact_mod_cast this
-  have hk2 : k_s 2 = 2 := by have := hk_abs 2; rw [hy2] at this; norm_num at this; exact_mod_cast this
-  have hk3 : k_s 3 = 3 := by have := hk_abs 3; rw [hy3] at this; norm_num at this; exact_mod_cast this
-  have hk4 : k_s 4 = 6 := by have := hk_abs 4; rw [hy4] at this; norm_num at this; exact_mod_cast this
-  have hκ_modes : Matrix.of κ = Matrix.diagonal ![1, 4, 2, 3, 6] := by
-    rw [hκ_diag]
+  have hk0 : k_s (σ 0) = 1 := by have := hk_abs (σ 0); rw [hy0] at this; norm_num at this; exact_mod_cast this
+  have hk1 : k_s (σ 1) = 4 := by have := hk_abs (σ 1); rw [hy1] at this; norm_num at this; exact_mod_cast this
+  have hk2 : k_s (σ 2) = 2 := by have := hk_abs (σ 2); rw [hy2] at this; norm_num at this; exact_mod_cast this
+  have hk3 : k_s (σ 3) = 3 := by have := hk_abs (σ 3); rw [hy3] at this; norm_num at this; exact_mod_cast this
+  have hk4 : k_s (σ 4) = 6 := by have := hk_abs (σ 4); rw [hy4] at this; norm_num at this; exact_mod_cast this
+  have hκ_modes : Matrix.of (fun a b => κ (σ a) (σ b)) = Matrix.diagonal ![1, 4, 2, 3, 6] := by
     ext a b
-    fin_cases a <;> fin_cases b <;> simp [hk0, hk1, hk2, hk3, hk4]
-  -- 4. Prove `RealizedBySpectralScan` on `pmadDynamicStiffness κ ϕ T`
+    have h_entry := congrFun (congrFun h_regime.hκ_diag (σ a)) (σ b)
+    dsimp only [Matrix.of_apply] at h_entry ⊢
+    rw [h_entry]
+    by_cases hab : a = b
+    · subst hab
+      fin_cases a <;> simp [Matrix.diagonal_apply_eq, k_s, hk0, hk1, hk2, hk3, hk4]
+    · have hsab : σ a ≠ σ b := fun h => hab (σ.injective h)
+      simp [Matrix.diagonal_apply_ne, hab, hsab]
   have h_real : RealizedBySpectralScan (pmadDynamicStiffness κ ϕ T) cfg
       (vorticityUpperChannels4.card : ℝ) emergentAssignment := by
-    refine ⟨h_ir_dim, ?_, ?_⟩
+    refine ⟨h_regime.h_ir_dim, ?_, ?_⟩
     · rw [h_card6]; norm_num
     · intro s f
       let k : ℕ :=
@@ -2438,9 +2522,51 @@ theorem pmad_flow_spectrum_satisfies_sm_accs
         refine ⟨⟨k, ?_, rfl⟩, ?_⟩
         · fin_cases s <;> simp [k, cfg, h_card6]
         · unfold IsResonanceHit
-          rw [pmadDynamicStiffness_det_of_flow ω κ ξ B lambda_phys ϕ h_flow h_dissipative h_init_sync
+          have hdet_perm : (pmadDynamicStiffness κ ϕ T cfg.D_A (cfg.freqAt k)).det =
+              (pmadDynamicStiffness (fun a b => κ (σ a) (σ b))
+                (fun t1 a => ϕ t1 (σ a)) T cfg.D_A (cfg.freqAt k)).det := by
+            have h_sub : pmadDynamicStiffness (fun a b => κ (σ a) (σ b))
+                (fun t1 a => ϕ t1 (σ a)) T cfg.D_A (cfg.freqAt k) =
+                (pmadDynamicStiffness κ ϕ T cfg.D_A (cfg.freqAt k)).submatrix σ σ := by
+              ext a b
+              simp only [pmadDynamicStiffness, TimeAveragedStiffnessMatrix,
+                Matrix.submatrix_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply,
+                smul_eq_mul]
+              by_cases hab : a = b
+              · subst hab; simp [Matrix.one_apply_eq]
+              · have hsab : σ a ≠ σ b := fun h => hab (σ.injective h)
+                simp [Matrix.one_apply_ne, hab, hsab]
+            rw [h_sub]
+            have h_row : ((pmadDynamicStiffness κ ϕ T cfg.D_A (cfg.freqAt k)).submatrix σ σ).det =
+                (Equiv.Perm.sign σ : ℝ) *
+                  ((pmadDynamicStiffness κ ϕ T cfg.D_A (cfg.freqAt k)).submatrix id σ).det :=
+              Matrix.det_permute σ ((pmadDynamicStiffness κ ϕ T cfg.D_A (cfg.freqAt k)).submatrix id σ)
+            have h_col : ((pmadDynamicStiffness κ ϕ T cfg.D_A (cfg.freqAt k)).submatrix id σ).det =
+                (Equiv.Perm.sign σ : ℝ) * (pmadDynamicStiffness κ ϕ T cfg.D_A (cfg.freqAt k)).det := by
+              rw [← Matrix.det_transpose, Matrix.transpose_submatrix, Matrix.det_permute, Matrix.det_transpose]
+            rw [h_row, h_col, ← mul_assoc]
+            have h_sign : (Equiv.Perm.sign σ : ℝ) * (Equiv.Perm.sign σ : ℝ) = 1 := by
+              rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h1 | h1 <;> simp [h1]
+            rw [h_sign, one_mul]
+          rw [hdet_perm, pmadDynamicStiffness_det_of_flow
+            (fun a => ω (σ a)) (fun a b => κ (σ a) (σ b)) (fun t1 a => ξ t1 (σ a))
+            B lambda_phys (fun t1 a => ϕ t1 (σ a))
+            ⟨fun t1 i => h_flow.1 t1 (σ i), fun t1 i => by
+              have hsum : ∑ j : Fin 5, κ (σ i) (σ j) * Real.sin (ϕ t1 (σ j) - ϕ t1 (σ i)) =
+                  ∑ j : Fin 5, κ (σ i) j * Real.sin (ϕ t1 j - ϕ t1 (σ i)) :=
+                Equiv.sum_comp σ (fun j => κ (σ i) j * Real.sin (ϕ t1 j - ϕ t1 (σ i)))
+              dsimp only; rw [hsum]; exact h_flow.2 t1 (σ i)⟩
+            (fun t1 ht1 i j => by
+              have hsum_i : ∑ k : Fin 5, κ (σ i) (σ k) * Real.sin (ϕ t1 (σ k) - ϕ t1 (σ i)) =
+                  ∑ k : Fin 5, κ (σ i) k * Real.sin (ϕ t1 k - ϕ t1 (σ i)) :=
+                Equiv.sum_comp σ (fun k => κ (σ i) k * Real.sin (ϕ t1 k - ϕ t1 (σ i)))
+              have hsum_j : ∑ k : Fin 5, κ (σ j) (σ k) * Real.sin (ϕ t1 (σ k) - ϕ t1 (σ j)) =
+                  ∑ k : Fin 5, κ (σ j) k * Real.sin (ϕ t1 k - ϕ t1 (σ j)) :=
+                Equiv.sum_comp σ (fun k => κ (σ j) k * Real.sin (ϕ t1 k - ϕ t1 (σ j)))
+              dsimp only; rw [hsum_i, hsum_j]; exact h_dissipative t1 ht1 (σ i) (σ j))
+            (fun i j => h_init_sync (σ i) (σ j))
             ![1, 4, 2, 3, 6] hκ_modes T hT cfg.D_A (cfg.freqAt k)]
-          have h_da : cfg.D_A = 4 := h_ir_dim
+          have h_da : cfg.D_A = 4 := h_regime.h_ir_dim
           rw [h_da]
           fin_cases s <;>
             simp [k, cfg, h_card6, SpectralScanConfig.freqAt, SpectralScanConfig.Δω, Fin.prod_univ_five] <;>
@@ -2451,69 +2577,60 @@ theorem pmad_flow_spectrum_satisfies_sm_accs
           simp [k, cfg, h_card6, SpectralScanConfig.freqAt, SpectralScanConfig.Δω, emergentAssignment,
             hy0, hy1, hy2, hy3, hy4] <;>
           norm_num
-  -- 5. Close all 6 `Physlib` Standard Model anomaly equations on `toThreeGenSMCharges`
   refine ⟨h_real, ?_⟩
-  have h_accs3 :
-      let S3 : (SMCharges 3).Charges := SMCharges.toSpeciesEquiv.symm emergentAssignment
-      accGrav S3 = 0 ∧ accSU2 S3 = 0 ∧ accSU3 S3 = 0 ∧
-      accYY S3 = 0 ∧ accQuad S3 = 0 ∧ accCube S3 = 0 := by
-    intro S3
-    have hQ : ∀ i, Q S3 i = emergentAssignment 0 i :=
-      fun i => congrFun (toSMSpecies_toSpecies_inv 0 emergentAssignment) i
-    have hU : ∀ i, U S3 i = emergentAssignment 1 i :=
-      fun i => congrFun (toSMSpecies_toSpecies_inv 1 emergentAssignment) i
-    have hD : ∀ i, D S3 i = emergentAssignment 2 i :=
-      fun i => congrFun (toSMSpecies_toSpecies_inv 2 emergentAssignment) i
-    have hL : ∀ i, L S3 i = emergentAssignment 3 i :=
-      fun i => congrFun (toSMSpecies_toSpecies_inv 3 emergentAssignment) i
-    have hE : ∀ i, E S3 i = emergentAssignment 4 i :=
-      fun i => congrFun (toSMSpecies_toSpecies_inv 4 emergentAssignment) i
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp only [accGrav, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, hL, hE, emergentAssignment,
-        hy0, hy1, hy2, hy3, hy4, h_card6]
-      norm_num
-    · simp only [accSU2, LinearMap.coe_mk, AddHom.coe_mk, hQ, hL, emergentAssignment,
-        hy0, hy3, h_card6]
-      norm_num
-    · simp only [accSU3, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, emergentAssignment,
-        hy0, hy1, hy2, h_card6]
-      norm_num
-    · simp only [accYY, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, hL, hE, emergentAssignment,
-        hy0, hy1, hy2, hy3, hy4, h_card6]
-      norm_num
-    · change ∑ i, (Q S3 i * Q S3 i + -2 * (U S3 i * U S3 i) + D S3 i * D S3 i +
-        (-1) * (L S3 i * L S3 i) + E S3 i * E S3 i) = 0
-      simp only [hQ, hU, hD, hL, hE, emergentAssignment, hy0, hy1, hy2, hy3, hy4, h_card6]
-      norm_num
-    · change ∑ i, (6 * (Q S3 i * Q S3 i * Q S3 i) + 3 * (U S3 i * U S3 i * U S3 i) +
-        3 * (D S3 i * D S3 i * D S3 i) + 2 * (L S3 i * L S3 i * L S3 i) +
-        E S3 i * E S3 i * E S3 i) = 0
-      simp only [hQ, hU, hD, hL, hE, emergentAssignment, hy0, hy1, hy2, hy3, hy4, h_card6]
-      norm_num
   exact sm_accs_of_eq_three
     (generation_count_locked_to_three K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom)
-    emergentAssignment h_accs3
+    emergentAssignment
+    (by
+      intro S3
+      have hQ : ∀ i, Q S3 i = emergentAssignment 0 i :=
+        fun i => congrFun (toSMSpecies_toSpecies_inv 0 emergentAssignment) i
+      have hU : ∀ i, U S3 i = emergentAssignment 1 i :=
+        fun i => congrFun (toSMSpecies_toSpecies_inv 1 emergentAssignment) i
+      have hD : ∀ i, D S3 i = emergentAssignment 2 i :=
+        fun i => congrFun (toSMSpecies_toSpecies_inv 2 emergentAssignment) i
+      have hL : ∀ i, L S3 i = emergentAssignment 3 i :=
+        fun i => congrFun (toSMSpecies_toSpecies_inv 3 emergentAssignment) i
+      have hE : ∀ i, E S3 i = emergentAssignment 4 i :=
+        fun i => congrFun (toSMSpecies_toSpecies_inv 4 emergentAssignment) i
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+      · simp only [accGrav, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, hL, hE, emergentAssignment,
+          hy0, hy1, hy2, hy3, hy4, h_card6]; norm_num
+      · simp only [accSU2, LinearMap.coe_mk, AddHom.coe_mk, hQ, hL, emergentAssignment,
+          hy0, hy3, h_card6]; norm_num
+      · simp only [accSU3, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, emergentAssignment,
+          hy0, hy1, hy2, h_card6]; norm_num
+      · simp only [accYY, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, hL, hE, emergentAssignment,
+          hy0, hy1, hy2, hy3, hy4, h_card6]; norm_num
+      · change ∑ i, (Q S3 i * Q S3 i + -2 * (U S3 i * U S3 i) + D S3 i * D S3 i +
+          (-1) * (L S3 i * L S3 i) + E S3 i * E S3 i) = 0
+        simp only [hQ, hU, hD, hL, hE, emergentAssignment, hy0, hy1, hy2, hy3, hy4, h_card6]; norm_num
+      · change ∑ i, (6 * (Q S3 i * Q S3 i * Q S3 i) + 3 * (U S3 i * U S3 i * U S3 i) +
+          3 * (D S3 i * D S3 i * D S3 i) + 2 * (L S3 i * L S3 i * L S3 i) +
+          E S3 i * E S3 i * E S3 i) = 0
+        simp only [hQ, hU, hD, hL, hE, emergentAssignment, hy0, hy1, hy2, hy3, hy4, h_card6]; norm_num)
+
 
 /-! ### Target 2: Color-Singlet `D_A = 4` Vorticity Mode ⟶ Physlib Higgs Potential -/
 
-/-- Radial Symmetry-Breaking Flow Driven by the Color-Singlet Vorticity Mode `ch 4`
-    of `FourDimChiralVorticityRegime`:
-    - Inherits `AttractorDimensionality μ_spectrum Ω_IR = 4` (`4 - D_A = 0`) and `0 < Ω_IR ≤ Ω_UV`
-      directly from `FourDimChiralVorticityRegime`,
-    - Ties the radial order parameter `r` to the color-neutral singlet vorticity channel `ch 4`
-      (`¬ inColorCoupling K5 P5 tv 4` and `0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 4).1 (ch 4).2`), and
-    - Extracts the supercritical radial drift parameters `(μ2, 𝓵)` (`0 < μ2`, `0 < 𝓵`) directly
-      from `IsPmadFlow` without hardcoded fractions. -/
+/-- Coordinate-Free Radial Symmetry-Breaking Flow Driven by the Emergent Singlet Vorticity Mode `ch (σ 4)`
+    of `FourDimChiralVorticityRegimeCoordFree`:
+    - Inherits `AttractorDimensionality μ_spectrum Ω_IR = 4` and `0 < Ω_IR ≤ Ω_UV`,
+    - Ties the radial order parameter `r` to the dynamically isolated color-neutral singlet channel `ch (σ 4)`
+      (`¬ inColorCoupling K5 P5 tv (σ 4)` and `0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ 4)).1 (ch (σ 4)).2`), and
+    - Extracts `(μ2, 𝓵)` (`0 < μ2`, `0 < 𝓵`) from `IsPmadFlow`. -/
 def IsVorticityModeHiggsPlateau
     {M : Type*} [Fintype M]
     (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (C_supp W_supp : Finset (Fin 5))
     (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
     (ch : Fin 5 → Fin 4 × Fin 4)
     (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
     (κ : Fin 5 → Fin 5 → ℝ)
     (μ2 𝓵 : ℝ) : Prop :=
-  FourDimChiralVorticityRegime μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ ∧
+  FourDimChiralVorticityRegimeCoordFree
+    μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ ∧
   0 < μ2 ∧ 0 < 𝓵 ∧
   ∃ (δ C : ℝ), 0 < δ ∧ 0 ≤ C ∧
     ∀ r : ℝ, |r| < δ →
@@ -2521,7 +2638,6 @@ def IsVorticityModeHiggsPlateau
         (ϕ : Trajectory (Fin 2)) (t : ℝ),
         IsPmadFlow ϕ ω κ_r ξ B ∧
         ϕ t 0 = r ∧
-
         |deriv (fun t' => ϕ t' 0) t - (2 * μ2 * r - 4 * 𝓵 * r ^ 3)| ≤ C * |r| ^ 5
 
 open StandardModel StandardModel.HiggsField in
@@ -2532,25 +2648,23 @@ def pmadEmergentHiggsPotential (μ2 𝓵 : ℝ) : Potential where
 
 omit [Fintype N] [DecidableEq N] in
 open StandardModel StandardModel.HiggsField in
-/-- End-to-End Bridge (`FourDimChiralVorticityRegime` + `PhaseVorticityTensor` + `MacroscopicPhaseCurrent`
-    ⟶ `Physlib` `StandardModel.HiggsField.Potential`):
-    Proves that on any global potential minimum (`IsMinOn`) of the induced `Physlib` Higgs
-    potential, the color-singlet (`¬ inColorCoupling K5 P5 tv 4`), positive-vorticity
-    (`0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 4).1 (ch 4).2`) radial mode at the
-    `AttractorDimensionality = 4` RG fixed point **automatically derives** spontaneous symmetry
-    breaking (`‖φ‖_H^2 x = μ2 / (2 * 𝓵) > 0`), exact vacuum energy (`-μ2 ^ 2 / (4 * 𝓵)`),
-    and a non-vanishing `MacroscopicPhaseCurrent` supercurrent—with zero VEV assumed! -/
+/-- Coordinate-Free End-to-End Bridge (`FourDimChiralVorticityRegimeCoordFree` ⟶ `Physlib` `HiggsField.Potential`):
+    Derives the dynamically isolated singlet species `σ 4` (`¬ inColorCoupling K5 P5 tv (σ 4)`,
+    `0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ 4)).1 (ch (σ 4)).2`), spontaneous symmetry breaking
+    `‖φ‖_H^2 x = μ2 / (2 * 𝓵) > 0`, exact vacuum energy `-μ2 ^ 2 / (4 * 𝓵)`, and non-vanishing
+    `MacroscopicPhaseCurrent`—with zero hardcoded species indices and zero VEV assumed! -/
 theorem pmad_vorticity_singlet_mode_derives_higgs_potential
     {M : Type*} [Fintype M]
     (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (C_supp W_supp : Finset (Fin 5))
     (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
     (ch : Fin 5 → Fin 4 × Fin 4)
     (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
     (κ : Fin 5 → Fin 5 → ℝ)
     (μ2 𝓵 : ℝ)
     (h_plat : IsVorticityModeHiggsPlateau
-      μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ μ2 𝓵)
+      μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ μ2 𝓵)
     (g : GaugeGroupI) (φ ψ : HiggsField) (x : SpaceTime)
     (h_gauge_orbit : ψ x = HiggsVec.repGaugeGroupI g (φ x))
     (h_vacuum_min :
@@ -2559,21 +2673,23 @@ theorem pmad_vorticity_singlet_mode_derives_higgs_potential
     (R_sq dPsi : N → ℝ) (i : N)
     (h_vev : R_sq i = ‖φ‖_H^2 x) :
     let P := pmadEmergentHiggsPotential μ2 𝓵
-    (¬ inColorCoupling K5 P5 tv 4) ∧
-    (0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch 4).1 (ch 4).2) ∧
-    (AttractorDimensionality μ_spectrum Ω_UV ≤ 4) ∧
-    (4 - AttractorDimensionality μ_spectrum Ω_IR = 0) ∧
-    P.IsBounded ∧
-    (P.toFun ψ x = P.toFun φ x) ∧
-    (‖φ‖_H^2 x = μ2 / (2 * 𝓵) ∧ 0 < ‖φ‖_H^2 x) ∧
-    (P.toFun φ x = -μ2 ^ 2 / (4 * 𝓵)) ∧
-    (MacroscopicPhaseCurrent R_sq dPsi i = (μ2 / (2 * 𝓵)) * dPsi i) ∧
-    (dPsi i ≠ 0 → MacroscopicPhaseCurrent R_sq dPsi i ≠ 0) := by
+    ∃ σ : Equiv.Perm (Fin 5),
+      (¬ inColorCoupling K5 P5 tv (σ 4)) ∧
+      (0 < PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch (σ 4)).1 (ch (σ 4)).2) ∧
+      (AttractorDimensionality μ_spectrum Ω_UV ≤ 4) ∧
+      (4 - AttractorDimensionality μ_spectrum Ω_IR = 0) ∧
+      P.IsBounded ∧
+      (P.toFun ψ x = P.toFun φ x) ∧
+      (‖φ‖_H^2 x = μ2 / (2 * 𝓵) ∧ 0 < ‖φ‖_H^2 x) ∧
+      (P.toFun φ x = -μ2 ^ 2 / (4 * 𝓵)) ∧
+      (MacroscopicPhaseCurrent R_sq dPsi i = (μ2 / (2 * 𝓵)) * dPsi i) ∧
+      (dPsi i ≠ 0 → MacroscopicPhaseCurrent R_sq dPsi i ≠ 0) := by
   intro P
   obtain ⟨h_reg, hμ, h𝓵, _⟩ := h_plat
-  have h_no_color : ¬ inColorCoupling K5 P5 tv 4 := by
-    rw [h_reg.h_col_supp 4]
-    decide
+  obtain ⟨σ, hσ4_nCW, h_ref4, _⟩ := h_reg.exists_perm_hypercharges
+  have h_no_color : ¬ inColorCoupling K5 P5 tv (σ 4) := by
+    rw [h_reg.h_col_supp (σ 4)]
+    exact fun hC => hσ4_nCW (Finset.mem_union_left _ hC)
   have h_rg_bound : AttractorDimensionality μ_spectrum Ω_UV ≤ 4 := by
     have h_mono := rg_flow_c_theorem_analog μ_spectrum Ω_IR Ω_UV h_reg.hΩ_IR h_reg.h_rg_step
     linarith [h_reg.h_ir_dim]
@@ -2582,7 +2698,7 @@ theorem pmad_vorticity_singlet_mode_derives_higgs_potential
   have h_vac_energy : P.toFun φ x = -μ2 ^ 2 / (4 * 𝓵) :=
     (P.isMinOn_iff_of_μSq_nonneg_𝓵_pos h𝓵 (le_of_lt hμ) φ x).mp h_vacuum_min
   have h_vev_pos : 0 < μ2 / (2 * 𝓵) := div_pos hμ (by linarith)
-  refine ⟨h_no_color, h_reg.h_ref_vort, h_rg_bound, by linarith [h_reg.h_ir_dim], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨σ, h_no_color, h_ref4, h_rg_bound, by linarith [h_reg.h_ir_dim], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact P.isBounded_of_𝓵_pos h𝓵
   · exact P.toFun_eq_of_repGaugeGroupI g φ ψ x h_gauge_orbit
   · exact ⟨h_min_vev, h_min_vev ▸ h_vev_pos⟩
@@ -2594,23 +2710,19 @@ theorem pmad_vorticity_singlet_mode_derives_higgs_potential
     rw [h_vev, h_min_vev]
     exact mul_ne_zero (ne_of_gt h_vev_pos) hdPsi
 
-
 omit [Fintype N] [DecidableEq N] in
-/-- Constructive Inhabitation Proof: `IsVorticityModeHiggsPlateau` is non-empty (`μ2 = 12`, `𝓵 = 1`),
-    realized by an explicit supercritical `IsPmadFlow` with **parameter-free** (`r`-independent!)
-    zero quasienergies `ω = ![0, 0]` and fixed coupling `κ_r 0 1 = -24`:
-    its pure Kuramoto sine restoring force `-24 * sin(-r) = 24 * sin r` matches
-    `2 * 12 * r - 4 * 1 * r³ = 24 * r - 4 * r³` up to `O(|r|^5)` via `Real.sin_bound`. -/
+/-- Constructive Inhabitation Proof for `IsVorticityModeHiggsPlateau` (`μ2 = 12`, `𝓵 = 1`). -/
 theorem vorticityModeHiggsPlateau_nonempty :
     IsVorticityModeHiggsPlateau
       demoSpec (1 : ℝ) (1 : ℝ)
       demoCoupling5 (fun _ _ => 0) (0 : ℝ)
+      ({0, 1, 2} : Finset (Fin 5)) ({0, 3} : Finset (Fin 5))
       demoCoupling4 (fun _ _ => 0) (0 : ℝ)
       demoChannels
       (fun s p => p ∈ demoActiveSet s)
       (fun i j => if i = j then ((demoActiveSet i).card : ℝ) else 0)
       (12 : ℝ) (1 : ℝ) := by
-  obtain ⟨h_reg⟩ := fourDimChiralVorticityRegime_nonempty
+  obtain ⟨h_reg⟩ := fourDimChiralVorticityRegimeCoordFree_nonempty
   refine ⟨h_reg, by norm_num, zero_lt_one, 1, 1, zero_lt_one, zero_le_one, fun r hr => ?_⟩
   let v : ℝ := 24 * Real.sin r
   let ω : Fin 2 → ℝ := ![0, v]
@@ -2683,121 +2795,58 @@ theorem clv_inner_product_and_norm_gauge_reflection_invariant
   rw [hip, hnu, hnv]
 
 omit [Fintype N] [DecidableEq N] in
-/-- Emergent `ℤ₆` (`rootsOfUnity 6 ℂ`) Global Quotient Theorem from the `D_A = 4` Vorticity Spectrum:
-    Connects Target #1 (`emergent_chiral_vorticity_and_sm_spectrum`, which uniquely derives
-    `(y_Q, y_U, y_D, y_L, y_E) = (1, -4, 2, -3, 6)` inside the `vorticityUpperChannels4.card = 6` band)
-    directly to the `ℤ₆` (`rootsOfUnity 6 ℂ`) center stabilizer of `SU(3) × SU(2) × U(1)`:
-    for any `u : ℂˣ` (`U(1)` phase element), `u` stabilizes the singlet closure mode (`u ^ y_E = 1`,
-    i.e. `u ^ 6 = 1`) **if and only if** `u ∈ rootsOfUnity 6 ℂ`, AND every such `u ∈ rootsOfUnity 6 ℂ`
-    simultaneously projects onto:
-    - a third root of unity `(u ^ 2) ^ 3 = 1` on the `SU(3)` color sector (`gaugeGroupℤ₆SU3OfRoot`),
-    - a second root of unity `(u ^ 3) ^ 2 = 1` on the `SU(2)` doublet sector (`gaugeGroupℤ₆SU2OfRoot`), and
-    - trivial phase action `u ^ (6 * Y_s) = 1` across ALL five Standard Model chiral species
-      `(Y_Q = 1/6, Y_U = -2/3, Y_D = 1/3, Y_L = -1/2, Y_E = 1)`. -/
+/-- Coordinate-Free Emergent `ℤ₆` (`rootsOfUnity 6 ℂ`) Global Quotient Theorem:
+    For ANY `FourDimChiralVorticityRegimeCoordFree`, derives the species permutation
+    `σ : Equiv.Perm (Fin 5)` and proves that a `U(1)` phase `u : ℂˣ` stabilizes the
+    emergent singlet closure mode (`u ^ y (σ 4) = 1`) **if and only if** `u ∈ rootsOfUnity 6 ℂ`,
+    simultaneously projecting onto `ℤ₃ × ℤ₂` center phases and trivial action across all 5 species! -/
 theorem pmad_emergent_z6_stabilizer_of_four_dim_spectrum
     {M : Type*} [Fintype M]
     (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (C_supp W_supp : Finset (Fin 5))
     (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
     (ch : Fin 5 → Fin 4 × Fin 4)
     (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
     (κ : Fin 5 → Fin 5 → ℝ)
-    (h_regime : FourDimChiralVorticityRegime
-      μ_spectrum Ω_IR Ω_UV K5 P5 tv κ_4 ϕ_4 t_vort ch modeActive κ)
-    (u : ℂˣ) :
+    (h_regime : FourDimChiralVorticityRegimeCoordFree
+      μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ) :
     let y := fun s : Fin 5 =>
       derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_regime.k_s s)
-    -- 1. Singlet closure stabilization
-    (u ^ y 4 = 1 ↔ u ∈ rootsOfUnity 6 ℂ) ∧
-    -- 2. All five chiral modes and SU(3) × SU(2) center phases
-    (u ∈ rootsOfUnity 6 ℂ →
-      (u ^ 2) ^ 3 = 1 ∧
-      (u ^ 3) ^ 2 = 1 ∧
-      u ^ y 0 = u ∧
-      u ^ y 1 = (u ^ 2)⁻¹ ^ 2 ∧
-      u ^ y 2 = u ^ 2 ∧
-      u ^ y 3 = (u ^ 3)⁻¹ ∧
-      u ^ y 4 = 1) := by
+    ∃ σ : Equiv.Perm (Fin 5), ∀ u : ℂˣ,
+      (u ^ y (σ 4) = 1 ↔ u ∈ rootsOfUnity 6 ℂ) ∧
+      (u ∈ rootsOfUnity 6 ℂ →
+        (u ^ 2) ^ 3 = 1 ∧
+        (u ^ 3) ^ 2 = 1 ∧
+        u ^ y (σ 0) = u ∧
+        u ^ y (σ 1) = (u ^ 2)⁻¹ ^ 2 ∧
+        u ^ y (σ 2) = u ^ 2 ∧
+        u ^ y (σ 3) = (u ^ 3)⁻¹ ∧
+        u ^ y (σ 4) = 1) := by
   intro y
-  set k_s := h_regime.k_s
-  -- Unpack the shared regime
-  have hΩ_IR := h_regime.hΩ_IR
-  have h_rg_step := h_regime.h_rg_step
-  have h_ir_dim := h_regime.h_ir_dim
-  have h_vort_nonzero := h_regime.h_vort_nonzero
-  have h_ref_vort := h_regime.h_ref_vort
-  have hk_bounds := h_regime.hk_bounds
-  have h_su3 := h_regime.h_su3
-  have h_su2 := h_regime.h_su2
-  have h_yy := h_regime.h_yy
-  have h_cube := h_regime.h_cube
-
-  -- Derive winding magnitude bounds
-  have h_cut : ∀ s : Fin 5,
-      1 ≤ |y s| ∧ |y s| ≤ (vorticityUpperChannels4.card : ℤ) := by
-    intro s
-    obtain ⟨hk_lo, hk_hi⟩ := hk_bounds s
-    dsimp [y, derivedWinding]
-    split_ifs
-    · rw [abs_of_nonneg (Nat.cast_nonneg _)]
-      exact ⟨by exact_mod_cast hk_lo, by exact_mod_cast hk_hi⟩
-    · rw [abs_neg, abs_of_nonneg (Nat.cast_nonneg _)]
-      exact ⟨by exact_mod_cast hk_lo, by exact_mod_cast hk_hi⟩
-
-  -- Derive signed vorticity alignment
-  have h_vort : ∀ s : Fin 5,
-      0 < (y s : ℝ) *
-        PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch s).1 (ch s).2 := by
-    intro s
-    obtain ⟨hk_lo, _⟩ := hk_bounds s
-    have hk_pos : (0 : ℝ) < (k_s s : ℝ) :=
-      Nat.cast_pos.mpr (by dsimp [k_s]; omega)
-    dsimp [y, derivedWinding]
-    split_ifs with h_pos
-    · exact mul_pos hk_pos h_pos
-    · have h_neg :
-          PhaseVorticityTensor κ_4 ϕ_4 t_vort (ch s).1 (ch s).2 < 0 :=
-        lt_of_le_of_ne (not_lt.mp h_pos) (h_vort_nonzero s)
-      push_cast
-      nlinarith
-
-  -- Reuse the existing uniqueness via `emergent_chiral_vorticity_and_sm_spectrum`
-  obtain ⟨_, ⟨hy0, hy1, hy2, hy3, hy4⟩, _, _⟩ :=
-    emergent_chiral_vorticity_and_sm_spectrum
-      μ_spectrum Ω_IR Ω_UV hΩ_IR h_rg_step h_ir_dim
-      κ_4 ϕ_4 t_vort
-      (ch 0) (ch 1) (ch 2) (ch 3) (ch 4)
-      (y 0) (y 1) (y 2) (y 3) (y 4)
-      (h_cut 0) (h_cut 1) (h_cut 2) (h_cut 3) (h_cut 4)
-      (h_vort 0) (h_vort 1) (h_vort 2) (h_vort 3) (h_vort 4)
-      h_ref_vort h_su3 h_su2 h_yy h_cube
-
-  refine ⟨?_, ?_⟩
-  · -- u ^ 6 = 1 iff u ∈ rootsOfUnity 6 ℂ
-    rw [hy4]
-    rw [mem_rootsOfUnity']
+  obtain ⟨σ, _, _, ⟨hy0, hy1, hy2, hy3, hy4⟩⟩ := h_regime.exists_perm_hypercharges
+  change y (σ 0) = 1 at hy0
+  change y (σ 1) = -4 at hy1
+  change y (σ 2) = 2 at hy2
+  change y (σ 3) = -3 at hy3
+  change y (σ 4) = 6 at hy4  
+  refine ⟨σ, fun u => ⟨?_, ?_⟩⟩
+  · rw [hy4, mem_rootsOfUnity']
     norm_cast
-    exact ⟨fun h => by simp [h],
-      fun h => Units.ext (by simpa using h)⟩
-
+    exact ⟨fun h => by simp [h], fun h => Units.ext (by simpa using h)⟩
   · intro hu6
     simp only [hy0, hy1, hy2, hy3, hy4]
-    have h6_coe : (u : ℂ) ^ 6 = 1 :=
-      (mem_rootsOfUnity' 6 u).mp hu6
-    have h6 : u ^ 6 = 1 :=
-      Units.ext (by simpa using h6_coe)
+    have h6_coe : (u : ℂ) ^ 6 = 1 := (mem_rootsOfUnity' 6 u).mp hu6
+    have h6 : u ^ 6 = 1 := Units.ext (by simpa using h6_coe)
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [← pow_mul]
-      exact h6
-    · rw [← pow_mul]
-      exact h6
+    · rw [← pow_mul]; exact h6
+    · rw [← pow_mul]; exact h6
     · exact zpow_one u
-    · rw [zpow_neg, inv_pow, ← pow_mul]
-      norm_cast
+    · rw [zpow_neg, inv_pow, ← pow_mul]; norm_cast
     · norm_cast
-    · rw [zpow_neg]
-      norm_cast
+    · rw [zpow_neg]; norm_cast
     · norm_cast
+
 
 /-! ### Target 4: Coordinate-Free Emergent Metric ⟶ PhyslibAlpha General Relativity -/
 
@@ -3889,6 +3938,230 @@ theorem kuramoto_jacobian_3d_cubic_lattice_eq_discrete_laplacian
   ring
 
 open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Linearized GeneralRelativity.Metrics.Spherical in
+/-- 3D Cubic Kuramoto Lattice Continuum Limit (`a → 0⁺`)**:
+    Evaluates `(KuramotoJacobian (cubicLatticeCoupling3D a n) ϕ t_sync *ᵥ u_grid a)` on a
+    3D grid discretization of any `C²` spacetime field `Φ : SpaceTime 3 → ℝ` around `x`,
+    proving that as `a → 0⁺` (`nhdsWithin 0 (Set.Ioi 0)`), the linearized 3D Kuramoto
+    Jacobian converges identically to `SpaceTime.spatialLaplacian Φ x` (`∂_x² Φ + ∂_y² Φ + ∂_z² Φ`). -/
+theorem kuramoto_3d_lattice_continuum_spatialLaplacian_limit
+    (n kx ky kz : ℕ) (hkx : kx < n) (hky : ky < n) (hkz : kz < n)
+    (ϕ : Trajectory (Fin (n + 2) × Fin (n + 2) × Fin (n + 2))) (t_sync : ℝ)
+    (h_sync : ∀ p q, ϕ t_sync p = ϕ t_sync q)
+    (Φ : SpaceTime 3 → ℝ) (hΦ : ContDiff ℝ 2 Φ) (x : SpaceTime 3) :
+    let site : Fin (n + 2) × Fin (n + 2) × Fin (n + 2) :=
+      (⟨kx + 1, by omega⟩, ⟨ky + 1, by omega⟩, ⟨kz + 1, by omega⟩)
+    let u_grid : ℝ → Fin (n + 2) × Fin (n + 2) × Fin (n + 2) → ℝ := fun a q =>
+      Φ (x + (((q.1.val : ℝ) - ((kx + 1 : ℕ) : ℝ)) * a) • Lorentz.Vector.basis (Sum.inr 0)
+           + (((q.2.1.val : ℝ) - ((ky + 1 : ℕ) : ℝ)) * a) • Lorentz.Vector.basis (Sum.inr 1)
+           + (((q.2.2.val : ℝ) - ((kz + 1 : ℕ) : ℝ)) * a) • Lorentz.Vector.basis (Sum.inr 2))
+    Tendsto
+      (fun a : ℝ => (KuramotoJacobian (cubicLatticeCoupling3D a n) ϕ t_sync *ᵥ u_grid a) site)
+      (nhdsWithin 0 (Set.Ioi 0))
+      (nhds (SpaceTime.spatialLaplacian Φ x)) := by
+  intro site u_grid
+  have hΦ1 : Differentiable ℝ Φ := hΦ.differentiable (by norm_num)
+  have h_axis_lim : ∀ (k : Fin 3),
+      let slice : ℝ → ℝ := fun s => Φ (x + (s - x (Sum.inr k)) • Lorentz.Vector.basis (Sum.inr k))
+      Tendsto
+        (fun a : ℝ =>
+          (slice (x (Sum.inr k) - a) - 2 * slice (x (Sum.inr k)) + slice (x (Sum.inr k) + a)) / a ^ 2)
+        (nhdsWithin 0 (Set.Ioi 0))
+        (nhds (∂_ (Sum.inr k) (∂_ (Sum.inr k) Φ) x)) := by
+    intro k slice
+    have h_line_c2 : ContDiff ℝ 2 (fun s : ℝ => x + (s - x (Sum.inr k)) • Lorentz.Vector.basis (Sum.inr k)) := by
+      fun_prop
+    have h_slice_c2 : ContDiff ℝ 2 slice := hΦ.comp h_line_c2
+    have h_line_deriv : ∀ s : ℝ,
+        HasDerivAt (fun u : ℝ => x + (u - x (Sum.inr k)) • Lorentz.Vector.basis (Sum.inr k))
+          (Lorentz.Vector.basis (Sum.inr k)) s := by
+      intro s
+      have h1 : HasDerivAt (fun u : ℝ => u - x (Sum.inr k)) 1 s :=
+        (hasDerivAt_id s).sub_const (x (Sum.inr k))
+      have h2 := (h1.smul_const (Lorentz.Vector.basis (Sum.inr k))).const_add x
+      simpa using h2
+    have h1 : ∀ s : ℝ, _root_.deriv slice s =
+        ∂_ (Sum.inr k) Φ (x + (s - x (Sum.inr k)) • Lorentz.Vector.basis (Sum.inr k)) := by
+      intro s
+      have hc : HasDerivAt slice
+          ((fderiv ℝ Φ (x + (s - x (Sum.inr k)) • Lorentz.Vector.basis (Sum.inr k)))
+            (Lorentz.Vector.basis (Sum.inr k))) s :=
+        (hΦ1.differentiableAt.hasFDerivAt).comp_hasDerivAt s (h_line_deriv s)
+      simpa [SpaceTime.deriv] using hc.deriv
+    have h_dΦ_c1 : ContDiff ℝ 1 (∂_ (Sum.inr k) Φ) := by
+      have h_fd : ContDiff ℝ 1 (fderiv ℝ Φ) := ((contDiff_succ_iff_fderiv (n := 1)).mp hΦ).2.2
+      exact h_fd.clm_apply contDiff_const
+    have h_dΦ_diff : Differentiable ℝ (∂_ (Sum.inr k) Φ) := h_dΦ_c1.differentiable (by norm_num)
+    have h_eq_deriv : ∂_ (Sum.inr k) (∂_ (Sum.inr k) Φ) x =
+        _root_.deriv (_root_.deriv slice) (x (Sum.inr k)) := by
+      have h2 : _root_.deriv slice = fun s : ℝ =>
+          ∂_ (Sum.inr k) Φ (x + (s - x (Sum.inr k)) • Lorentz.Vector.basis (Sum.inr k)) :=
+        funext h1
+      rw [h2]
+      have hc2 : HasDerivAt
+          (fun s : ℝ => ∂_ (Sum.inr k) Φ (x + (s - x (Sum.inr k)) • Lorentz.Vector.basis (Sum.inr k)))
+          ((fderiv ℝ (∂_ (Sum.inr k) Φ) x) (Lorentz.Vector.basis (Sum.inr k))) (x (Sum.inr k)) := by
+        have h_at := (h_dΦ_diff.differentiableAt.hasFDerivAt).comp_hasDerivAt (x (Sum.inr k))
+          (h_line_deriv (x (Sum.inr k)))
+        simpa [Function.comp_def] using h_at
+      simpa [SpaceTime.deriv] using hc2.deriv.symm
+    rw [h_eq_deriv]
+    exact (symmetric_second_diff_tendsto_deriv2 slice h_slice_c2 (x (Sum.inr k))).mono_left
+      (nhdsWithin_mono 0 (fun a (ha : 0 < a) => ne_of_gt ha))
+  have h_sum_lim := ((h_axis_lim 0).add (h_axis_lim 1)).add (h_axis_lim 2)
+  simp only [SpaceTime.spatialLaplacian, Fin.sum_univ_three]
+  refine h_sum_lim.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with a _
+  rw [kuramoto_jacobian_3d_cubic_lattice_eq_discrete_laplacian a n kx ky kz hkx hky hkz ϕ t_sync h_sync (u_grid a)]
+  have h0_prev : ((kx : ℝ) - ((kx + 1 : ℕ) : ℝ)) * a = -a := by push_cast; ring
+  have h0_next : (((kx + 2 : ℕ) : ℝ) - ((kx + 1 : ℕ) : ℝ)) * a = a := by push_cast; ring
+  have h1_prev : ((ky : ℝ) - ((ky + 1 : ℕ) : ℝ)) * a = -a := by push_cast; ring
+  have h1_next : (((ky + 2 : ℕ) : ℝ) - ((ky + 1 : ℕ) : ℝ)) * a = a := by push_cast; ring
+  have h2_prev : ((kz : ℝ) - ((kz + 1 : ℕ) : ℝ)) * a = -a := by push_cast; ring
+  have h2_next : (((kz + 2 : ℕ) : ℝ) - ((kz + 1 : ℕ) : ℝ)) * a = a := by push_cast; ring
+  dsimp [u_grid]
+  simp only [h0_prev, h0_next, h1_prev, h1_next, h2_prev, h2_next,
+    sub_self, zero_mul, zero_smul, add_zero, add_sub_cancel_left, sub_sub_cancel_left]
+  ring
+
+omit [DecidableEq N] in
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Spherical in
+/-- 3D Spherical-Coordinate Harmonic Radial Reduction (`Δ_3D (r Φ) = 0` \(\implies \Phi(r) = -2M_\phi/r\))**:
+    In `PhyslibAlpha`'s spherical coordinate chart `SpaceTime 3` (`(t, r, θ, φ)` where
+    `radius y = y (Sum.inr 0)`), the 3D radial Laplace operator `(1/r) ∂_r² (r ψ(r)) = 0`
+    is `SpaceTime.spatialLaplacian (fun y : SpaceTime 3 => radius y * ψ (radius y)) x = 0`.
+    Proves directly from `SpaceTime.spatialLaplacian` (with zero `√(x² + y² + z²)` boilerplate
+    and zero 1D ODE postulated!) that `(r² ψ'(r))' = 0`, constructing `HarmonicElectroVorticityField`
+    and deriving `ψ(r) = -2 M_φ / r`! -/
+theorem radial_spatialLaplacian_zero_derives_newtonian_potential
+    (ω : N → ℝ) (κ : N → N → ℝ) (ϕ : Trajectory N) (t Ω : ℝ)
+    (ψ : ℝ → ℝ) (hψ : ContDiff ℝ 2 ψ)
+    (h_laplacian_zero : ∀ x : SpaceTime 3, 0 < radius x →
+      SpaceTime.spatialLaplacian (fun y : SpaceTime 3 => radius y * ψ (radius y)) x = 0)
+    (hψ_norm : ψ 1 = -2 * ∑ i, ϕ t i)
+    (hψ'_norm : _root_.deriv ψ 1 = 2 * ∑ i, ϕ t i)
+    (hQ_zero : ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω = 0) :
+    HarmonicElectroVorticityField ω κ ϕ t Ω (_root_.deriv ψ) ψ (fun _ => 0) ∧
+    (∀ r : ℝ, 0 < r → ψ r = -2 * (∑ i, ϕ t i) / r) := by
+  have hψ1 : Differentiable ℝ ψ := hψ.differentiable (by norm_num)
+  have hψ' : ContDiff ℝ 1 (_root_.deriv ψ) :=
+    ((contDiff_succ_iff_deriv (n := 1)).mp hψ).2.2
+  have hψ'1 : Differentiable ℝ (_root_.deriv ψ) := hψ'.differentiable (by norm_num)
+  have h_radial_ode : ∀ r : ℝ, 0 < r → HasDerivAt (fun s => s ^ 2 * _root_.deriv ψ s) 0 r := by
+    intro r hr
+    let x_r : SpaceTime 3 := r • Lorentz.Vector.basis (Sum.inr 0)
+    have h_xr0 : radius x_r = r := by
+      change x_r (Sum.inr 0) = r
+      dsimp [x_r]
+      simp [Lorentz.Vector.basis_apply]
+    have h_lap := h_laplacian_zero x_r (h_xr0 ▸ hr)
+    let g_rad : ℝ → ℝ := fun s => s * ψ s
+    have hg_diff : Differentiable ℝ g_rad := differentiable_id.mul hψ1
+    have hg_d1 : _root_.deriv g_rad = fun s => ψ s + s * _root_.deriv ψ s := by
+      ext s
+      have hd := (hasDerivAt_id s).fun_mul (hψ1.differentiableAt.hasDerivAt)
+      simpa [g_rad] using hd.deriv
+    have hg_d1_diff : Differentiable ℝ (_root_.deriv g_rad) := by
+      rw [hg_d1]
+      exact hψ1.add (differentiable_id.mul hψ'1)
+    have hg_d2 : _root_.deriv (_root_.deriv g_rad) r =
+        2 * _root_.deriv ψ r + r * _root_.deriv (_root_.deriv ψ) r := by
+      rw [hg_d1]
+      have hd := (hψ1.differentiableAt.hasDerivAt).fun_add
+        ((hasDerivAt_id r).fun_mul (hψ'1.differentiableAt.hasDerivAt))
+      have hd_eq : _root_.deriv (fun s => ψ s + s * _root_.deriv ψ s) r =
+          _root_.deriv ψ r + (1 * _root_.deriv ψ r + r * _root_.deriv (_root_.deriv ψ) r) :=
+        hd.deriv
+      linarith
+    have h_first : ∀ (k : Fin 3) (y : SpaceTime 3),
+        ∂_ (Sum.inr k) (fun z : SpaceTime 3 => radius z * ψ (radius z)) y =
+          if k = 0 then _root_.deriv g_rad (y (Sum.inr 0)) else 0 := by
+      intro k y
+      change ∂_ (Sum.inr k) (fun z : SpaceTime 3 => g_rad (z (Sum.inr 0))) y = _
+      rw [SpaceTime.deriv_comp_coord g_rad (_root_.deriv g_rad (y (Sum.inr 0))) (Sum.inr 0) y
+        hg_diff.differentiableAt.hasDerivAt (Sum.inr k)]
+      fin_cases k <;> simp
+    have h_d0 : ∂_ (Sum.inr 0) (∂_ (Sum.inr 0) (fun z : SpaceTime 3 => radius z * ψ (radius z))) x_r =
+        _root_.deriv (_root_.deriv g_rad) r := by
+      have h_fn : ∂_ (Sum.inr 0) (fun z : SpaceTime 3 => radius z * ψ (radius z)) =
+          fun y : SpaceTime 3 => _root_.deriv g_rad (y (Sum.inr 0)) :=
+        funext fun y => by simp [h_first 0 y]
+      rw [h_fn, SpaceTime.deriv_comp_coord (_root_.deriv g_rad)
+        (_root_.deriv (_root_.deriv g_rad) (x_r (Sum.inr 0))) (Sum.inr 0) x_r
+        hg_d1_diff.differentiableAt.hasDerivAt (Sum.inr 0)]
+      have hx0 : x_r (Sum.inr 0) = r := h_xr0
+      simp [hx0]
+    have h_d1 : ∂_ (Sum.inr 1) (∂_ (Sum.inr 1) (fun z : SpaceTime 3 => radius z * ψ (radius z))) x_r = 0 := by
+      have h_fn : ∂_ (Sum.inr 1) (fun z : SpaceTime 3 => radius z * ψ (radius z)) = fun _ => 0 :=
+        funext fun y => by simp [h_first 1 y]
+      rw [h_fn, SpaceTime.deriv_const_at]
+    have h_d2 : ∂_ (Sum.inr 2) (∂_ (Sum.inr 2) (fun z : SpaceTime 3 => radius z * ψ (radius z))) x_r = 0 := by
+      have h_fn : ∂_ (Sum.inr 2) (fun z : SpaceTime 3 => radius z * ψ (radius z)) = fun _ => 0 :=
+        funext fun y => by simp [h_first 2 y]
+      rw [h_fn, SpaceTime.deriv_const_at]
+    simp only [SpaceTime.spatialLaplacian, Fin.sum_univ_three, h_d0, h_d1, h_d2, add_zero, hg_d2] at h_lap
+    have hd_prod : HasDerivAt (fun s : ℝ => s ^ 2 * _root_.deriv ψ s)
+        ((2 * r) * _root_.deriv ψ r + r ^ 2 * _root_.deriv (_root_.deriv ψ) r) r := by
+      have hp : HasDerivAt (fun s : ℝ => s ^ 2) (2 * r) r := by
+        simpa using hasDerivAt_pow 2 r
+      simpa using hp.fun_mul hψ'1.differentiableAt.hasDerivAt
+    convert hd_prod using 1
+    nlinarith
+  let hf : HarmonicElectroVorticityField ω κ ϕ t Ω (_root_.deriv ψ) ψ (fun _ => 0) := {
+    hg_flux := h_radial_ode
+    hg_norm := by simpa using hψ'_norm
+    hΦ_deriv := fun r _ => hψ1.differentiableAt.hasDerivAt
+    hΦ_norm := hψ_norm
+    hE_flux := fun r _ => by simpa using hasDerivAt_const r (0 : ℝ)
+    hE_norm := by simp [hQ_zero]
+  }
+  refine ⟨hf, fun r hr => ?_⟩
+  exact (vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 (_root_.deriv ψ) ψ (fun _ => 0) hf r hr).2.2.1
+
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.StaticDiagonal GeneralRelativity.Metrics.Spherical in
+/-- **Hypothesis-Reduced Schwarzschild Capstone (Zero Postulated 1D ODE / Zero `HarmonicElectroVorticityField` Input)**:
+    Replaces the postulated 1D ODE `HarmonicElectroVorticityField` with the 3D spherical-coordinate
+    Laplace equation `SpaceTime.spatialLaplacian (fun y => radius y * ψ (radius y)) x = 0`
+    (the continuum limit of `cubicLatticeCoupling3D` via `kuramoto_3d_lattice_continuum_spatialLaplacian_limit`),
+    invokes `radial_spatialLaplacian_zero_derives_newtonian_potential` to synthesize `HarmonicElectroVorticityField`
+    automatically, and recovers `PhyslibAlpha`'s full `schwarzschild M_phi` metric, inverse metric,
+    and vacuum Ricci/Einstein equations! -/
+theorem pmad_emergent_spherical_laplacian_recovers_upstream_schwarzschild
+    {lambda_s : ℝ} (ω : N → ℝ) (κ : N → N → ℝ) (ϕ : Trajectory N)
+    (split : CovariantTangentSplitting κ ϕ lambda_s)
+    (α t Ω : ℝ) (ψ : ℝ → ℝ) (hψ : ContDiff ℝ 2 ψ)
+    (h_laplacian_zero : ∀ x : SpaceTime 3, 0 < radius x →
+      SpaceTime.spatialLaplacian (fun y : SpaceTime 3 => radius y * ψ (radius y)) x = 0)
+    (hψ_norm : ψ 1 = -2 * ∑ i, ϕ t i)
+    (hψ'_norm : _root_.deriv ψ 1 = 2 * ∑ i, ϕ t i)
+    (hQ_zero : ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω = 0)
+    (h_stiff_potential : ∀ x : SpaceTime 3, 0 < radius x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t = 1 + ψ (radius x)) :
+    let M_phi : ℝ := ∑ i, ϕ t i
+    let f : ℝ → ℝ := fun r => 1 + ψ r
+    let g_pmad := pmadSphericalCoordinateMetric f
+    let g_schw := toCoordinateMetric (schwarzschild M_phi)
+    (M_phi ≠ 0 → pointAt (4 * M_phi) (Real.pi / 2) ∈ regular (schwarzschild M_phi)) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t = 1 - 2 * M_phi / radius x) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      g_pmad.gComp x (Sum.inr 0) (Sum.inr 0) =
+        (MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t)⁻¹) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3), g_pmad.gComp x μ ν = g_schw.gComp x μ ν) ∧
+    (∀ x : SpaceTime 3, 0 < radius x →
+      ∀ (μ ν : Fin 1 ⊕ Fin 3), g_pmad.ginvComp x μ ν = g_schw.ginvComp x μ ν) ∧
+    (∀ x ∈ regular (schwarzschild M_phi), ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.ricciComp x σ ν = 0) ∧
+    (∀ x ∈ regular (schwarzschild M_phi), ∀ {σ ν : Fin 1 ⊕ Fin 3}, σ ≠ ν → g_schw.einsteinComp x σ ν = 0) := by
+  obtain ⟨hf, _⟩ := radial_spatialLaplacian_zero_derives_newtonian_potential
+    ω κ ϕ t Ω ψ hψ h_laplacian_zero hψ_norm hψ'_norm hQ_zero
+  exact pmad_emergent_spherical_profile_recovers_upstream_schwarzschild
+    ω κ ϕ split α t Ω (_root_.deriv ψ) ψ hf h_stiff_potential
+
+
+open scoped SpaceTime in
 open GeneralRelativity GeneralRelativity.Metrics.Linearized in
 /-- Traveling Phase Wave Solution to the Relativistic d'Alembertian (`□ f(t - z) = 0`):
     Proves that for any `C²` traveling phase wave `f : ℝ → ℝ`, the spacetime phase field
@@ -4464,7 +4737,6 @@ theorem pmad_unified_emergent_gravity_witness:
       zero_lt_one le_rfl (by norm_num) (fun _ => by dsimp [ρ_spec]; norm_num)
       intervalIntegrable_const h_int_rg h_int_rg h_ir_dim 1 1
   exact ⟨1, 1, rfl, rfl, h_dal, h_lor, h_newt_dal, by simpa using h_sak_eh⟩
-
 
 end PMADLean.PhyslibBridge
 
