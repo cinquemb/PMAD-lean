@@ -2079,7 +2079,7 @@ theorem laurent_shielded_mutation_invariant
     have h_coeff : (LaurentPolynomial.C M).coeff = Finsupp.single (0 : ℤ) M := by
       ext n
       rw [LaurentPolynomial.C_apply]
-      simp [Finsupp.single_apply, eq_comm]
+      simp [Finsupp.single_apply]
     dsimp [laurent_seed_envelope]
     rw [h_coeff, Finsupp.sum_single_index (by simp)]
     simp [abs_of_nonneg hM_nonneg]

@@ -11,8 +11,8 @@ An open-source mathematical repository containing the formal machine-checked ver
 This library codifies the theoretical foundations presented in the companion manuscript, demonstrating that classical metric spacetime geometry, emergent effective force fields, and quantum measurement statistics (the Born rule) arise natively as reductions of non-autonomous phase-space attractor selection rather than fundamental postulates.
 
 ## Repository Status
-* **Toolchain Snapshot:** `v4.36.0` (Aligned with Mathlib's modular infrastructure)
-* **Compilation Status:** 100% Successful Pass (`11,891 jobs built clean`)
+* **Toolchain Snapshot:** `v4.37.0` (Aligned with Mathlib's modular infrastructure)
+* **Compilation Status:** 100% Successful Pass (`12,006 jobs built clean`)
 * **Logical Cloture:** Fully mathematically closed without placeholders (`sorry`-free core)
 
 ## Automated Kernel Smuggling & Axiom Audit (`scripts/audit_smuggling.lean`)
