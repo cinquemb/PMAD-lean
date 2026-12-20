@@ -166,21 +166,16 @@ omit [Fintype N] [DecidableEq N] in
 theorem cross_dimensional_resonance_modulation
     (ω_vis : N → ℝ) (ϕ_hid : N → ℝ) (i j k : N)
     (κ : ℝ) (hκ : 0 < κ) (R : N → N → ℝ) (hR : UbiquitousResonance N R)
-    (h_force_j : EmergentEffectiveForce
-      (fun v' (ϕ_h : N → ℝ) => DynamicSpatialAdjacency (fun _ _ => κ) R v' j * ϕ_h j) ϕ_hid i =
-      DynamicSpatialAdjacency (fun _ _ => κ) R i j * ϕ_hid i)
-    (h_force_k : EmergentEffectiveForce
-      (fun v' (ϕ_h : N → ℝ) => DynamicSpatialAdjacency (fun _ _ => κ) R v' k * ϕ_h j) ϕ_hid i =
-      DynamicSpatialAdjacency (fun _ _ => κ) R i k * ϕ_hid i)
     (h_res : R i j > R i k)
-    (h_ϕ : ϕ_hid i > 0) :
+    (h_ϕ : ϕ_hid j > 0) :
     VisibleSubmanifoldEvolution ω_vis
       (fun v => EmergentEffectiveForce
         (fun v' (ϕ_h : N → ℝ) => DynamicSpatialAdjacency (fun _ _ => κ) R v' j * ϕ_h j) ϕ_hid v) 0 i >
     VisibleSubmanifoldEvolution ω_vis
       (fun v => EmergentEffectiveForce
         (fun v' (ϕ_h : N → ℝ) => DynamicSpatialAdjacency (fun _ _ => κ) R v' k * ϕ_h j) ϕ_hid v) 0 i :=
-  resonance_modulation_of_manifold_evolution ω_vis ϕ_hid i j k κ hκ R hR h_force_j h_force_k h_res h_ϕ
+  resonance_modulation_of_manifold_evolution ω_vis ϕ_hid i j k κ hκ R hR h_res h_ϕ
+
 
 /-- Direct bridge to `Incompleteness.visible_submanifold_decoupling_limit`:
     when cross-dimensional interaction from auxiliary-dimension modes `Nhid` (`D_A ≠ 4`)

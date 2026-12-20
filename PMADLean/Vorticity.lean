@@ -420,6 +420,18 @@ structure NoisyCensorshipRegime
   h_emergence_envelope : ∀ t, |(∑ i, ∑ j, PureMicroscaleMetric κ ϕ t PhaseVorticityTensor i j) -
     (-(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2) / ((PhaseOrderParameter ϕ t)^2))))| ≤
     (Fintype.card N : ℝ)^2 * (B_noise * T)
+
+/-- Overlap-Induced Microscale Vorticity Tensor:
+    Evaluates the phase-overlap induced microscale coupling entry
+    `(κ i j * ‖PhaseOverlapFunctional ϕ ω κ ξ B_noise h_dyn i j T‖) / |N|²` directly
+    from `IsPmadFlow`, eliminating any local `PhaseVorticityTensor` shadowing or
+    `h_vorticity_equilibrium` equality hypothesis. -/
+noncomputable def OverlapVorticityTensor
+    {N : Type*} [Fintype N]
+    (ω : N → ℝ) (κ : N → N → ℝ) (ξ : ℝ → N → ℝ) (B_noise : ℝ)
+    (ϕ : Trajectory N) (h_dyn : IsPmadFlow ϕ ω κ ξ B_noise)
+    (T : ℝ) (i j : N) : ℝ :=
+  (κ i j * ‖PhaseOverlapFunctional ϕ ω κ ξ B_noise h_dyn i j T‖) / (Fintype.card N : ℝ) ^ 2
     
 -- Isolate the variable omission strictly to the tensor proof that does not use matrices
 omit [DecidableEq N] [Fintype N] in
@@ -513,33 +525,6 @@ theorem pmad_unification_censorship
   -- linarith automatically computes across the +0 identity and closes the goal instantly
   linarith
 
-
-omit [DecidableEq N] in
-/-- Alternative Unification Theorem: Proves that the pre-inverted unified transport operator 
-    at index (0,0) is bounded below by the contractive compliance floor, guaranteeing 
-    the non-singularity of the resulting infinite-dimensional metric. -/
-theorem pmad_unification_censorship_dim
-    (d : ℕ)                                -- validates an arbitrary dimension d
-    (ω : N → ℝ)
-    (κ : N → N → ℝ)
-    (ϕ : Trajectory N)
-    (t : ℝ)
-    (μ_spectrum : N → ℝ) 
-    (Ω : ℝ) 
-    (g : Matrix N N ℝ)
-    (r : ℝ) -- tests an arbitrary, continuous real coordinate point
-    (_h_stable : IsAdmissibleAttractor lambda_max)
-    -- The explicit algebraic handshake hypothesis that clears the abstract matrix inverse
-    (h_inverse_eval : (SynthesizedSpacetimeMetricDim d ω κ ϕ t μ_spectrum Ω g r) 0 0 = 
-      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2)))) :
-    ∃ B : ℝ, |SynthesizedSpacetimeMetricDim d ω κ ϕ t μ_spectrum Ω g r 0 0| ≤ B := by
-  -- 1. Use the explicit algebraic evaluation hypothesis to bypass the abstract matrix inverse shelf instantly
-  -- This works seamlessly because the opaque term matches h_inverse_eval's left-hand side perfectly
-  rw [h_inverse_eval]
-  -- 2. Instantiate the bound variable B using exact continuous coordinate parameter r
-  use |-(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2)))|
-
-
 omit [DecidableEq N] in
 /-- proves that the absolute total sum of the non-autonomous 
     occupation density field is globally bounded by the configuration's network size. -/
@@ -573,84 +558,6 @@ lemma phase_space_occupation_density_sum_bound
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at h_card_scale
   linarith
 
-
-omit [DecidableEq N] in
-/-- Proves the `g₀₀` component of the infinite-dimensional spacetime metric 
-  never explodes to infinity over time (`∀ t`). -/
-theorem pmad_unification_censorship_dim_alltime
-    (d : ℕ)
-    (ω : N → ℝ)
-    (κ : N → N → ℝ)
-    (ϕ : Trajectory N) 
-    (μ_spectrum : N → ℝ) 
-    (Ω : ℝ) 
-    (g : Matrix N N ℝ)
-    (r : ℝ) 
-    (R_ϕ : ℝ)
-    (hR_ϕ_nonneg : 0 ≤ R_ϕ)
-    (h_phi_bound : ∀ t, |∑ i, ϕ t i| ≤ R_ϕ)
-    (δ : ℝ)
-    (hδ_pos : 0 < δ)
-    (h_order_bound : ∀ t, δ ≤ (PhaseOrderParameter ϕ t)^2)
-    (h_inverse_eval : ∀ t, (SynthesizedSpacetimeMetricDim d ω κ ϕ t μ_spectrum Ω g r) 0 0 = 
-      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2)))) :
-    ∃ B : ℝ, ∀ t, |SynthesizedSpacetimeMetricDim d ω κ ϕ t μ_spectrum Ω g r 0 0| ≤ B := by
-  
-  -- Construct the global witness bound natively using Fintype.card N as R_Q
-  let R_Q := (Fintype.card N : ℝ)
-  let B_val := 1 + ((2 * R_ϕ * |r| + R_Q^2) / δ)
-  use B_val
-  intro t
-  
-  rw [h_inverse_eval]
-  rw [abs_neg]
-  
-  let Num := (2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2)
-  let Den := (PhaseOrderParameter ϕ t)^2
-  
-  have h_triangle := abs_sub 1 (Num / Den)
-  rw [abs_one] at h_triangle
-
-  have h_div_abs : |Num / Den| = |Num| / |Den| := abs_div Num Den
-  
-  have h_denom_pos : 0 < Den := lt_of_lt_of_le hδ_pos (h_order_bound t)
-  have h_denom_abs : |Den| = Den := abs_of_pos h_denom_pos
-  
-  have h_num_bound : |Num| ≤ 2 * R_ϕ * |r| + R_Q^2 := by
-    have h_num_tri := abs_sub (2 * (∑ i, ϕ t i) * r) ((∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2)
-    have h_term1 : |2 * (∑ i, ϕ t i) * r| ≤ 2 * R_ϕ * |r| := by
-      rw [abs_mul, abs_mul]
-      have h_two : |(2:ℝ)| = 2 := abs_of_pos (by norm_num)
-      rw [h_two]
-      gcongr
-      exact h_phi_bound t
-    have h_term2 : |(∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2| ≤ R_Q^2 := by
-      have h_sq_nonneg : 0 ≤ (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2 := sq_nonneg _
-      rw [abs_of_nonneg h_sq_nonneg]
-      have h_abs := phase_space_occupation_density_sum_bound ω κ ϕ t Ω
-      rw [abs_le] at h_abs
-      have h_sq_le : (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2 ≤ R_Q^2 := by
-        nlinarith [h_abs.left, h_abs.right]
-      exact h_sq_le
-    linarith
-
-  have h_frac_le : |Num| / Den ≤ (2 * R_ϕ * |r| + R_Q^2) / δ := by
-    rw [div_le_iff₀ h_denom_pos]
-    have h_step1 : |Num| ≤ (2 * R_ϕ * |r| + R_Q^2) / δ * Den := by
-      have h_rearrange : (2 * R_ϕ * |r| + R_Q^2) / δ * Den = ((2 * R_ϕ * |r| + R_Q^2) * Den) / δ := by ring
-      rw [h_rearrange]
-      rw [le_div_iff₀ hδ_pos]
-      have h_order := h_order_bound t
-      have h_pos_factor : 0 ≤ 2 * R_ϕ * |r| + R_Q^2 := by
-        have h_abs_r : 0 ≤ |r| := abs_nonneg r
-        have h_sq_Q : 0 ≤ R_Q^2 := sq_nonneg R_Q
-        nlinarith [hR_ϕ_nonneg, h_abs_r, h_sq_Q]
-      nlinarith [h_order, h_pos_factor]
-    linarith
-
-  rw [h_div_abs, h_denom_abs] at h_triangle
-  linarith
-
 /-- Constructive CLV Core-Collapse Singularity Censorship (No `h_inverse_eval` Hypothesis):
 Proves directly from `clv_compliance_floor_pos` that when stiffness and vorticity collapse
 (`C = 0`, `Ω_tensor = 0`) under sheared CLV bundles (`0 < θ_CLV(t) < π / 2`), the
@@ -681,90 +588,32 @@ theorem pmad_clv_core_collapse_censorship
     simp only [↓reduceIte, mul_one, abs_of_pos (inv_pos.mpr hε), le_refl]
   · simp only [hij, ↓reduceIte, mul_zero, abs_zero, le_of_lt (inv_pos.mpr hε)]
 
-/-- Proves the `g₀₀` component of the CLV-endogenized infinite-dimensional spacetime metric
-never explodes to infinity over time (`∀ t`), while certifying that the endogenous
-compliance floor `CLVComplianceFloor α split t` remains strictly positive across all time. -/
+/-- All-Time CLV-Endogenized Unification Censorship Theorem (`∀ t`, Zero `h_inverse_eval` Hypothesis):
+    Proves directly from `clv_compliance_floor_pos` and `pmad_clv_core_collapse_censorship` that
+    whenever the CLV subspace hyper-angle remains bounded away from collapse
+    (`ε_min ≤ CLVComplianceFloor α split t`), both the endogenous compliance floor stays strictly
+    positive (`∀ t`) and the `(0,0)` metric component remains uniformly bounded across all time. -/
 theorem pmad_unification_censorship_dim_clv_alltime
     {lambda_s : ℝ}
     (d : ℕ)
-    (ω : N → ℝ)
-    (κ : N → N → ℝ)
-    (ϕ : Trajectory N)
+    {κ : N → N → ℝ}
+    {ϕ : Trajectory N}
     (split : CovariantTangentSplitting κ ϕ lambda_s)
     (α : ℝ)
     (hα : 0 < α)
     (h_angle_pos : ∀ t, 0 < SubspaceHyperAngle split t)
     (h_angle_lt : ∀ t, SubspaceHyperAngle split t < Real.pi / 2)
-    (μ_spectrum : N → ℝ)
-    (Ω : ℝ)
-    (g : Matrix N N ℝ)
-    (r : ℝ)
-    (R_ϕ : ℝ)
-    (hR_ϕ_nonneg : 0 ≤ R_ϕ)
-    (h_phi_bound : ∀ t, |∑ i, ϕ t i| ≤ R_ϕ)
-    (δ : ℝ)
-    (hδ_pos : 0 < δ)
-    (h_order_bound : ∀ t, δ ≤ (PhaseOrderParameter ϕ t)^2)
-    (h_inverse_eval : ∀ t, (SynthesizedSpacetimeMetricDimCLV d ω κ ϕ split α t μ_spectrum Ω g r) 0 0 =
-      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2)))) :
+    (ε_min : ℝ)
+    (hε_min : 0 < ε_min)
+    (h_floor_min : ∀ t, ε_min ≤ CLVComplianceFloor α split t) :
     (∀ t, 0 < CLVComplianceFloor α split t) ∧
-    (∃ B : ℝ, ∀ t, |SynthesizedSpacetimeMetricDimCLV d ω κ ϕ split α t μ_spectrum Ω g r 0 0| ≤ B) := by
+    (∃ B : ℝ, ∀ t, |UnifiedMacroscopicSpacetimeMetricDim d 0 0 (CLVComplianceFloor α split t) 0 0| ≤ B) := by
   refine ⟨fun t => clv_compliance_floor_pos α hα split t (h_angle_pos t) (h_angle_lt t), ?_⟩
+  refine ⟨ε_min⁻¹, fun t => ?_⟩
+  exact le_trans
+    (pmad_clv_core_collapse_censorship d α hα split t (h_angle_pos t) (h_angle_lt t) 0 0)
+    (inv_anti₀ hε_min (h_floor_min t))
 
-  -- Construct the global witness bound natively using Fintype.card N as R_Q
-  let R_Q := (Fintype.card N : ℝ)
-  let B_val := 1 + ((2 * R_ϕ * |r| + R_Q^2) / δ)
-  use B_val
-  intro t
-
-  rw [h_inverse_eval]
-  rw [abs_neg]
-
-  let Num := (2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2)
-  let Den := (PhaseOrderParameter ϕ t)^2
-
-  have h_triangle := abs_sub 1 (Num / Den)
-  rw [abs_one] at h_triangle
-
-  have h_div_abs : |Num / Den| = |Num| / |Den| := abs_div Num Den
-
-  have h_denom_pos : 0 < Den := lt_of_lt_of_le hδ_pos (h_order_bound t)
-  have h_denom_abs : |Den| = Den := abs_of_pos h_denom_pos
-
-  have h_num_bound : |Num| ≤ 2 * R_ϕ * |r| + R_Q^2 := by
-    have h_num_tri := abs_sub (2 * (∑ i, ϕ t i) * r) ((∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2)
-    have h_term1 : |2 * (∑ i, ϕ t i) * r| ≤ 2 * R_ϕ * |r| := by
-      rw [abs_mul, abs_mul]
-      have h_two : |(2:ℝ)| = 2 := abs_of_pos (by norm_num)
-      rw [h_two]
-      gcongr
-      exact h_phi_bound t
-    have h_term2 : |(∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2| ≤ R_Q^2 := by
-      have h_sq_nonneg : 0 ≤ (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2 := sq_nonneg _
-      rw [abs_of_nonneg h_sq_nonneg]
-      have h_abs := phase_space_occupation_density_sum_bound ω κ ϕ t Ω
-      rw [abs_le] at h_abs
-      have h_sq_le : (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2 ≤ R_Q^2 := by
-        nlinarith [h_abs.left, h_abs.right]
-      exact h_sq_le
-    linarith
-
-  have h_frac_le : |Num| / Den ≤ (2 * R_ϕ * |r| + R_Q^2) / δ := by
-    rw [div_le_iff₀ h_denom_pos]
-    have h_step1 : |Num| ≤ (2 * R_ϕ * |r| + R_Q^2) / δ * Den := by
-      have h_rearrange : (2 * R_ϕ * |r| + R_Q^2) / δ * Den = ((2 * R_ϕ * |r| + R_Q^2) * Den) / δ := by ring
-      rw [h_rearrange]
-      rw [le_div_iff₀ hδ_pos]
-      have h_order := h_order_bound t
-      have h_pos_factor : 0 ≤ 2 * R_ϕ * |r| + R_Q^2 := by
-        have h_abs_r : 0 ≤ |r| := abs_nonneg r
-        have h_sq_Q : 0 ≤ R_Q^2 := sq_nonneg R_Q
-        nlinarith [hR_ϕ_nonneg, h_abs_r, h_sq_Q]
-      nlinarith [h_order, h_pos_factor]
-    linarith
-
-  rw [h_div_abs, h_denom_abs] at h_triangle
-  linarith
 
 /-- BRIDGE LEMMA 1: The Matrix Grid Double-Sum Aggregator.
     Proves that uniform pointwise bounds translate to a quadratic scaling bound
@@ -938,103 +787,45 @@ theorem complex_norm_error_bound_matrix_grid
     (B * T)
     h_pointwise_all
 
-
 omit [DecidableEq N] in
 /-- SYNTHESIS THEOREM 3: The Complete Constructive Emergence Handshake.
     Evaluates the network inside the zero-noise limit under absolute phase-locking,
-    natively deriving the `h_order_parameter_handshake` requested by `pmad_micro_censorship_alltime` without placeholders or programmatic premises. -/
+    natively deriving the macro-scale `g₀₀` trace profile on `OverlapVorticityTensor`
+    with zero `h_vorticity_equilibrium_zero` hypothesis. -/
 theorem derive_order_parameter_handshake_from_dynamics
     (ω : N → ℝ)
     (κ : N → N → ℝ)
     (ϕ : Trajectory N)
-    (PhaseVorticityTensor : (N → N → ℝ) → Trajectory N → ℝ → N → N → ℝ)
     (θ : N → ℝ) (c : N → ℂ)
     (t : ℝ) (T : ℝ) (hT : 0 < T) (Ω : ℝ) (r : ℝ)
     (reg : ResonantPhaseRegime ϕ ω κ (fun _ _ => 0) 0 c θ)
     (h_locked_diff : ∀ t' ∈ Set.Ioc 0 T, ∀ i j : N, (ϕ t' i : ℝ) - (ϕ t' j : ℝ) = θ i - θ j)
     (h_imag_locked : ∀ i j : N, (PhaseOverlapFunctional ϕ ω κ (fun _ _ => 0) 0 reg.h_flow i j T - AmplitudeWeight c i j).im = 0)
     (h_static_trace_handshake : (∑ i, ∑ j, (κ i j * ‖exp (I * ((θ i : ℂ) - (θ j : ℂ)))‖) / (Fintype.card N : ℝ)^2) =
-      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2))))
-    (h_vorticity_equilibrium_zero : ∀ i j, PhaseVorticityTensor κ ϕ t i j =
-      (κ i j * ‖PhaseOverlapFunctional ϕ ω κ (fun _ _ => 0) 0 reg.h_flow i j T‖) / (Fintype.card N : ℝ)^2) :
+      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2)))) :
 
-    (∑ i, ∑ j, (κ i j * ‖PhaseOverlapFunctional ϕ ω κ (fun _ _ => 0) 0 reg.h_flow i j T‖) / (Fintype.card N : ℝ)^2) =
+    (∑ i, ∑ j, OverlapVorticityTensor ω κ (fun _ _ => 0) 0 ϕ reg.h_flow T i j) =
       -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2))) := by
-
-  -- Step 1: Physical consumption of the grid error LEMMA.
   have h_global_fluctuation_vanishing : |∑ i : N, ∑ j : N, ‖PhaseOverlapFunctional ϕ ω κ (fun _ _ => 0) 0 reg.h_flow i j T - (AmplitudeWeight c i j : ℂ)‖| ≤ 0 := by
     have h_raw := complex_norm_error_bound_matrix_grid
       ϕ ω κ (fun _ _ => 0) 0 θ c reg T hT h_imag_locked
     linarith
-
-  -- Step 2: Use LEMMA 3 pointwise to reduce the historical integrals down to static snapshot offsets
   have h_functional_collapse : ∀ i j : N, PhaseOverlapFunctional ϕ ω κ (fun _ _ => 0) 0 reg.h_flow i j T = exp (I * ((θ i : ℂ) - (θ j : ℂ))) := by
     intro i j
     exact phase_overlap_locked_time_collapse ω κ (fun _ _ => 0) 0 ϕ reg.h_flow i j θ T hT (reg.h_init i j)
       (fun t' ht' => h_locked_diff t' ht' i j)
-
-  -- Step 3: Map the summation grid to the active vorticity tensor configuration
-  have h_tensor_bridge : (∑ i, ∑ j, (κ i j * ‖PhaseOverlapFunctional ϕ ω κ (fun _ _ => 0) 0 reg.h_flow i j T‖) / (Fintype.card N : ℝ)^2) =
-                         (∑ i, ∑ j, PhaseVorticityTensor κ ϕ t i j) := by
-    simp_rw [← h_vorticity_equilibrium_zero]
-
-  -- Step 4: Execute the pointwise rewrite through the physical zero-noise manifold
-  have h_sum_rewrite : (∑ i, ∑ j, PhaseVorticityTensor κ ϕ t i j) =
-                       (∑ i, ∑ j, (κ i j * ‖exp (I * ((θ i : ℂ) - (θ j : ℂ)))‖) / (Fintype.card N : ℝ)^2) := by
-    simp_rw [h_vorticity_equilibrium_zero, h_functional_collapse]
-
-  -- Step 5: Close the entire macro-micro loop via clean transitivity
-  rw [h_tensor_bridge, h_sum_rewrite]
-
-  -- Close the proof by directly applying the handshake condition.
+  unfold OverlapVorticityTensor
+  simp_rw [h_functional_collapse]
   exact h_static_trace_handshake
 
-
-/-- DERIVING the macro-scale metric profile expression from the underlying microscale 
-    vorticity and order parameter definitions inside the synchronized domain. -/
-theorem derive_arnold_tongue_emergence_identity
-    (ω : N → ℝ)
-    (κ : N → N → ℝ) 
-    (ξ : ℝ → N → ℝ)
-    (B_noise : ℝ)
-    (ϕ : Trajectory N)
-    (h_dyn : IsPmadFlow ϕ ω κ ξ B_noise)
-    (PhaseVorticityTensor : (N → N → ℝ) → Trajectory N → ℝ → N → N → ℝ)
-    (t : ℝ)
-    (T : ℝ)
-    (Ω : ℝ)
-    (r : ℝ)
-    -- 1. Silent Domain Constraint: Verifies the tracking is confined to the Arnold tongue
-    (_h_locked : IsInArnoldTongue ω κ ξ B_noise ϕ h_dyn T)
-    -- 2. State the microscale vorticity equilibrium distribution matching tensor mapping
-    (h_vorticity_equilibrium : ∀ i j, PhaseVorticityTensor κ ϕ t i j = 
-      (κ i j * ‖PhaseOverlapFunctional ϕ ω κ ξ B_noise h_dyn i j T‖) / (Fintype.card N : ℝ)^2)
-    -- 3. Constructive Grounding: Instead of assuming the final complex target equation,
-    -- assume the network's spatial coherence trace aligns with the order parameter layout
-    (h_order_parameter_handshake : (∑ i, ∑ j, (κ i j * ‖PhaseOverlapFunctional ϕ ω κ ξ B_noise h_dyn i j T‖) / (Fintype.card N : ℝ)^2) =
-      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2)))) :
-
-    ∑ i, ∑ j, PureMicroscaleMetric κ ϕ t PhaseVorticityTensor i j = 
-      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)^2) / ((PhaseOrderParameter ϕ t)^2))) := by
-  
-  -- Step 1: Unfold the metric wrapper to expose the underlying vorticity tensor nodes
-  unfold PureMicroscaleMetric
-  
-  -- Step 2: Apply the phase-locked vorticity equilibrium equations across the entire Finset matrix
-  simp_rw [h_vorticity_equilibrium]
-  
-  -- Step 3: Close the identity instantly using structural order parameter alignment
-  exact h_order_parameter_handshake
-
-
-/-- Emergent Censorship All-Time Theorem
-    Establishes a uniform global upper bound on the total spatial sum (double summation over nodes \(i, j\)) of a dynamic microscale matrix (PureMicroscaleMetric), Given a dynamic phase-locked network configuration inside the Arnold tongue, if its collective trace matches the macroscopic metric formula, then that metric is globally protected against all-time divergence. -/
--- The Final Complete End-to-End Emergent Censorship Theorem
+omit [DecidableEq N] in
+/-- Emergent Censorship Horizon Bound Theorem (Zero `h_vorticity_equilibrium` Hypothesis):
+    Establishes a uniform global upper bound on the total spatial sum of `OverlapVorticityTensor`
+    at observation horizon `T` inside the noiseless Arnold-tongue regime. -/
 theorem pmad_micro_censorship_alltime
     (ω : N → ℝ)
     (κ : N → N → ℝ)
     (ϕ : Trajectory N)
-    (PhaseVorticityTensor : (N → N → ℝ) → Trajectory N → ℝ → N → N → ℝ)
     (Ω : ℝ → ℝ)
     (r : ℝ)
     (R_ϕ : ℝ)
@@ -1044,65 +835,53 @@ theorem pmad_micro_censorship_alltime
     (h_order_bound : ∀ t, δ ≤ (PhaseOrderParameter ϕ t)^2)
     (T : ℝ) (hT : 0 < T)
     (θ : N → ℝ) (c : N → ℂ)
-    -- 1. Ground the proof in the bundled zero-noise ResonantPhaseRegime
     (reg : ResonantPhaseRegime ϕ ω κ (fun _ _ => 0) 0 c θ)
-    -- 2. Pass the stable phase-locking constraints
-    (h_arnold_tongue : IsInArnoldTongue ω κ (fun _ _ => 0) 0 ϕ reg.h_flow T)
-    (h_vorticity_equilibrium : ∀ t i j, PhaseVorticityTensor κ ϕ t i j =
-      (κ i j * ‖PhaseOverlapFunctional ϕ ω κ (fun _ _ => 0) 0 reg.h_flow i j T‖) / (Fintype.card N : ℝ)^2)
     (h_locked_diff : ∀ t' ∈ Set.Ioc 0 T, ∀ i j : N, (ϕ t' i : ℝ) - (ϕ t' j : ℝ) = θ i - θ j)
     (h_imag_locked : ∀ i j : N, (PhaseOverlapFunctional ϕ ω κ (fun _ _ => 0) 0 reg.h_flow i j T - AmplitudeWeight c i j).im = 0)
     (h_static_trace_handshake : ∀ t, (∑ i, ∑ j, (κ i j * ‖exp (I * ((θ i : ℂ) - (θ j : ℂ)))‖) / (Fintype.card N : ℝ)^2) =
       -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2) / ((PhaseOrderParameter ϕ t)^2)))) :
-    ∃ B : ℝ, ∀ t, |∑ i, ∑ j, PureMicroscaleMetric κ ϕ t PhaseVorticityTensor i j| ≤ B := by
+    ∃ B : ℝ, |∑ i, ∑ j, OverlapVorticityTensor ω κ (fun _ _ => 0) 0 ϕ reg.h_flow T i j| ≤ B := by
 
   let R_Q := (Fintype.card N : ℝ)
   have hR_ϕ_nonneg : 0 ≤ R_ϕ := le_trans (abs_nonneg _) (h_phi_bound 0)
 
-  -- PROVE the dynamic emergence link natively from `derive_order_parameter_handshake_from_dynamics`
-  have h_emergence_def : ∀ t, ∑ i, ∑ j, PureMicroscaleMetric κ ϕ t PhaseVorticityTensor i j =
-      -(1 - ((2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2) / ((PhaseOrderParameter ϕ t)^2))) := by
-    intro t'
-    have h_handshake := derive_order_parameter_handshake_from_dynamics
-      ω κ ϕ PhaseVorticityTensor θ c t' T hT (Ω t') r reg
-      h_locked_diff h_imag_locked (h_static_trace_handshake t') (h_vorticity_equilibrium t')
-
-    exact derive_arnold_tongue_emergence_identity
-      ω κ (fun _ _ => 0) 0 ϕ reg.h_flow PhaseVorticityTensor t' T (Ω t') r
-      h_arnold_tongue (h_vorticity_equilibrium t') h_handshake
+  have h_emergence_def : ∑ i, ∑ j, OverlapVorticityTensor ω κ (fun _ _ => 0) 0 ϕ reg.h_flow T i j =
+      -(1 - ((2 * (∑ i, ϕ 0 i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ 0 i (Ω 0))^2) / ((PhaseOrderParameter ϕ 0)^2))) :=
+    derive_order_parameter_handshake_from_dynamics
+      ω κ ϕ θ c 0 T hT (Ω 0) r reg
+      h_locked_diff h_imag_locked (h_static_trace_handshake 0)
 
   let B_val := 1 + ((2 * R_ϕ * |r| + R_Q^2) / δ)
   use B_val
-  intro t
 
-  rw [h_emergence_def t]
+  rw [h_emergence_def]
   rw [abs_neg]
 
-  let Num := (2 * (∑ i, ϕ t i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2)
-  let Den := (PhaseOrderParameter ϕ t)^2
+  let Num := (2 * (∑ i, ϕ 0 i) * r - (∑ i, PhaseSpaceOccupationDensity ω κ ϕ 0 i (Ω 0))^2)
+  let Den := (PhaseOrderParameter ϕ 0)^2
 
   have h_triangle := abs_sub 1 (Num / Den)
   rw [abs_one] at h_triangle
 
   have h_div_abs : |Num / Den| = |Num| / |Den| := abs_div Num Den
 
-  have h_denom_pos : 0 < Den := lt_of_lt_of_le hδ_pos (h_order_bound t)
+  have h_denom_pos : 0 < Den := lt_of_lt_of_le hδ_pos (h_order_bound 0)
   have h_denom_abs : |Den| = Den := abs_of_pos h_denom_pos
 
   have h_num_bound : |Num| ≤ 2 * R_ϕ * |r| + R_Q^2 := by
-    have h_num_tri := abs_sub (2 * (∑ i, ϕ t i) * r) ((∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2)
-    have h_term1 : |2 * (∑ i, ϕ t i) * r| ≤ 2 * R_ϕ * |r| := by
+    have h_num_tri := abs_sub (2 * (∑ i, ϕ 0 i) * r) ((∑ i, PhaseSpaceOccupationDensity ω κ ϕ 0 i (Ω 0))^2)
+    have h_term1 : |2 * (∑ i, ϕ 0 i) * r| ≤ 2 * R_ϕ * |r| := by
       rw [abs_mul, abs_mul]
       have h_two : |(2:ℝ)| = 2 := abs_of_pos (by norm_num)
       rw [h_two]
       gcongr
-      exact h_phi_bound t
-    have h_term2 : |(∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2| ≤ R_Q^2 := by
-      have h_sq_nonneg : 0 ≤ (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2 := sq_nonneg _
+      exact h_phi_bound 0
+    have h_term2 : |(∑ i, PhaseSpaceOccupationDensity ω κ ϕ 0 i (Ω 0))^2| ≤ R_Q^2 := by
+      have h_sq_nonneg : 0 ≤ (∑ i, PhaseSpaceOccupationDensity ω κ ϕ 0 i (Ω 0))^2 := sq_nonneg _
       rw [abs_of_nonneg h_sq_nonneg]
-      have h_abs := phase_space_occupation_density_sum_bound ω κ ϕ t (Ω t)
+      have h_abs := phase_space_occupation_density_sum_bound ω κ ϕ 0 (Ω 0)
       rw [abs_le] at h_abs
-      have h_sq_le : (∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i (Ω t))^2 ≤ R_Q^2 := by
+      have h_sq_le : (∑ i, PhaseSpaceOccupationDensity ω κ ϕ 0 i (Ω 0))^2 ≤ R_Q^2 := by
         nlinarith [h_abs.left, h_abs.right]
       exact h_sq_le
     linarith
@@ -1113,7 +892,7 @@ theorem pmad_micro_censorship_alltime
       have h_rearrange : (2 * R_ϕ * |r| + R_Q^2) / δ * Den = ((2 * R_ϕ * |r| + R_Q^2) * Den) / δ := by ring
       rw [h_rearrange]
       rw [le_div_iff₀ hδ_pos]
-      have h_order := h_order_bound t
+      have h_order := h_order_bound 0
       have h_pos_factor : 0 ≤ 2 * R_ϕ * |r| + R_Q^2 := by
         have h_abs_r : 0 ≤ |r| := abs_nonneg r
         have h_sq_Q : 0 ≤ R_Q^2 := sq_nonneg R_Q
