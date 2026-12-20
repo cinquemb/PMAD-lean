@@ -151,18 +151,6 @@ theorem spiral_shor_like_subexponential_bound (cfg : SpiralAlgoConfig) :
     rw [rpow_one]
     have h_poly_flat : (cfg.m : ℝ) ≤ (1 / log 2 + 3) * log (cfg.N : ℝ) := h_poly
     exact le_trans h_poly_flat h_exp_lower⟩
-
-/-- TRAJECTORY BRIDGE THEOREM:
-    Rigorously bridges continuous vector field flow (`IsPmadFlow`) over an arbitrary 
-    indexing node type `M` to a 1D discrete sampling array (`TimeSeriesSample`). -/
-theorem pmad_trajectory_discretization_bridge
-    {M : Type*} [Fintype M] (ϕ : Trajectory M) (ω : M → ℝ) (κ : M → M → ℝ) (ξ : ℝ → M → ℝ) (B : ℝ)
-    (_h_flow : IsPmadFlow ϕ ω κ ξ B) (i : M) (Δt : ℝ) (L : ℝ) (h_L : 0 ≤ L)
-    (h_lip : ∀ t₁ t₂, |ϕ t₁ i - ϕ t₂ i| ≤ L * |t₁ - t₂|)
-    (n : ℕ) (t : ℝ) (h_interval : t ∈ Set.Icc ((n : ℝ) * Δt) (((n + 1 : ℕ) : ℝ) * Δt)) :
-    |ϕ t i - TimeSeriesSample (fun t' => ϕ t' i) Δt n| ≤ L * Δt := by
-  exact data_pipeline_discretization_bound (fun t' => ϕ t' i) Δt L h_L h_lip n t h_interval
-
   
 /-- THE SYSTEM CONVERGENCE UNIFICATION THEOREM (The C-Theorem Variant):
     links discrete execution loop parameters directly to the 
@@ -338,17 +326,18 @@ theorem global_non_linear_lattice_convergence
   exact ⟨h_subexp, h_poly_exact⟩
 
 /-- THE STOCHASTIC GRADIENT DESCENT COMPLEXITY THEOREM:
-    Bridges Probabilty. closed-loop noise integration
+    Bridges Probability closed-loop noise integration and time-mesh discretization
     directly to the gradient descent optimization path over the physical lattice.
-    Forces the macroscopic Born probability noise floor 
-    and the continuous optimization contraction matrix to be evaluated in tandem,
-    proving that physical noise fluctuations cannot break the linear complexity bounds. -/
+    Forces the macroscopic Born probability noise floor, discrete time-step sampling
+    bound, and continuous optimization contraction matrix to be evaluated in tandem,
+    proving that physical noise fluctuations and finite time discretization cannot
+    break the linear complexity bounds. -/
 theorem stochastic_gradient_linearity
     {M : Type} [DecidableEq M] [Fintype M] (cfg : SpiralAlgoConfig)
     (ϕ : Trajectory M) (ω : M → ℝ) (κ : M → M → ℝ) (ξ : ℝ → M → ℝ) (B : ℝ)
     (i j : M) (θ : M → ℝ) (c : M → ℂ)
     (reg : ResonantPhaseRegime ϕ ω κ ξ B c θ)
-    (T : ℝ) (hT : 0 < T)
+    (T Δt : ℝ) (hT : 0 < T) (hΔt : 0 < Δt)
     (μ_spectrum : M → ℝ) (Ω : ℝ) (gradE : ℝ) (η : ℝ) (r : ℝ)
     (w : DualToneWaveform)
     (state_vec : MeanFieldState cfg.N) (J h0 h1 : ℝ)
@@ -357,29 +346,41 @@ theorem stochastic_gradient_linearity
     ∃ (_c_stochastic : ℝ),
       IsSubExponentiallyBounded (fun _ => executionStepCount cfg) cfg.N ∧
       executionStepCount cfg ≤ (1 / log 2 + 3) * log (cfg.N : ℝ) ∧
-
-      |MacroscopicBornProbability ϕ ω κ ξ B reg.h_flow i j T - AmplitudeWeight c i j| ≤ B * T := by
+      |MacroscopicBornProbability ϕ ω κ ξ B reg.h_flow i j T - AmplitudeWeight c i j| ≤ B * T ∧
+      |ϕ T i - TimeSeriesSample (fun t' => ϕ t' i) Δt (Nat.floor (T / Δt))| ≤
+        (|ω i| + ∑ k, |κ i k| + B) * Δt := by
 
   -- 1. Unify the core closed-loop noise integration via `ResonantPhaseRegime`
   have h_probability_bound : |MacroscopicBornProbability ϕ ω κ ξ B reg.h_flow i j T - AmplitudeWeight c i j| ≤ B * T :=
     born_rule_noise_degradation_of_regime reg i j T hT
 
-  -- 2. Pull the global non-linear lattice convergence pass to resolve the complexity bounds
+  -- 2. Bind discrete time-mesh sampling drift at `T` via `pmad_trajectory_discretization_bridge`
+  have hn_mem : T ∈ Set.Icc ((Nat.floor (T / Δt) : ℝ) * Δt)
+      (((Nat.floor (T / Δt) + 1 : ℕ) : ℝ) * Δt) := by
+    have h_div_nonneg : 0 ≤ T / Δt := div_nonneg (le_of_lt hT) (le_of_lt hΔt)
+    refine ⟨(le_div_iff₀ hΔt).mp (Nat.floor_le h_div_nonneg), ?_⟩
+    push_cast
+    exact le_of_lt ((div_lt_iff₀ hΔt).mp (Nat.lt_floor_add_one (T / Δt)))
+  have h_disc_bound := pmad_trajectory_discretization_bridge ϕ ω κ ξ B reg.h_flow i Δt
+    (|ω i| + ∑ k, |κ i k| + B) le_rfl (Nat.floor (T / Δt)) T hn_mem
+
+  -- 3. Pull the global non-linear lattice convergence pass to resolve the complexity bounds
   have h_convergence := global_non_linear_lattice_convergence
     cfg μ_spectrum Ω gradE η r w state_vec J h0 h1 lat
 
-  -- 3. Extract the raw structural definition components natively to unify L_constant and L_val in-place
+  -- 4. Extract the raw structural definition components natively to unify L_constant and L_val in-place
   have h_vel_check := mean_field_velocity_bounded cfg J h0 h1 lat.h_J lat.h_h0 lat.h_h1 state_vec
   rcases h_vel_check with ⟨L_val, h_L_pos, _⟩
 
   have _h_stochastic_interaction : L_val * |MacroscopicBornProbability ϕ ω κ ξ B reg.h_flow i j T - AmplitudeWeight c i j| ≤ L_val * (B * T) := by
     exact mul_le_mul_of_nonneg_left h_probability_bound h_L_pos
 
-  -- 4. Definitively unpack the existential package correctly via obtain to seal the pass
+  -- 5. Definitively unpack the existential package correctly via obtain to seal the pass
   obtain ⟨L_con, h_subexp_and_poly⟩ := h_convergence
   have h_subexp := h_subexp_and_poly.1
   have h_poly := h_subexp_and_poly.2
 
-  exact ⟨L_con, h_subexp, h_poly, h_probability_bound⟩
+  exact ⟨L_con, h_subexp, h_poly, h_probability_bound, h_disc_bound⟩
+
 
 end PMADLean.Test

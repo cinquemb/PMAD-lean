@@ -287,7 +287,6 @@ theorem born_rule_general_weighted_limit
 
 omit [DecidableEq N] in
 /-- THE STOCHASTIC ENVELOPE CONCENTRATION THEOREM
-    Rigorously answers the critique regarding noisy, detuned, or non-unit cases:
     Proves that if the continuous time-series fluctuations induced by noise are bounded 
     within a strict epsilon-envelope of the target state amplitude cross-term inside ℂ, 
     the real macroscopic Born probability is formally guaranteed to concentrate within 
@@ -459,7 +458,7 @@ lemma pmad_flow_overlap_intervalIntegrable
 
 omit [DecidableEq N] in
 /-- CLOSED-LOOP NOISE INTEGRATION THEOREM (Trajectory-Derived)
-    Rigorously bridges the primitive physical noise parameters directly to the final bound.
+    Bridges the primitive physical noise parameters directly to the final bound.
     Proves that for perfectly matched quasienergies subject to a bounded microscopic noise field, 
     the total physical tracking variance is strictly upper-bounded by a quantitative error tolerance
     parameterized explicitly as ε(T, B) = B * T over finite horizons. 
@@ -921,7 +920,7 @@ theorem born_rule_noise_degradation_of_regime
     (pmad_flow_overlap_intervalIntegrable reg.h_flow i j T)
 
 /-- Theorem: Empirical Data Pipeline Concentration Bound.
-    Rigorously proves that if a physical phase trajectory has a lipschitz-bounded 
+    Proves that if a physical phase trajectory has a lipschitz-bounded 
     velocity field (representing an attractor domain constraint), the discretization 
     error between the true continuous trajectory and its sampled data pipeline array 
     is bounded linearly by the time step grid resolution Δt. -/
@@ -948,5 +947,42 @@ theorem data_pipeline_discretization_bound
 
     |ϕ t - ϕ (n * Δt)| ≤ L * |t - n * Δt| := h_bound
     _ ≤ L * Δt := mul_le_mul_of_nonneg_left h_dist h_L
+
+/-- TRAJECTORY BRIDGE THEOREM:
+    Bridges continuous vector field flow (`IsPmadFlow`) over an arbitrary 
+    indexing node type `M` to a 1D discrete sampling array (`TimeSeriesSample`). -/
+theorem pmad_trajectory_discretization_bridge
+    {M : Type*} [Fintype M] (ϕ : Trajectory M) (ω : M → ℝ) (κ : M → M → ℝ) (ξ : ℝ → M → ℝ) (B : ℝ)
+    (h_flow : IsPmadFlow ϕ ω κ ξ B) (i : M) (Δt L : ℝ)
+    (h_vel_bound : |ω i| + ∑ j, |κ i j| + B ≤ L)
+    (n : ℕ) (t : ℝ) (h_interval : t ∈ Set.Icc ((n : ℝ) * Δt) (((n + 1 : ℕ) : ℝ) * Δt)) :
+    |ϕ t i - TimeSeriesSample (fun t' => ϕ t' i) Δt n| ≤ L * Δt := by
+  have hB_nonneg : 0 ≤ B := le_trans (abs_nonneg _) (h_flow.1 0 i)
+  have hL : 0 ≤ L := by
+    have h0 : 0 ≤ |ω i| + ∑ j, |κ i j| + B := by
+      positivity
+    linarith
+  have h_deriv_bound : ∀ t' : ℝ,
+      |ω i + ∑ j, κ i j * Real.sin (ϕ t' j - ϕ t' i) + ξ t' i| ≤ L := by
+    intro t'
+    have h_tri1 : |ω i + ∑ j, κ i j * Real.sin (ϕ t' j - ϕ t' i) + ξ t' i| ≤
+        |ω i| + |∑ j, κ i j * Real.sin (ϕ t' j - ϕ t' i)| + |ξ t' i| :=
+      le_trans (abs_add_le _ _) (add_le_add_left (abs_add_le _ _) _)
+    have h_sum_le : |∑ j, κ i j * Real.sin (ϕ t' j - ϕ t' i)| ≤ ∑ j, |κ i j| := by
+      refine le_trans (Finset.abs_sum_le_sum_abs _ _) (Finset.sum_le_sum fun j _ => ?_)
+      rw [abs_mul]
+      exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sin_le_one _)
+    linarith [h_flow.1 t' i]
+  have h_lip : ∀ t₁ t₂, |ϕ t₁ i - ϕ t₂ i| ≤ L * |t₁ - t₂| := by
+    intro t₁ t₂
+    have h_mvt := (convex_uIcc t₂ t₁).norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := fun t' => ϕ t' i)
+      (f' := fun t' => ω i + ∑ j, κ i j * Real.sin (ϕ t' j - ϕ t' i) + ξ t' i)
+      (C := L)
+      (fun t' _ => (h_flow.2 t' i).hasDerivWithinAt)
+      (fun t' _ => by simpa [Real.norm_eq_abs] using h_deriv_bound t')
+      Set.right_mem_uIcc Set.left_mem_uIcc
+    simpa [Real.norm_eq_abs, abs_sub_comm] using h_mvt
+  exact data_pipeline_discretization_bound (fun t' => ϕ t' i) Δt L hL h_lip n t h_interval
 
 end PMADLean.Probability
