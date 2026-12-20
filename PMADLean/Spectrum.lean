@@ -77,7 +77,7 @@ def HasCrossDimensionalOverlap
 
 /-- Every frequency returned by `resonanceScan` lies inside the valid band `[0, ω_max]`
     and satisfies the determinant zero-crossing condition `|det K_eff(D_A, ω)| ≤ tol`. -/
-theorem resonanceScan_mem_spec
+lemma resonanceScan_mem_spec
     (K_eff : DynamicStiffnessOperator N) (cfg : SpectralScanConfig) {ω : ℝ}
     (h_mem : ω ∈ resonanceScan K_eff cfg) :
     0 ≤ ω ∧ ω ≤ cfg.ω_max ∧ IsResonanceHit K_eff cfg.D_A ω cfg.tol := by
@@ -135,7 +135,7 @@ theorem dynamic_stiffness_compliance_bound
 
 omit [DecidableEq N] in
 /-- Symmetry and non-negativity of normalized cross-dimensional mode overlap. -/
-theorem normalizedModeOverlap_comm (v₁ v₂ : N → ℝ) :
+lemma normalizedModeOverlap_comm (v₁ v₂ : N → ℝ) :
     normalizedModeOverlap v₁ v₂ = normalizedModeOverlap v₂ v₁ := by
   unfold normalizedModeOverlap phaseInnerProduct
   have h_ip : (∑ i : N, v₁ i * v₂ i) = (∑ i : N, v₂ i * v₁ i) :=
@@ -143,7 +143,7 @@ theorem normalizedModeOverlap_comm (v₁ v₂ : N → ℝ) :
   rw [h_ip, mul_comm (phaseNorm v₁) (phaseNorm v₂)]
 
 omit [DecidableEq N] in
-theorem normalizedModeOverlap_nonneg (v₁ v₂ : N → ℝ) :
+lemma normalizedModeOverlap_nonneg (v₁ v₂ : N → ℝ) :
     0 ≤ normalizedModeOverlap v₁ v₂ := by
   unfold normalizedModeOverlap
   exact div_nonneg (abs_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))

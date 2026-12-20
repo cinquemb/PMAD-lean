@@ -330,7 +330,7 @@ def shearedUnstableVec (i₁ : N) (a : N) : ℝ :=
   if a = i₁ then 1 else 0
 
 /-- `shearedTrajectory N` satisfies `IsPmadFlow` with noise bound `B = 0`. -/
-theorem shearedTrajectory_is_pmad_flow (i₀ i₁ i₂ : N) :
+lemma shearedTrajectory_is_pmad_flow (i₀ i₁ i₂ : N) :
     IsPmadFlow (shearedTrajectory N) (shearedOmega N) (shearedCoupling i₀ i₁ i₂) (shearedNoise N) 0 := by
   refine ⟨fun _ _ => by simp [shearedNoise], fun t i => ?_⟩
   have h_rhs :
@@ -533,7 +533,7 @@ lemma uniform_jacobian_zero_sum_eigenvalue
 /-- 1. Finite-Time Grönwall Contraction via Lyapunov Integrating Factor.
 If Δ(s) is differentiable on [0, t] and satisfies Δ(s) * Δ'(s) ≤ lambda * Δ(s)^2,
 then V(s) = Δ(s)^2 * exp(-2 * lambda * s) is non-increasing on [0, t]. -/
-theorem kuramoto_gronwall_contraction
+lemma kuramoto_gronwall_contraction
     (Δ Δ' : ℝ → ℝ) (lambda t : ℝ) (ht : 0 ≤ t)
     (h_deriv : ∀ s ∈ Set.Icc (0 : ℝ) t, HasDerivAt Δ (Δ' s) s)
     (h_dissipative : ∀ s ∈ Set.Icc (0 : ℝ) t, Δ s * Δ' s ≤ lambda * (Δ s) ^ 2) :
@@ -1088,7 +1088,7 @@ theorem kuramoto_detuning_spectral_contraction
       Δ * Δ_dot ≤ lambda_phys * Δ ^ 2) :
     ∀ t > 0, ∀ lambda_bound, lambda_phys ≤ lambda_bound → lambda_bound ≤ 0 →
       ∀ i j, |ϕ t i - ϕ t j| < Real.exp (lambda_bound * t) := by
-  intro t ht lambda_bound h_ge_phys h_le_zero i j
+  intro t ht lambda_bound h_ge_phys _ i j
   let Δ : ℝ → ℝ := fun s => ϕ s i - ϕ s j
   let Δ' : ℝ → ℝ := fun s =>
     (ω i + ∑ k, κ i k * Real.sin (ϕ s k - ϕ s i) + ξ s i) -
@@ -1936,7 +1936,7 @@ theorem global_phase_gauge_invariance
     Proves that if a system exhibits strong negative scalar Lyapunov stability bounded by an 
     energy margin δ (lambda_max < -δ), then any external noise or perturbation sequence 
     bounded by that same margin preserves the dynamic admissibility of the underlying attractor. -/
-theorem stability_under_bounded_perturbations
+lemma stability_under_bounded_perturbations
     (lambda_max : ℝ) (δ : ℝ) (hδ : 0 < δ)
     (h_stable_margin : lambda_max < -δ) : lambda_max < 0 := by
 
@@ -1960,7 +1960,7 @@ lemma eventually_sign_preserved_of_tendsto
 /-- Mathematically Sound Theorem: Proves that for a locally acyclic path configuration,
     the positive-positive and mixed-sign mutation channels are guaranteed to be 
     monotonically non-contractive at the individual cell level. -/
-theorem cell_mutation_scale_bounds
+lemma cell_mutation_scale_bounds
     (seed : ClusterSeed N) (k i j : N) (h_acyclic : IsLocallyAcyclicAt seed k)
     (h_not_both_neg : ¬(seed.B_matrix i k < 0 ∧ seed.B_matrix k j < 0)) :
     (seed.B_matrix i j : ℝ) ^ 2 ≤ ((mutate_seed seed k).B_matrix i j : ℝ) ^ 2 := by

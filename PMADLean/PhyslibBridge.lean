@@ -288,7 +288,7 @@ omit [Fintype N] [DecidableEq N] in
 /-- Linear (`k = 1`) Subbundle Balance Theorem:
     For ANY weight profile `w : Fin 5 → ℝ`, an order-2 plateau `IsPmadFlowSubbundlePlateau 2 w y`
     forces linear torque balance `∑ s : Fin 5, w s * (y s : ℝ) = 0`. -/
-theorem pmad_flow_subbundle_plateau_derives_linear_balance
+lemma pmad_flow_subbundle_plateau_derives_linear_balance
     (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
     (h_plat : IsPmadFlowSubbundlePlateau 2 w y) :
     ∑ s : Fin 5, w s * (y s : ℝ) = 0 := by
@@ -353,7 +353,7 @@ omit [Fintype N] [DecidableEq N] in
 /-- Cubic (`k = 3`) Subbundle Balance Theorem:
     For ANY weight profile `w : Fin 5 → ℝ`, an order-4 super-flat plateau `IsPmadFlowSubbundlePlateau 4 w y`
     forces BOTH linear (`∑ w_s y_s = 0`) and cubic (`∑ w_s y_s^3 = 0`) torque balance! -/
-theorem pmad_flow_subbundle_plateau_derives_cubic_balance
+lemma pmad_flow_subbundle_plateau_derives_cubic_balance
     (w : Fin 5 → ℝ) (y : Fin 5 → ℤ)
     (h_plat : IsPmadFlowSubbundlePlateau 4 w y) :
     (∑ s : Fin 5, w s * (y s : ℝ) = 0) ∧
@@ -565,7 +565,7 @@ omit [Fintype N] [DecidableEq N] in
 /-- When `posSector` is non-trivial (`1 ≤ card ≤ 4`), minimizes `simplexFrustration` across
     `{1, 2, 3, 4}`, and carries the dominant color circulation (`2 < card`), its cardinality
     is forced to `3` (with `2`-element weak complement), locking the `(3, 2)` partition dynamically. -/
-theorem posSector_card_eq_three_of_minimal_frustration
+lemma posSector_card_eq_three_of_minimal_frustration
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
     (h_nontriv : (posSector K5 P5 tv).card ∈ ({1, 2, 3, 4} : Finset ℕ))
     (h_min : ∀ m ∈ ({1, 2, 3, 4} : Finset ℕ),
@@ -599,7 +599,7 @@ theorem generation_count_locked_to_three
 
 /-- Diagonal vanishing of `PhaseVorticityTensor` derived directly from
     `Vorticity.vorticity_tensor_antisymmetric`. -/
-theorem phaseVorticityTensor_diag_zero
+lemma phaseVorticityTensor_diag_zero
     {N : Type*} (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) (i : N) :
     PhaseVorticityTensor κ ϕ t i i = 0 := by
   have h_anti := Vorticity.vorticity_tensor_antisymmetric κ ϕ t i i
@@ -609,7 +609,7 @@ theorem phaseVorticityTensor_diag_zero
     Every component `PhaseVorticityTensor κ ϕ t i j` on a 4D fixed-point cell either vanishes
     on the diagonal (`i = j`) or equals `± PhaseVorticityTensor κ ϕ t p.1 p.2` for a unique
     canonical upper-triangular 2-plane `p ∈ vorticityUpperChannels4`. -/
-theorem phaseVorticityTensor_determined_by_upper4
+lemma phaseVorticityTensor_determined_by_upper4
     (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ) (i j : Fin 4) :
     PhaseVorticityTensor κ ϕ t i j = 0 ∨
     ∃ p ∈ vorticityUpperChannels4,
@@ -632,7 +632,7 @@ omit [Fintype N] [DecidableEq N] in
     its active vorticity channel count `k_s := (activeVorticityChannels ...).card` satisfies
     `1 ≤ k_s ∧ k_s ≤ vorticityUpperChannels4.card` (`= 6`) automatically—eliminating `hk_bounds`
     as a raw hypothesis. -/
-theorem activeVorticityChannels_card_bounds
+lemma activeVorticityChannels_card_bounds
     (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
     (modeActive : Fin 4 × Fin 4 → Prop)
     (ch_primary : Fin 4 × Fin 4)
@@ -658,7 +658,7 @@ theorem activeVorticityChannels_card_bounds
 
 omit [Fintype N] [DecidableEq N] in
 /-- When `(posSector K5 P5 tv).card = 3`, the complementary weak sector has cardinality `2`. -/
-theorem weakSector_card_eq_two
+lemma weakSector_card_eq_two
     (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
     (h_col3 : (posSector K5 P5 tv).card = 3) :
     (weakSector K5 P5 tv).card = 2 := by
@@ -869,7 +869,7 @@ noncomputable def FourDimChiralVorticityRegimeCoordFree.k_s
 
 omit [Fintype N] [DecidableEq N] in
 /-- Derived Channel-Saturation Theorem (`1 ≤ k_s s ≤ 6`) for `FourDimChiralVorticityRegimeCoordFree`. -/
-theorem FourDimChiralVorticityRegimeCoordFree.hk_bounds
+lemma FourDimChiralVorticityRegimeCoordFree.hk_bounds
     {M : Type*} [Fintype M] {μ_spectrum : M → ℝ} {Ω_IR Ω_UV : ℝ}
     {K5 : Fin 5 → Fin 5 → ℝ} {P5 : Trajectory (Fin 5)} {tv : ℝ}
     {C_supp W_supp : Finset (Fin 5)}
@@ -884,7 +884,7 @@ theorem FourDimChiralVorticityRegimeCoordFree.hk_bounds
     (h_regime.h_ch_upper s) (h_regime.h_vort_nonzero s) (h_regime.h_ch_active s)
 
 omit [Fintype N] [DecidableEq N] in
-theorem vorticity_four_dim_independent_channel_count
+lemma vorticity_four_dim_independent_channel_count
     (κ : Fin 4 → Fin 4 → ℝ) (ϕ : Trajectory (Fin 4)) (t : ℝ) :
     (∀ i : Fin 4, PhaseVorticityTensor κ ϕ t i i = 0) ∧
     (∀ i j : Fin 4, j < i →
@@ -1159,7 +1159,7 @@ def vorticityUpperChannels (d : ℕ) : Finset (Fin d × Fin d) :=
 
 omit [Fintype N] [DecidableEq N] in
 /-- Exact `d`-Dimensional Exterior Channel Count: `(vorticityUpperChannels d).card = d.choose 2`. -/
-theorem vorticityUpperChannels_card (d : ℕ) :
+lemma vorticityUpperChannels_card (d : ℕ) :
     (vorticityUpperChannels d).card = Nat.choose d 2 := by
   have h_rhs : Nat.choose d 2 = ((Finset.univ : Finset (Fin d)).powersetCard 2).card := by
     simp
@@ -1280,7 +1280,7 @@ structure ChiralVorticityRegime (d : ℕ)
 omit [Fintype N] [DecidableEq N] in
 /-- `d = 3` Simplex Energy Minimum: on `Fin 4` (`d = 3`), `simplexFrustrationDim 3 k`
     uniquely minimizes at the symmetric `(2, 2)` partition (`S₂ × S₂`), forbidding `k = 3` (`SU(3)`). -/
-theorem minimal_simplex_partition_dim3_is_two_two :
+lemma minimal_simplex_partition_dim3_is_two_two :
     ∀ k ∈ Finset.Icc 1 3,
       simplexFrustrationDim 3 2 ≤ simplexFrustrationDim 3 k ∧
       (simplexFrustrationDim 3 k = simplexFrustrationDim 3 2 ↔ k = 2) := by
@@ -1344,7 +1344,7 @@ omit [Fintype N] [DecidableEq N] in
 /-- `d = 12` Simplex Energy Minimum: on `Fin 13` (`d = 12`), `simplexFrustrationDim 12 k`
     uniquely minimizes at the `(7, 6)` bipartition (and its dual `(6, 7)`), locking the
     broken stabilizer subgroup to `S₇ × S₆`. -/
-theorem minimal_simplex_partition_dim12_is_seven_six :
+lemma minimal_simplex_partition_dim12_is_seven_six :
     ∀ k ∈ Finset.Icc 1 12,
       simplexFrustrationDim 12 7 ≤ simplexFrustrationDim 12 k ∧
       (simplexFrustrationDim 12 k = simplexFrustrationDim 12 7 ↔ k = 7 ∨ k = 6) := by
@@ -1357,7 +1357,7 @@ omit [Fintype N] [DecidableEq N] in
 noncomputable def demoSpec12 : Fin 13 → ℝ := fun _ => 2 * Real.sqrt 3
 
 omit [Fintype N] [DecidableEq N] in
-theorem demoSpec12_ir_dim :
+lemma demoSpec12_ir_dim :
     AttractorDimensionality demoSpec12 1 = 12 := by
   unfold AttractorDimensionality demoSpec12
   have hsq : (2 * Real.sqrt 3) ^ 2 = 12 := by
@@ -1407,7 +1407,7 @@ omit [Fintype N] [DecidableEq N] in
     `h_mix`, `h_cub`) with non-vanishing quark charges (`y_Q ≠ 0`),
     the integer discriminant `3 * (3 * n_w ^ 2 + 4 * (n_c ^ 2 - 1) * (n_w ^ 2 - 1))`
     MUST be a square `m ^ 2` with `(3 * n_w) ^ 2 < m ^ 2`. -/
-theorem chiral_anomaly_requires_square_discriminant
+lemma chiral_anomaly_requires_square_discriminant
     (n_c n_w y_Q y_U y_D y_L y_E : ℤ)
     (hnc : 2 ≤ n_c) (hnw : 2 ≤ n_w)
     (hyQ : y_Q ≠ 0)
@@ -1609,7 +1609,7 @@ omit [Fintype N] [DecidableEq N] in
     1. Exact anomaly inflow identities (`r = 1` linear and `r = 3` cubic) equal to the negative
        bulk torque, AND
     2. Quantitative inflow bounds governed by the bulk subbundle overlap `∑ h, |w_bulk h|`. -/
-theorem projected_subbundle_anomaly_inflow
+lemma projected_subbundle_anomaly_inflow
     {K : ℕ}
     (w_vis : Fin 5 → ℝ) (y_vis : Fin 5 → ℤ)
     (w_bulk : Fin K → ℝ) (y_bulk : Fin K → ℤ)
@@ -1653,7 +1653,7 @@ omit [Fintype N] [DecidableEq N] in
     subbundles (`∀ h : Fin K, w_bulk h = 0`), all anomaly inflow vanishes (`= 0`) and
     the `5` visible modes satisfy exact 4D Standard Model anomaly cancellation independently
     of how many bulk modes exist (`K` arbitrary). -/
-theorem orthogonal_hidden_sector_preserves_visible_anomaly_cancellation
+lemma orthogonal_hidden_sector_preserves_visible_anomaly_cancellation
     {K : ℕ}
     (w_vis : Fin 5 → ℝ) (y_vis : Fin 5 → ℤ)
     (w_bulk : Fin K → ℝ) (y_bulk : Fin K → ℤ)
@@ -1735,7 +1735,7 @@ theorem orthogonal_bulk_modes_zero_inflow
 
 
 omit [Fintype N] [DecidableEq N] in
-theorem demoSpec_ir_dim :
+lemma demoSpec_ir_dim :
     AttractorDimensionality demoSpec 1 = 4 := by
   unfold AttractorDimensionality demoSpec
   norm_num
@@ -2041,7 +2041,7 @@ omit [Fintype N] [DecidableEq N] in
 /-- Concrete Inhabitation Proof for `FourDimChiralVorticityRegimeCoordFree`:
     Certifies that the coordinate-free `(3, 2)` chiral vorticity & `IsPmadFlowSubbundlePlateau`
     regime is non-empty (`Nonempty`) on `(C_supp, W_supp) = ({0, 1, 2}, {0, 3})`. -/
-theorem fourDimChiralVorticityRegimeCoordFree_nonempty :
+lemma fourDimChiralVorticityRegimeCoordFree_nonempty :
     Nonempty (FourDimChiralVorticityRegimeCoordFree
       demoSpec (1 : ℝ) (1 : ℝ)
       demoCoupling5 (fun _ _ => 0) (0 : ℝ)
@@ -2208,7 +2208,7 @@ omit [DecidableEq N] in
     By evaluating the channel on an arbitrary input density matrix `ρ`, this 
     demonstrates that the off-diagonal element at index (0,1) matches exact 
     classical phase-damping attenuation factor (`ρ.m 0 1 * exp(-γ * T)`). -/
-theorem bundled_pmad_channel_evaluation
+lemma bundled_pmad_channel_evaluation
     (γ T : ℝ) (h_bound : Real.exp (-γ * T) ≤ 1) (h_pos : 0 ≤ Real.exp (-γ * T)) 
     (ρ : MState (Fin 2)) :
     (bundledPmadPhaseDampingChannel γ T h_bound h_pos ρ).m 0 1 = 
@@ -2712,7 +2712,7 @@ theorem pmad_vorticity_singlet_mode_derives_higgs_potential
 
 omit [Fintype N] [DecidableEq N] in
 /-- Constructive Inhabitation Proof for `IsVorticityModeHiggsPlateau` (`μ2 = 12`, `𝓵 = 1`). -/
-theorem vorticityModeHiggsPlateau_nonempty :
+lemma vorticityModeHiggsPlateau_nonempty :
     IsVorticityModeHiggsPlateau
       demoSpec (1 : ℝ) (1 : ℝ)
       demoCoupling5 (fun _ _ => 0) (0 : ℝ)
@@ -4166,7 +4166,7 @@ open GeneralRelativity GeneralRelativity.Metrics.Linearized in
 /-- Traveling Phase Wave Solution to the Relativistic d'Alembertian (`□ f(t - z) = 0`):
     Proves that for any `C²` traveling phase wave `f : ℝ → ℝ`, the spacetime phase field
     `Φ(x) = f(x⁰ - x³)` satisfies `SpaceTime.minkowskiDalembertian Φ x = 0` everywhere on `SpaceTime 3`. -/
-theorem traveling_phase_wave_solves_minkowskiDalembertian
+lemma traveling_phase_wave_solves_minkowskiDalembertian
     (f : ℝ → ℝ) (hf : ContDiff ℝ 2 f) (x : SpaceTime 3) :
     SpaceTime.minkowskiDalembertian
       (fun y : SpaceTime 3 => f (y (Sum.inl 0) - y (Sum.inr 2))) x = 0 := by
@@ -4310,7 +4310,7 @@ omit [Fintype N] [DecidableEq N] in
     On any symmetric interaction graph (`∀ i j, adj i j = adj j i`), the total network
     sum of `graphLaplacianDensity` vanishes identically (`∑ i, L[ϱ](i) = 0`), enforcing
     exact topological charge/mass flux conservation across the phase network. -/
-theorem graphLaplacianDensity_sum_zero
+lemma graphLaplacianDensity_sum_zero
     {M : Type*} [Fintype M]
     (adj : M → M → ℝ) (h_symm : ∀ i j, adj i j = adj j i)
     (ω : M → ℝ) (κ : M → M → ℝ) (ϕ : Trajectory M) (t Ω : ℝ) :
@@ -4602,7 +4602,7 @@ open GeneralRelativity GeneralRelativity.Metrics.Conformal GeneralRelativity.Met
     with `W.profile = Real.sin`, quadratic Newtonian potential
     `Φ(y) = -ε₀/2 + (2π/3)(y₁² + y₂² + y₃²)` sourced by unit matter density `ρ_eff = 1`,
     and Sakharov 1-loop induced coupling `4 * c_loop = 4 > 0`). -/
-theorem pmad_unified_emergent_gravity_witness:
+lemma pmad_unified_emergent_gravity_witness:
     let split := sheared_kuramoto_tangent_splitting (0 : Fin 3) 1 2 (by decide) (by decide) (by decide)
     let ε0 : ℝ := CLVComplianceFloor 1 split 0
     let Φ : SpaceTime 3 → ℝ := fun y =>

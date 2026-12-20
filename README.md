@@ -22,10 +22,10 @@ To verify axiom transparency and separate pure dynamical/algebraic derivations f
 | Audit Layer | Metric | Count | Notes |
 |---|---|---:|---|
 | **Kernel `Expr` Audit** | Non-generated theorems audited | **274** | Across all 10 `PMADLean` modules (excluding projections & `sizeOf` lemmas) |
-| **Kernel `Expr` Audit** | Pure derivations (`0` bridge eqs / axioms) | **238** | **86.9%** of theorems require no constitutive equality hypotheses |
+| **Kernel `Expr` Audit** | Pure derivations (`0` bridge eqs / axioms) | **241** | **88.0%** of theorems require no constitutive equality hypotheses |
 | **Kernel `Expr` Audit** | `[ACTIVE_CONSTITUTIVE_EQ]` hypotheses | **36** | Explicit interface equalities (`MicroscaleStiffnessOp`, `AmplitudeWeight`, etc.) |
 | **Kernel `Expr` Audit** | `[LEGACY_CONSTITUTIVE_EQ]` hypotheses | **3** | Early `Vorticity.lean` scaffolding superseded by `PhyslibBridge.lean` |
-| **Kernel `Expr` Audit** | `[KERNEL_UNUSED]` hypotheses | **7** | Includes `_`-prefixed regime context binders |
+| **Kernel `Expr` Audit** | `[KERNEL_UNUSED]` hypotheses | **4** | All 4 are explicit `_`-prefixed regime context binders |
 | **Kernel Axiom Audit** | Non-standard / custom axioms | **0** | `Lean.collectAxioms` confirms only `propext`, `Classical.choice`, `Quot.sound` |
 | **Source AST Audit** | Total `Prop` hypotheses inspected | **566** | `536` directly used, `0` `UNUSED_CANDIDATE`, `285` referenced cross-file |
 

@@ -125,7 +125,7 @@ theorem resonance_monotonicity
 -- Explicitly omit section variables to keep the linter completely silent
 omit [DecidableEq N] [Fintype N] in
 /-- Theorem: Spatial Locality Collapse Boundary. -/
-theorem spatial_locality_collapse (κ : N → N → ℝ) (R : N → N → ℝ) (i j : N)
+lemma spatial_locality_collapse (κ : N → N → ℝ) (R : N → N → ℝ) (i j : N)
     (h_collapse : R i j = 0) : DynamicSpatialAdjacency κ R i j = 0 := by
   simp only [DynamicSpatialAdjacency, h_collapse, mul_zero]
 
@@ -133,7 +133,7 @@ theorem spatial_locality_collapse (κ : N → N → ℝ) (R : N → N → ℝ) (
     Proves that if the state-dependent phase stiffness matrix C experiences complete 
     eutectic collapse (C -> 0), the regularized metric tensor component stays bounded, 
     mapping to that of a non-singular compliance floor. -/
-theorem metric_singularity_censorship (ε : ℝ) (h_ε : ε > 0) :
+lemma metric_singularity_censorship (ε : ℝ) (h_ε : ε > 0) :
     EmergentComplianceMetric (0 : Matrix N N ℝ) ε h_ε = (ε)⁻¹ • (1 : Matrix N N ℝ) := by
   -- 1. Safely update the type definition
   change (0 + ε • (1 : Matrix N N ℝ))⁻¹ = ε⁻¹ • (1 : Matrix N N ℝ)
@@ -183,7 +183,7 @@ theorem stiffness_from_overlap_functional
     under diagonal stiffness domination. Proves that if the state-dependent phase 
     stiffness matrix C is perfectly diagonalized, the diagonal entries of the 
     emergent compliance metric are sharply bounded above by the inverse compliance floor. -/
-theorem compliance_metric_diagonal_bound (ε : ℝ) (h_ε : ε > 0) (d : N → ℝ) (hd : ∀ i, 0 ≤ d i) :
+lemma compliance_metric_diagonal_bound (ε : ℝ) (h_ε : ε > 0) (d : N → ℝ) (hd : ∀ i, 0 ≤ d i) :
     ∀ i, (EmergentComplianceMetric (diagonal d) ε h_ε) i i ≤ ε⁻¹ := by
   intro i
   unfold EmergentComplianceMetric
@@ -281,7 +281,7 @@ omit [DecidableEq N] [Fintype N] in
 /-- Monotonicity of the Compliance Floor.
     Proves that as the stable and unstable dynamical pathways collapse together 
     (θ₁ < θ₂), the compliance floor strictly spikes (ε(θ₁) > ε(θ₂)) over the domain (0, π/2). -/
-theorem compliance_floor_monotonicity (α : ℝ) (hα : 0 < α) (θ₁ θ₂ : ℝ)
+lemma compliance_floor_monotonicity (α : ℝ) (hα : 0 < α) (θ₁ θ₂ : ℝ)
     (hθ₁_pos : 0 < θ₁) (h_step : θ₁ < θ₂) (hθ₂_lt : θ₂ < Real.pi / 2) :
     ComplianceFloor α θ₂ < ComplianceFloor α θ₁ := by
   unfold ComplianceFloor
@@ -313,7 +313,7 @@ omit [DecidableEq N] [Fintype N] in
     Constructively proves that as the alignment angle approaches the collapse boundary (θ -> 0),
     the compliance floor scales inversely with the angle. For any angle controlled by the 
     linear bounds ratio of the regularizers, the compliance floor stays strictly lower-bounded. -/
-theorem compliance_floor_divergence_bounds (α : ℝ) (hα : 0 < α) (M : ℝ) (hM : 0 < M) (θ : ℝ) 
+lemma compliance_floor_divergence_bounds (α : ℝ) (hα : 0 < α) (M : ℝ) (hM : 0 < M) (θ : ℝ) 
     (h_sin_pos : 0 < Real.sin θ) (h_cos : 1 / 2 ≤ Real.cos θ) (h_sin : Real.sin θ ≤ θ) (h_bound : θ ≤ α / (2 * M)) :
     M ≤ ComplianceFloor α θ := by
   unfold ComplianceFloor
@@ -578,7 +578,7 @@ theorem coordinate_independence
     Proves that if the state-dependent phase stiffness matrix is positive semidefinite 
     (represented here via non-negative diagonal elements d), the diagonal elements of the 
     regularized emergent compliance metric tensor remain strictly positive for all ε > 0. -/
-theorem compliance_metric_positivity 
+lemma compliance_metric_positivity 
     (ε : ℝ) (h_ε : ε > 0) (d : N → ℝ) (hd : ∀ i, 0 ≤ d i) :
     ∀ i, 0 < ((diagonal (fun j => d j + ε))⁻¹ : Matrix N N ℝ) i i := by
   intro i
@@ -613,7 +613,7 @@ omit [DecidableEq N] in
 /-- Attractor Dimensionality Bounds.
     Proves that the effective attractor dimensionality is strictly lower-bounded 
     by 0 and upper-bounded by the total cardinality of network nodes (|N|). -/
-theorem attractor_dimensionality_bounds (μ : N → ℝ) (Ω : ℝ) :
+lemma attractor_dimensionality_bounds (μ : N → ℝ) (Ω : ℝ) :
     0 ≤ AttractorDimensionality μ Ω ∧ AttractorDimensionality μ Ω ≤ (Fintype.card N : ℝ) := by
   unfold AttractorDimensionality
   constructor
@@ -643,7 +643,7 @@ omit [DecidableEq N] in
     Hooks up macro-geometry to Mathlib field theory, proving that 
     if the cluster variety fraction field admits a finite transcendence basis of size ≤ N,
     the fractional attractor dimension cannot escape this algebraic ceiling. -/
-theorem attractor_dimensionality_le_trans_degree 
+lemma attractor_dimensionality_le_trans_degree 
     (k ClusterFractionField : Type*) [Field k] [Field ClusterFractionField] [Algebra k ClusterFractionField]
     (s : Finset ClusterFractionField) (h_basis : IsTranscendenceBasis k ((↑) : s → ClusterFractionField))
     (h_capacity : s.card = Fintype.card N) (μ : N → ℝ) (Ω : ℝ) :
@@ -659,7 +659,7 @@ omit [DecidableEq N] in
     Proves that if each discrete node's localized self-coupling weight is uniformly 
     bounded by a constant C, the macroscopic structural density function remains strictly 
     regular and finite even under infinite many-body type extensions (|N| → ∞). -/
-theorem thermodynamic_density_regularity_bound
+lemma thermodynamic_density_regularity_bound
     (g_eff : Matrix N N ℝ) (C : ℝ) (h_bound : ∀ i : N, g_eff i i ≤ C) (h_card : 0 < (Fintype.card N : ℝ)) :
     NormalizedMetricTraceDensity g_eff ≤ C := by
   unfold NormalizedMetricTraceDensity Matrix.trace

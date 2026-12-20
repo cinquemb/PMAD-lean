@@ -31,7 +31,7 @@ noncomputable def ContinuousAttractorDimensionalityRGFlow (ρ : ℝ → ℝ) (Ω
 
 omit [DecidableEq N] in
 /-- Theorem: Verification that the Attractor Dimensionality flow is strictly monotonic. -/
-theorem rg_flow_monotonicity (μ_spectrum : N → ℝ) (Ω : ℝ) (h_Ω : Ω > 0) :
+lemma rg_flow_monotonicity (μ_spectrum : N → ℝ) (Ω : ℝ) (h_Ω : Ω > 0) :
     AttractorDimensionalityRGFlow μ_spectrum Ω ≤ 0 := by
   simp only [AttractorDimensionalityRGFlow, Left.neg_nonpos_iff]
   apply Finset.sum_nonneg
@@ -157,7 +157,7 @@ omit [DecidableEq N] [Fintype N] in
 /-- Uniform Spectral Parameter Coordinate Bounds.
     Proves that each microscopic component fraction of the dimensionality profile 
     is trivially bounded between 0 and 1. -/
-theorem rg_flow_component_bounds (μ_spectrum : N → ℝ) (Ω : ℝ) (i : N) :
+lemma rg_flow_component_bounds (μ_spectrum : N → ℝ) (Ω : ℝ) (i : N) :
     0 ≤ (μ_spectrum i ^ 2) / (μ_spectrum i ^ 2 + Ω ^ 2) ∧ 
     (μ_spectrum i ^ 2) / (μ_spectrum i ^ 2 + Ω ^ 2) ≤ 1 := by
   constructor
@@ -179,7 +179,7 @@ theorem rg_flow_c_theorem_analog (μ_spectrum : N → ℝ) (Ω₁ Ω₂ : ℝ) (
   -- Leverage the existing finite variable monotonicity foundation
   apply rg_flow_finite_monotonicity μ_spectrum Ω₁ Ω₂ (le_of_lt h_Ω₁) h_step
 
-theorem continuous_rg_flow_monotonicity (ρ : ℝ → ℝ) (Ω X : ℝ) (h_Ω : 0 < Ω) (hX : 0 ≤ X) (h_ρ_nonneg : ∀ μ, 0 ≤ ρ μ) :
+lemma continuous_rg_flow_monotonicity (ρ : ℝ → ℝ) (Ω X : ℝ) (h_Ω : 0 < Ω) (hX : 0 ≤ X) (h_ρ_nonneg : ∀ μ, 0 ≤ ρ μ) :
   ContinuousAttractorDimensionalityRGFlow ρ Ω X ≤ 0 := by
   simp only [ContinuousAttractorDimensionalityRGFlow, Left.neg_nonpos_iff]
   apply intervalIntegral.integral_nonneg hX
@@ -188,7 +188,7 @@ theorem continuous_rg_flow_monotonicity (ρ : ℝ → ℝ) (Ω X : ℝ) (h_Ω : 
     apply div_nonneg <;> positivity
   exact mul_nonneg h_frac (h_ρ_nonneg μ)
 
-theorem continuous_rg_flow_finite_monotonicity (ρ : ℝ → ℝ) (Ω₁ Ω₂ X : ℝ) (h_Ω₁ : 0 < Ω₁) (h_step : Ω₁ ≤ Ω₂) (hX : 0 ≤ X)
+lemma continuous_rg_flow_finite_monotonicity (ρ : ℝ → ℝ) (Ω₁ Ω₂ X : ℝ) (h_Ω₁ : 0 < Ω₁) (h_step : Ω₁ ≤ Ω₂) (hX : 0 ≤ X)
   (h_ρ_nonneg : ∀ μ, 0 ≤ ρ μ)
   (h_int1 : IntervalIntegrable (fun μ => (μ ^ 2 / (μ ^ 2 + Ω₁ ^ 2)) * ρ μ) volume 0 X)
   (h_int2 : IntervalIntegrable (fun μ => (μ ^ 2 / (μ ^ 2 + Ω₂ ^ 2)) * ρ μ) volume 0 X) :

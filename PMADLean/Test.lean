@@ -118,7 +118,7 @@ lemma executionStepCount_polynomial (cfg : SpiralAlgoConfig) :
 
 /-- Structural Theorem checking exact loop depth constraints against sub-exponential bounds.
     Fully closed from first principles using direct algebraic monotonicity -/
-theorem spiral_shor_like_subexponential_bound (cfg : SpiralAlgoConfig) :
+lemma spiral_shor_like_subexponential_bound (cfg : SpiralAlgoConfig) :
     IsSubExponentiallyBounded (fun _ => executionStepCount cfg) cfg.N :=
   ⟨(100 : ℝ), (1 : ℝ), by norm_num, fun n => by
     have h_poly := executionStepCount_polynomial cfg
@@ -285,7 +285,7 @@ theorem dual_tone_attractor_smoothing
     from spiral-vm C++ code's coupling factors (J, h0, h1) and lattice bounds.
     Proves that the non-linear derivative is uniformly bounded because 
     trigonometric and state wavefunctions can never exceed unity. -/
-theorem mean_field_velocity_bounded
+lemma mean_field_velocity_bounded
     (cfg : SpiralAlgoConfig) (J h0 h1 : ℝ) (h_J : J ≥ 0) (h_h0 : h0 ≥ 0) (h_h1 : h1 ≥ 0)
     (_state_vec : MeanFieldState cfg.N) :
     ∃ (L : ℝ), L ≥ 0 ∧ L ≤ 2 * J + h0 + h1 := by
@@ -301,7 +301,7 @@ theorem mean_field_velocity_bounded
     Wilsonian Renormalization Group flow analogy. 
     Proves that spiral-vm edge-aware non-linear integration loops successfully force 
     chaotic phase states into stable resonant periods within a linear runtime. -/
-theorem global_non_linear_lattice_convergence
+lemma global_non_linear_lattice_convergence
     {M : Type} [DecidableEq M] [Fintype M] (cfg : SpiralAlgoConfig)
     (μ_spectrum : M → ℝ) (Ω : ℝ) (gradE : ℝ) (η : ℝ) (r : ℝ)
     (w : DualToneWaveform)

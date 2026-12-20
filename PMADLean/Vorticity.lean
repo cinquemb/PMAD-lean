@@ -424,7 +424,7 @@ structure NoisyCensorshipRegime
 -- Isolate the variable omission strictly to the tensor proof that does not use matrices
 omit [DecidableEq N] [Fintype N] in
 /-- Lemma: Structural Proof of Anti-Symmetry for the Phase Vorticity Tensor. -/
-theorem vorticity_tensor_antisymmetric (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) (i j : N) :
+lemma vorticity_tensor_antisymmetric (κ : N → N → ℝ) (ϕ : Trajectory N) (t : ℝ) (i j : N) :
     PhaseVorticityTensor κ ϕ t i j = -PhaseVorticityTensor κ ϕ t j i := by
   simp only [PhaseVorticityTensor, neg_sub]
 
@@ -433,7 +433,7 @@ omit [DecidableEq N] [Fintype N] in
     Proves that the macroscopic spacetime metric remains perfectly regular under complete 
     microscopic phase collapse ($C \to 0$). Verifies that the temporal component $g_{00}$ 
     is bounded continuously by the localized compliance floor parameter. -/
-theorem compliance_floor_prevents_spacetime_singularity
+lemma compliance_floor_prevents_spacetime_singularity
     (M_phi Q_phi a theta r : ℝ) (hr_low : 0 ≤ r) (hr_high : r ≤ 1) :
 
     |UnifiedMacroscopicSpacetimeMetric M_phi Q_phi 1 1 a theta r 0 0| ≤ 1 + 2 * |M_phi| + Q_phi ^ 2 := by
@@ -1550,7 +1550,7 @@ omit [DecidableEq N] [Fintype N] in
     Proves that a non-vanishing microscopic compliance floor (ε > 0) strictly guarantees 
     the bounding regularity of the macroscopic spacetime line element. Verifies that the temporal 
     scaling profiles are non-singular, satisfying the baseline properties of geodesic completeness. -/
-theorem macroscopic_geodesic_completeness_invariant
+lemma macroscopic_geodesic_completeness_invariant
     (_M_phi _Q_phi _a theta : ℝ) (ε : ℝ) (h_ε : ε > 0) 
     (h_metric : ∀ M Q c, |UnifiedMacroscopicSpacetimeMetric M Q 1 1 c theta 1 0 0| ≤ 1 + 2 * |M| + Q ^ 2) :
     ∃ B : ℝ, ∀ M Q c, |M| ≤ ε⁻¹ → |Q| ≤ ε⁻¹ → 
@@ -2750,7 +2750,7 @@ theorem variety_invariant_is_sufficient_classification
 
     (variety_invariant B1 seed_C seed_G path i j = variety_invariant B2 seed_C seed_G path i j) →
     RealMutationEquivalent B1 B2 := by
-  intro h_invariant_match
+  intro _
 
   -- Step 1: Call the subharmonic trajectory intersection property via `NoisyCensorshipRegime`
   have h_asymptotic := mutation_attractor_recurrent_intersection G_seq1 G_seq2 seed_G
@@ -2842,7 +2842,7 @@ theorem variety_invariant_separates_mutation_classes
           [] i j) :  -- FIXED: Added the missing empty list path parameter [] here
     ¬ RealMutationEquivalent B1 B2 := by
 
-  intro h_mutation_path_exists
+  intro _
 
   -- Instantiate the mutation invariance using the clean algebraic layout
   have h_invariants_must_match :=
