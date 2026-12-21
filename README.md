@@ -21,13 +21,14 @@ To verify axiom transparency and separate pure dynamical/algebraic derivations f
 
 | Audit Layer | Metric | Count | Notes |
 |---|---|---:|---|
-| **Kernel `Expr` Audit** | Non-generated theorems audited | **275** | Across all 10 `PMADLean` modules (excluding projections & `sizeOf` lemmas) |
-| **Kernel `Expr` Audit** | Pure derivations (`0` bridge eqs / axioms) | **247** | **89.8%** of theorems require no constitutive equality hypotheses |
+| **Kernel `Expr` Audit** | Non-generated theorems audited | **277** | Across all 10 `PMADLean` modules (excluding projections & `sizeOf` lemmas) |
+| **Kernel `Expr` Audit** | Pure derivations (`0` bridge eqs / axioms) | **249** | **89.9%** of theorems require no constitutive equality hypotheses |
 | **Kernel `Expr` Audit** | `[ACTIVE_CONSTITUTIVE_EQ]` hypotheses | **30** | Genuine cross-theory interface dictionaries (`Physlib`, `PhyslibAlpha`, `ClusterSeed`) |
 | **Kernel `Expr` Audit** | `[LEGACY_CONSTITUTIVE_EQ]` hypotheses | **0** | All superseded `Vorticity.lean` `h_inverse_eval` scaffolding eliminated |
 | **Kernel `Expr` Audit** | `[KERNEL_UNUSED]` hypotheses | **2** | Both are explicit `_`-prefixed regime context binders (`_h_stable`, `_h_omega`) |
 | **Kernel Axiom Audit** | Non-standard / custom axioms | **0** | `Lean.collectAxioms` confirms only `propext`, `Classical.choice`, `Quot.sound` |
-| **Source AST Audit** | Total `Prop` hypotheses inspected | **557** | `527` directly used, `0` `UNUSED_CANDIDATE`, `286` referenced cross-file |
+| **Source AST Audit** | Total `Prop` hypotheses inspected | **568** | `537` directly used, `0` `UNUSED_CANDIDATE`, `292` referenced cross-file |
+
 
 
 
@@ -103,26 +104,26 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⬜ [TRIV] sheared_variational_zero_unique 
 │  ├─ ⚙️ [DEF]  sheared_kuramoto_tangent_splitting 
 │  ├─ 🔥 [CORE] kuramoto_detuning_spectral_contraction  ➔ Outbound to: Axioms.Trajectory
-│  ├─ 🔥 [CORE] kuramoto_flow_converges_to_attractor  ➔ Outbound to: Axioms.PhaseState, Axioms.AttractorSet, Axioms.Trajectory
-│  ├─ 🔥 [CORE] kuramoto_sync_flow_converges_to_attractor  ➔ Outbound to: Axioms.PhaseState, Axioms.AttractorSet
+│  ├─ 🔥 [CORE] kuramoto_flow_converges_to_attractor  ➔ Outbound to: Axioms.Trajectory, Axioms.AttractorSet, Axioms.PhaseState
+│  ├─ 🔥 [CORE] kuramoto_sync_flow_converges_to_attractor  ➔ Outbound to: Axioms.AttractorSet, Axioms.PhaseState
 │  ├─ ⬜ [TRIV] jordan_ineq_nonneg             
 │  ├─ 🔥 [CORE] kuramoto_gauge_orbit_forward_invariant  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] kuramoto_attractor_carries_clv_splitting  ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⬜ [TRIV] jordan_signed_mul_sin          
 │  ├─ 🔥 [CORE] uniform_kuramoto_detuning_to_dissipation  ➔ Outbound to: Axioms.UbiquitousResonance, Axioms.Trajectory
 │  ├─ 🔥 [CORE] resonant_kuramoto_detuning_to_dissipation  ➔ Outbound to: Axioms.UbiquitousResonance, Axioms.Trajectory
-│  ├─ 🔥 [CORE] tubular_gauge_attractor_of_contraction  ➔ Outbound to: Axioms.PhaseState, Axioms.AttractorSet, Axioms.Trajectory
-│  ├─ 🔥 [CORE] pmad_flow_converges_to_attractor  ➔ Outbound to: Axioms.PhaseState, Axioms.AttractorSet, Axioms.Trajectory
-│  ├─ 🔥 [CORE] pmad_flow_attractor_and_clv_splitting  ➔ Outbound to: Axioms.PhaseState, Axioms.AttractorSet, Axioms.Trajectory
-│  ├─ 🔥 [CORE] uniform_kuramoto_converges_to_attractor  ➔ Outbound to: Axioms.PhaseState, Axioms.UbiquitousResonance, Axioms.AttractorSet
-│  ├─ 🔥 [CORE] resonant_kuramoto_converges_to_attractor  ➔ Outbound to: Axioms.PhaseState, Axioms.UbiquitousResonance, Axioms.AttractorSet
-│  ├─ 🔥 [CORE] kuramoto_strong_coupling_limit_to_pmad_attractor  ➔ Outbound to: Axioms.PhaseState, Axioms.UbiquitousResonance, Axioms.AttractorSet, Axioms.Trajectory
+│  ├─ 🔥 [CORE] tubular_gauge_attractor_of_contraction  ➔ Outbound to: Axioms.Trajectory, Axioms.AttractorSet, Axioms.PhaseState
+│  ├─ 🔥 [CORE] pmad_flow_converges_to_attractor  ➔ Outbound to: Axioms.Trajectory, Axioms.AttractorSet, Axioms.PhaseState
+│  ├─ 🔥 [CORE] pmad_flow_attractor_and_clv_splitting  ➔ Outbound to: Axioms.Trajectory, Axioms.AttractorSet, Axioms.PhaseState
+│  ├─ 🔥 [CORE] uniform_kuramoto_converges_to_attractor  ➔ Outbound to: Axioms.UbiquitousResonance, Axioms.AttractorSet, Axioms.PhaseState
+│  ├─ 🔥 [CORE] resonant_kuramoto_converges_to_attractor  ➔ Outbound to: Axioms.UbiquitousResonance, Axioms.AttractorSet, Axioms.PhaseState
+│  ├─ 🔥 [CORE] kuramoto_strong_coupling_limit_to_pmad_attractor  ➔ Outbound to: Axioms.UbiquitousResonance, Axioms.Trajectory, Axioms.AttractorSet, Axioms.PhaseState
 │  ├─ 🔥 [CORE] global_phase_gauge_invariance   ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⬜ [TRIV] stability_under_bounded_perturbations 
 │  ├─ ⬜ [TRIV] eventually_sign_preserved_of_tendsto 
 │  ├─ ⬜ [TRIV] cell_mutation_scale_bounds     
 │  ├─ 🔥 [CORE] laurent_shielded_mutation_invariant  ➔ Outbound to: Axioms.Trajectory
-│  ├─ 🔥 [CORE] cluster_flow_converges_to_attractor  ➔ Outbound to: Axioms.PhaseState, Axioms.AttractorSet, Axioms.Trajectory
+│  ├─ 🔥 [CORE] cluster_flow_converges_to_attractor  ➔ Outbound to: Axioms.Trajectory, Axioms.AttractorSet, Axioms.PhaseState
 └──────────────────────────────────────────────────────────────────────┘
 ```
 </details>
@@ -155,7 +156,7 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ 🔥 [CORE] derive_ftc_evolution            ➔ Outbound to: Axioms.Trajectory, Dynamics.IsPmadFlow
 │  ├─ 🔥 [CORE] pmad_flow_noise_diff_bound      ➔ Outbound to: Axioms.Trajectory, Dynamics.IsPmadFlow
 │  ├─ 🔥 [CORE] pmad_flow_overlap_intervalIntegrable  ➔ Outbound to: Axioms.Trajectory, Dynamics.IsPmadFlow
-│  ├─ 🔥 [CORE] born_rule_noise_degradation_bound_derive_ftc_evolution  ➔ Outbound to: Dynamics.kuramoto_gauge_orbit_forward_invariant, Axioms.Trajectory, Dynamics.pmad_flow_converges_to_attractor, Dynamics.IsPmadFlow
+│  ├─ 🔥 [CORE] born_rule_noise_degradation_bound_derive_ftc_evolution  ➔ Outbound to: Dynamics.pmad_flow_converges_to_attractor, Axioms.Trajectory, Dynamics.IsPmadFlow, Dynamics.kuramoto_gauge_orbit_forward_invariant
 │  ├─ 🔥 [CORE] born_rule_off_diagonal_coupling_drift_bound  ➔ Outbound to: Axioms.Trajectory, Dynamics.IsPmadFlow
 │  ├─ 🔥 [CORE] born_rule_noise_degradation_of_regime  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] data_pipeline_discretization_bound  ➔ Outbound to: Dynamics.IsPmadFlow
@@ -197,10 +198,10 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ 🔥 [CORE] vorticity_tensor_gauge_invariance  ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⬜ [TRIV] compliance_floor_monotonicity  
 │  ├─ ⬜ [TRIV] compliance_floor_divergence_bounds 
-│  ├─ 🔥 [CORE] uniform_kuramoto_clv_orthogonal_compliance  ➔ Outbound to: Axioms.Trajectory, Dynamics.uniform_kuramoto_tangent_splitting, Dynamics.IsPmadFlow
-│  ├─ 🔥 [CORE] clv_compliance_floor_pos        ➔ Outbound to: Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Dynamics.TimeAveragedStiffnessMatrix
-│  ├─ 🔥 [CORE] clv_regularized_stiffness_diagonal_bound  ➔ Outbound to: Dynamics.shearedTrajectory, Dynamics.CovariantTangentSplitting, Dynamics.IsPmadFlow, Dynamics.TimeAveragedStiffnessMatrix, Dynamics.sheared_kuramoto_tangent_splitting, Axioms.Trajectory
-│  ├─ 🔥 [CORE] sheared_clv_compliance_floor_pos  ➔ Outbound to: Dynamics.sheared_kuramoto_tangent_splitting, Dynamics.shearedUnstableVec, Dynamics.shearedStableVec
+│  ├─ 🔥 [CORE] uniform_kuramoto_clv_orthogonal_compliance  ➔ Outbound to: Dynamics.uniform_kuramoto_tangent_splitting, Axioms.Trajectory, Dynamics.IsPmadFlow
+│  ├─ 🔥 [CORE] clv_compliance_floor_pos        ➔ Outbound to: Dynamics.TimeAveragedStiffnessMatrix, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
+│  ├─ 🔥 [CORE] clv_regularized_stiffness_diagonal_bound  ➔ Outbound to: Dynamics.IsPmadFlow, Dynamics.shearedTrajectory, Dynamics.sheared_kuramoto_tangent_splitting, Dynamics.TimeAveragedStiffnessMatrix, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
+│  ├─ 🔥 [CORE] sheared_clv_compliance_floor_pos  ➔ Outbound to: Dynamics.shearedStableVec, Dynamics.shearedUnstableVec, Dynamics.sheared_kuramoto_tangent_splitting
 │  ├─ 🔥 [CORE] coordinate_independence         ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⬜ [TRIV] compliance_metric_positivity   
 │  ├─ ⬜ [TRIV] attractor_dimensionality_bounds 
@@ -225,7 +226,7 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  ContinuousAttractorDimensionalityRGFlow 
 │  ├─ ⬜ [TRIV] rg_flow_monotonicity           
 │  ├─ 🔥 [CORE] rg_flow_ir_fixed_point          ➔ Outbound to: Metrics.AttractorDimensionality
-│  ├─ 🔥 [CORE] compliance_floor_bounds_rg_spectrum  ➔ Outbound to: Metrics.AttractorDimensionality, Metrics.EmergentComplianceMetric, Metrics.metric_singularity_censorship
+│  ├─ 🔥 [CORE] compliance_floor_bounds_rg_spectrum  ➔ Outbound to: Metrics.EmergentComplianceMetric, Metrics.AttractorDimensionality, Metrics.metric_singularity_censorship
 │  ├─ 🔥 [CORE] dynamics_to_renormalization_capacity_bound  ➔ Outbound to: Metrics.AttractorDimensionality, Dynamics.IsAdmissibleAttractor
 │  ├─ 🔥 [CORE] rg_flow_finite_monotonicity     ➔ Outbound to: Metrics.AttractorDimensionality
 │  ├─ 🔥 [CORE] rg_flow_uv_bounds               ➔ Outbound to: Metrics.AttractorDimensionality
@@ -255,9 +256,9 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  LocalFrameDraggingVector        ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  FrameDraggingMetricComponent   
 │  ├─ ⚙️ [DEF]  UnifiedMacroscopicSpacetimeMetric 
-│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetric1     ➔ Outbound to: Dynamics.ClusterSeed, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.AttractorDimensionality, Probability.PhaseOrderParameter
-│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetricDim   ➔ Outbound to: Metrics.SubspaceHyperAngle, Metrics.CLVComplianceFloor, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.AttractorDimensionality, Probability.PhaseOrderParameter
-│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetricDimCLV  ➔ Outbound to: Dynamics.CovariantTangentSplitting, Metrics.CLVComplianceFloor, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.AttractorDimensionality, Probability.PhaseOrderParameter
+│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetric1     ➔ Outbound to: Probability.PhaseOrderParameter, Metrics.AttractorDimensionality, Dynamics.ClusterSeed, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetricDim   ➔ Outbound to: Probability.PhaseOrderParameter, Metrics.AttractorDimensionality, Metrics.SubspaceHyperAngle, Metrics.CLVComplianceFloor, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetricDimCLV  ➔ Outbound to: Probability.PhaseOrderParameter, Metrics.AttractorDimensionality, Metrics.CLVComplianceFloor, Dynamics.CovariantTangentSplitting, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
 │  ├─ ⚙️ [DEF]  TransportArrow                 
 │  ├─ ⚙️ [DEF]  PureMicroscaleMetric            ➔ Outbound to: Axioms.Trajectory, Dynamics.ClusterSeed
 │  ├─ ⚙️ [DEF]  mutate_seed_seq                 ➔ Outbound to: Dynamics.mutate_seed, Dynamics.ClusterSeed
@@ -276,22 +277,22 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  RecurrentGIntersection          ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  AsymptoticGIntersection        
 │  ├─ ⚙️ [DEF]  variety_invariant              
-│  ├─ ⚙️ [DEF]  NoisyCensorshipRegime           ➔ Outbound to: Probability.PhaseOverlapFunctional, Dynamics.IsPmadFlow, Probability.IsInArnoldTongue, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Probability.PhaseOrderParameter
+│  ├─ ⚙️ [DEF]  NoisyCensorshipRegime           ➔ Outbound to: Dynamics.IsPmadFlow, Probability.IsInArnoldTongue, Probability.PhaseOrderParameter, Probability.PhaseOverlapFunctional, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
 │  ├─ ⚙️ [DEF]  OverlapVorticityTensor          ➔ Outbound to: Probability.PhaseOverlapFunctional, Axioms.Trajectory, Dynamics.IsPmadFlow
 │  ├─ 🔥 [CORE] vorticity_tensor_antisymmetric  ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⬜ [TRIV] compliance_floor_prevents_spacetime_singularity 
-│  ├─ 🔥 [CORE] pmad_unification_censorship     ➔ Outbound to: Dynamics.ClusterSeed, Dynamics.IsAdmissibleAttractor, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Probability.PhaseOrderParameter
-│  ├─ 🔥 [CORE] phase_space_occupation_density_sum_bound  ➔ Outbound to: Dynamics.PhaseFlowDerivative, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos
-│  ├─ 🔥 [CORE] pmad_clv_core_collapse_censorship  ➔ Outbound to: Metrics.SubspaceHyperAngle, Dynamics.CovariantTangentSplitting, Axioms.Trajectory, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos
-│  ├─ 🔥 [CORE] pmad_unification_censorship_dim_clv_alltime  ➔ Outbound to: Metrics.SubspaceHyperAngle, Dynamics.CovariantTangentSplitting, Axioms.Trajectory, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos
+│  ├─ 🔥 [CORE] pmad_unification_censorship     ➔ Outbound to: Probability.PhaseOrderParameter, Dynamics.IsAdmissibleAttractor, Dynamics.ClusterSeed, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ 🔥 [CORE] phase_space_occupation_density_sum_bound  ➔ Outbound to: Dynamics.PhaseFlowDerivative, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ 🔥 [CORE] pmad_clv_core_collapse_censorship  ➔ Outbound to: Metrics.SubspaceHyperAngle, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
+│  ├─ 🔥 [CORE] pmad_unification_censorship_dim_clv_alltime  ➔ Outbound to: Metrics.SubspaceHyperAngle, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
 │  ├─ ⬜ [TRIV] matrix_grid_double_sum_bound   
 │  ├─ ⬜ [TRIV] complex_norm_from_real_bound   
-│  ├─ 🔥 [CORE] phase_overlap_locked_time_collapse  ➔ Outbound to: Probability.PhaseOverlapFunctional, Axioms.Trajectory, Dynamics.IsPmadFlow, Probability.born_rule_noise_degradation_bound_derive_ftc_evolution
-│  ├─ 🔥 [CORE] complex_norm_error_bound_single_slot  ➔ Outbound to: Probability.PhaseOverlapFunctional, Probability.ResonantPhaseRegime, Axioms.Trajectory, Probability.AmplitudeWeight, Probability.born_rule_noise_degradation_of_regime
-│  ├─ 🔥 [CORE] complex_norm_error_bound_matrix_grid  ➔ Outbound to: Probability.ResonantPhaseRegime, Probability.PhaseOverlapFunctional, Axioms.Trajectory, Probability.AmplitudeWeight
-│  ├─ 🔥 [CORE] derive_order_parameter_handshake_from_dynamics  ➔ Outbound to: Probability.PhaseOverlapFunctional, Dynamics.PhaseSpaceOccupationDensity, Probability.ResonantPhaseRegime, Axioms.Trajectory, Probability.AmplitudeWeight, Probability.PhaseOrderParameter
-│  ├─ 🔥 [CORE] pmad_micro_censorship_alltime   ➔ Outbound to: Probability.PhaseOverlapFunctional, Probability.ResonantPhaseRegime, Dynamics.PhaseSpaceOccupationDensity, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.PhaseOrderParameter
-│  ├─ 🔥 [CORE] pmad_micro_censorship_of_regime  ➔ Outbound to: Renormalization.rg_flow_finite_monotonicity, Dynamics.IsAdmissibleAttractor, Renormalization.dynamics_to_renormalization_capacity_bound, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.AttractorDimensionality, Probability.PhaseOrderParameter
+│  ├─ 🔥 [CORE] phase_overlap_locked_time_collapse  ➔ Outbound to: Probability.born_rule_noise_degradation_bound_derive_ftc_evolution, Probability.PhaseOverlapFunctional, Axioms.Trajectory, Dynamics.IsPmadFlow
+│  ├─ 🔥 [CORE] complex_norm_error_bound_single_slot  ➔ Outbound to: Probability.born_rule_noise_degradation_of_regime, Probability.AmplitudeWeight, Probability.PhaseOverlapFunctional, Axioms.Trajectory, Probability.ResonantPhaseRegime
+│  ├─ 🔥 [CORE] complex_norm_error_bound_matrix_grid  ➔ Outbound to: Probability.PhaseOverlapFunctional, Axioms.Trajectory, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight
+│  ├─ 🔥 [CORE] derive_order_parameter_handshake_from_dynamics  ➔ Outbound to: Probability.PhaseOrderParameter, Probability.AmplitudeWeight, Probability.ResonantPhaseRegime, Probability.PhaseOverlapFunctional, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ 🔥 [CORE] pmad_micro_censorship_alltime   ➔ Outbound to: Dynamics.PhaseSpaceOccupationDensity, Probability.PhaseOrderParameter, Probability.AmplitudeWeight, Probability.PhaseOverlapFunctional, Axioms.Trajectory, Probability.ResonantPhaseRegime
+│  ├─ 🔥 [CORE] pmad_micro_censorship_of_regime  ➔ Outbound to: Renormalization.rg_flow_finite_monotonicity, Metrics.AttractorDimensionality, Dynamics.IsAdmissibleAttractor, Probability.PhaseOrderParameter, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity, Renormalization.dynamics_to_renormalization_capacity_bound
 │  ├─ ⚙️ [DEF]  MicroscaleStiffnessOp           ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  MicroscaleVorticityOp           ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  QuadraticVorticityTransport     ➔ Outbound to: Axioms.Trajectory
@@ -299,32 +300,32 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ 🔥 [CORE] microscaleVorticityOp_transpose  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] quadraticVorticityTransport_eq_transpose_mul  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] microscaleStiffnessOp_isSymm    ➔ Outbound to: Axioms.Trajectory
-│  ├─ 🔥 [CORE] complianceOp_posDef             ➔ Outbound to: Metrics.SubspaceHyperAngle, Dynamics.CovariantTangentSplitting, Axioms.Trajectory, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos
+│  ├─ 🔥 [CORE] complianceOp_posDef             ➔ Outbound to: Metrics.SubspaceHyperAngle, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
 │  ├─ ⚙️ [DEF]  EmergentCoordinateMetricData   
-│  ├─ ⚙️ [DEF]  buildEmergentCoordinateMetricData  ➔ Outbound to: Metrics.SubspaceHyperAngle, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
-│  ├─ 🔥 [CORE] emergentCoordinateMetric_entrywise_bound  ➔ Outbound to: Metrics.SubspaceHyperAngle, Dynamics.CovariantTangentSplitting, Dynamics.IsAdmissibleAttractor, Axioms.Trajectory, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos
-│  ├─ 🔥 [CORE] pmad_micro_censorship_clv_noisy  ➔ Outbound to: Metrics.SubspaceHyperAngle, Dynamics.CovariantTangentSplitting, Dynamics.IsAdmissibleAttractor, Axioms.Trajectory, Metrics.AttractorDimensionality, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos
+│  ├─ ⚙️ [DEF]  buildEmergentCoordinateMetricData  ➔ Outbound to: Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Metrics.SubspaceHyperAngle
+│  ├─ 🔥 [CORE] emergentCoordinateMetric_entrywise_bound  ➔ Outbound to: Dynamics.IsAdmissibleAttractor, Metrics.SubspaceHyperAngle, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
+│  ├─ 🔥 [CORE] pmad_micro_censorship_clv_noisy  ➔ Outbound to: Metrics.AttractorDimensionality, Dynamics.IsAdmissibleAttractor, Metrics.SubspaceHyperAngle, Metrics.CLVComplianceFloor, Metrics.clv_compliance_floor_pos, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
 │  ├─ ⬜ [TRIV] macroscopic_geodesic_completeness_invariant 
 │  ├─ ⬜ [TRIV] eventually_sign_preserved_of_tendsto 
 │  ├─ ⬜ [TRIV] eventually_neg_sign_preserved_of_tendsto 
 │  ├─ 🔥 [CORE] vorticity_tensor_limit_bridges_cluster_seed  ➔ Outbound to: Axioms.Trajectory, Dynamics.ClusterSeed
 │  ├─ 🔥 [CORE] total_vorticity_sum_zero        ➔ Outbound to: Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  HarmonicElectroVorticityField   ➔ Outbound to: Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory
-│  ├─ 🔥 [CORE] vorticity_harmonic_and_gauss_flux_uniqueness  ➔ Outbound to: Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory
-│  ├─ 🔥 [CORE] vorticity_to_cluster_sign_bridge  ➔ Outbound to: Probability.PhaseOverlapFunctional, Axioms.Trajectory, Dynamics.IsPmadFlow, Dynamics.ClusterSeed
-│  ├─ 🔥 [CORE] derived_vorticity_to_cluster_bridge  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.born_rule_noise_degradation_of_regime
-│  ├─ 🔥 [CORE] derived_vorticity_to_cluster_sign_bridge  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory
-│  ├─ 🔥 [CORE] pmad_uniform_positive_channel_implies_seed_positive  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory
-│  ├─ 🔥 [CORE] pmad_realizes_local_acyclic_channel  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Axioms.Trajectory, Probability.AmplitudeWeight, Dynamics.IsLocallyAcyclicAt
-│  ├─ 🔥 [CORE] pmad_realizes_mutation_scale_bound  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Axioms.Trajectory, Probability.AmplitudeWeight, Dynamics.cell_mutation_scale_bounds, Dynamics.mutate_seed, Dynamics.IsLocallyAcyclicAt
+│  ├─ ⚙️ [DEF]  HarmonicElectroVorticityField   ➔ Outbound to: Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ 🔥 [CORE] vorticity_harmonic_and_gauss_flux_uniqueness  ➔ Outbound to: Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ 🔥 [CORE] vorticity_to_cluster_sign_bridge  ➔ Outbound to: Dynamics.ClusterSeed, Probability.PhaseOverlapFunctional, Axioms.Trajectory, Dynamics.IsPmadFlow
+│  ├─ 🔥 [CORE] derived_vorticity_to_cluster_bridge  ➔ Outbound to: Probability.born_rule_noise_degradation_of_regime, Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
+│  ├─ 🔥 [CORE] derived_vorticity_to_cluster_sign_bridge  ➔ Outbound to: Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
+│  ├─ 🔥 [CORE] pmad_uniform_positive_channel_implies_seed_positive  ➔ Outbound to: Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
+│  ├─ 🔥 [CORE] pmad_realizes_local_acyclic_channel  ➔ Outbound to: Dynamics.IsLocallyAcyclicAt, Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
+│  ├─ 🔥 [CORE] pmad_realizes_mutation_scale_bound  ➔ Outbound to: Dynamics.cell_mutation_scale_bounds, Dynamics.IsLocallyAcyclicAt, Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Dynamics.mutate_seed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
 │  ├─ 🔥 [CORE] mutate_seed_of_positive_positive  ➔ Outbound to: Dynamics.mutate_seed, Dynamics.ClusterSeed
-│  ├─ 🔥 [CORE] pmad_realizes_mutation_increment  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Axioms.Trajectory, Probability.AmplitudeWeight, Dynamics.mutate_seed, Dynamics.IsLocallyAcyclicAt
+│  ├─ 🔥 [CORE] pmad_realizes_mutation_increment  ➔ Outbound to: Dynamics.IsLocallyAcyclicAt, Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Dynamics.mutate_seed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
 │  ├─ ⬜ [TRIV] tendsto_mutate_matrix_real     
 │  ├─ 🔥 [CORE] tendsto_mutate_matrix_real_seq  ➔ Outbound to: Dynamics.ClusterSeed
 │  ├─ 🔥 [CORE] mutate_matrix_real_seq_cast     ➔ Outbound to: Dynamics.mutate_seed, Dynamics.ClusterSeed
 │  ├─ 🔥 [CORE] mutation_seq_limit_transport    ➔ Outbound to: Dynamics.ClusterSeed
 │  ├─ 🔥 [CORE] eventual_sign_along_path        ➔ Outbound to: Dynamics.ClusterSeed
-│  ├─ 🔥 [CORE] pmad_realizes_eventual_sign_along_path  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory
+│  ├─ 🔥 [CORE] pmad_realizes_eventual_sign_along_path  ➔ Outbound to: Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
 │  ├─ ⬜ [TRIV] tendsto_mutate_c_matrix_real   
 │  ├─ ⬜ [TRIV] tendsto_mutate_c_matrix_real_seq 
 │  ├─ ⬜ [TRIV] pmad_c_vector_sign_coherence_obstruction 
@@ -332,12 +333,12 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⬜ [TRIV] tendsto_mutate_g_matrix_real   
 │  ├─ ⬜ [TRIV] extended_g_matrix_seq_limit_transport_helper 
 │  ├─ ⬜ [TRIV] extended_g_matrix_seq_limit_transport 
-│  ├─ 🔥 [CORE] pmad_drives_extended_g_matrix_transport  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory
+│  ├─ 🔥 [CORE] pmad_drives_extended_g_matrix_transport  ➔ Outbound to: Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
 │  ├─ ⬜ [TRIV] evaluate_chart_path_eq_mutate_joint_seq 
-│  ├─ 🔥 [CORE] pmad_realizes_exchange_graph_morphism  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory
+│  ├─ 🔥 [CORE] pmad_realizes_exchange_graph_morphism  ➔ Outbound to: Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
 │  ├─ ⬜ [TRIV] evaluate_chart_path_generalized 
 │  ├─ ⬜ [TRIV] quasienergy_sideband_invariance_under_mutation 
-│  ├─ 🔥 [CORE] pmad_morphism_respects_path_concatenation  ➔ Outbound to: Dynamics.ClusterSeed, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory
+│  ├─ 🔥 [CORE] pmad_morphism_respects_path_concatenation  ➔ Outbound to: Probability.MacroscopicBornProbability, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
 │  ├─ ⬜ [TRIV] macro_current_invariant_under_mutation 
 │  ├─ 🔥 [CORE] mutation_attractor_recurrent_intersection  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] variety_invariant_is_sufficient_classification  ➔ Outbound to: Axioms.Trajectory, Dynamics.ClusterSeed
@@ -365,10 +366,10 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  SeedEmergentMetric              ➔ Outbound to: Dynamics.ClusterSeed
 │  ├─ 🔥 [CORE] visible_submanifold_decoupling_limit  ➔ Outbound to: Metrics.resonance_monotonicity
 │  ├─ 🔥 [CORE] resonance_modulation_of_manifold_evolution  ➔ Outbound to: Metrics.resonance_monotonicity, Axioms.UbiquitousResonance, Metrics.DynamicSpatialAdjacency
-│  ├─ 🔥 [CORE] hidden_sector_backaction_invariant  ➔ Outbound to: Dynamics.ClusterSeed, Axioms.AttractorSet, Axioms.IsDynamicallyStable, Axioms.PhaseState, Axioms.Trajectory, Dynamics.mutate_seed
+│  ├─ 🔥 [CORE] hidden_sector_backaction_invariant  ➔ Outbound to: Axioms.AttractorSet, Dynamics.mutate_seed, Dynamics.ClusterSeed, Axioms.Trajectory, Axioms.IsDynamicallyStable, Axioms.PhaseState
 │  ├─ 🔥 [CORE] mutation_preserves_metric_regularity  ➔ Outbound to: Dynamics.mutate_seed, Dynamics.ClusterSeed
-│  ├─ 🔥 [CORE] attractor_trajectory_to_metric_link  ➔ Outbound to: Dynamics.IsPmadFlow, Dynamics.ClusterSeed, Axioms.AttractorSet, Probability.MacroscopicBornProbability, Axioms.IsDynamicallyStable, Axioms.PhaseState, Probability.ResonantPhaseRegime, Axioms.Trajectory, Probability.AmplitudeWeight, Probability.born_rule_noise_degradation_of_regime
-│  ├─ 🔥 [CORE] closed_loop_metric_backaction_fixed_point  ➔ Outbound to: Dynamics.cluster_flow_converges_to_attractor, Dynamics.IsPmadFlow, Dynamics.IsClassOneStable, Dynamics.ClusterSeed, Axioms.AttractorSet, Axioms.PhaseState, Probability.ResonantPhaseRegime, Axioms.Trajectory, Probability.AmplitudeWeight, Probability.born_rule_noise_degradation_of_regime, Dynamics.IsLaurentShielded
+│  ├─ 🔥 [CORE] attractor_trajectory_to_metric_link  ➔ Outbound to: Axioms.IsDynamicallyStable, Dynamics.IsPmadFlow, Probability.born_rule_noise_degradation_of_regime, Probability.MacroscopicBornProbability, Axioms.AttractorSet, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime, Axioms.PhaseState
+│  ├─ 🔥 [CORE] closed_loop_metric_backaction_fixed_point  ➔ Outbound to: Dynamics.IsPmadFlow, Dynamics.IsLaurentShielded, Dynamics.cluster_flow_converges_to_attractor, Probability.born_rule_noise_degradation_of_regime, Axioms.AttractorSet, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Dynamics.IsClassOneStable, Axioms.Trajectory, Probability.ResonantPhaseRegime, Axioms.PhaseState
 └──────────────────────────────────────────────────────────────────────┘
 ```
 </details>
@@ -394,12 +395,12 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ 🔥 [CORE] effective_dimension_ir_settling  ➔ Outbound to: Metrics.AttractorDimensionality, Renormalization.rg_flow_c_theorem_analog
 │  ├─ 🔥 [CORE] effective_dimension_capacity_bounds  ➔ Outbound to: Metrics.AttractorDimensionality, Metrics.attractor_dimensionality_bounds
 │  ├─ 🔥 [CORE] no_resonances_above_cutoff      ➔ Outbound to: Metrics.EmergentComplianceMetric, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] dynamic_stiffness_compliance_bound  ➔ Outbound to: Metrics.compliance_metric_diagonal_bound, Metrics.EmergentComplianceMetric
+│  ├─ 🔥 [CORE] dynamic_stiffness_compliance_bound  ➔ Outbound to: Metrics.EmergentComplianceMetric, Metrics.compliance_metric_diagonal_bound
 │  ├─ 🔥 [CORE] normalizedModeOverlap_comm      ➔ Outbound to: Metrics.phaseInnerProduct, Metrics.phaseNorm
 │  ├─ 🔥 [CORE] normalizedModeOverlap_nonneg    ➔ Outbound to: Metrics.phaseInnerProduct
-│  ├─ 🔥 [CORE] orthogonal_modes_decouple       ➔ Outbound to: Metrics.phaseInnerProduct, Axioms.UbiquitousResonance
-│  ├─ 🔥 [CORE] cross_dimensional_resonance_modulation  ➔ Outbound to: Axioms.UbiquitousResonance, Metrics.DynamicSpatialAdjacency, Incompleteness.resonance_modulation_of_manifold_evolution, Incompleteness.EmergentEffectiveForce, Incompleteness.VisibleSubmanifoldEvolution
-│  ├─ 🔥 [CORE] visible_sector_spectral_decoupling  ➔ Outbound to: Incompleteness.visible_submanifold_decoupling_limit, Incompleteness.VisibleSubmanifoldEvolution, Incompleteness.EmergentEffectiveForce
+│  ├─ 🔥 [CORE] orthogonal_modes_decouple       ➔ Outbound to: Axioms.UbiquitousResonance, Metrics.phaseInnerProduct
+│  ├─ 🔥 [CORE] cross_dimensional_resonance_modulation  ➔ Outbound to: Incompleteness.VisibleSubmanifoldEvolution, Metrics.DynamicSpatialAdjacency, Incompleteness.EmergentEffectiveForce, Incompleteness.resonance_modulation_of_manifold_evolution, Axioms.UbiquitousResonance
+│  ├─ 🔥 [CORE] visible_sector_spectral_decoupling  ➔ Outbound to: Incompleteness.VisibleSubmanifoldEvolution, Incompleteness.EmergentEffectiveForce, Incompleteness.visible_submanifold_decoupling_limit
 └──────────────────────────────────────────────────────────────────────┘
 ```
 </details>
@@ -424,12 +425,12 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  SpiralLatticeRegime             ➔ Outbound to: Metrics.AttractorDimensionality
 │  ├─ ⬜ [TRIV] executionStepCount_polynomial  
 │  ├─ ⬜ [TRIV] spiral_shor_like_subexponential_bound 
-│  ├─ 🔥 [CORE] pmad_rg_attractor_convergence_time  ➔ Outbound to: Dynamics.IsPmadFlow, Dynamics.pmad_flow_converges_to_attractor, Dynamics.IsAdmissibleAttractor, Renormalization.dynamics_to_renormalization_capacity_bound, Renormalization.rg_flow_c_theorem_analog, Axioms.Trajectory, Metrics.AttractorDimensionality
+│  ├─ 🔥 [CORE] pmad_rg_attractor_convergence_time  ➔ Outbound to: Dynamics.IsPmadFlow, Metrics.AttractorDimensionality, Dynamics.IsAdmissibleAttractor, Renormalization.rg_flow_c_theorem_analog, Dynamics.pmad_flow_converges_to_attractor, Axioms.Trajectory, Renormalization.dynamics_to_renormalization_capacity_bound
 │  ├─ 🔥 [CORE] gradient_descent_runtime_linearity  ➔ Outbound to: Metrics.AttractorDimensionality, Renormalization.rg_flow_c_theorem_analog
 │  ├─ 🔥 [CORE] dual_tone_attractor_smoothing   ➔ Outbound to: Metrics.AttractorDimensionality, Renormalization.rg_flow_c_theorem_analog
 │  ├─ ⬜ [TRIV] mean_field_velocity_bounded    
 │  ├─ ⬜ [TRIV] global_non_linear_lattice_convergence 
-│  ├─ 🔥 [CORE] stochastic_gradient_linearity   ➔ Outbound to: Probability.MacroscopicBornProbability, Probability.pmad_trajectory_discretization_bridge, Probability.ResonantPhaseRegime, Axioms.Trajectory, Probability.AmplitudeWeight, Probability.born_rule_noise_degradation_of_regime, Probability.TimeSeriesSample
+│  ├─ 🔥 [CORE] stochastic_gradient_linearity   ➔ Outbound to: Probability.born_rule_noise_degradation_of_regime, Probability.MacroscopicBornProbability, Probability.pmad_trajectory_discretization_bridge, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime, Probability.TimeSeriesSample
 └──────────────────────────────────────────────────────────────────────┘
 ```
 </details>
@@ -440,21 +441,21 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 ```
 ### 📦 PhyslibBridge.lean (Show equivalence with Physlib)
 <details open>
-<summary><b>View Module Elements (147 items)</b></summary>
+<summary><b>View Module Elements (150 items)</b></summary>
 
 ```text
 ┌─── [PhyslibBridge.lean] ──────────────────────────────────────────────────┐
 │  ├─ ⚙️ [DEF]  K0                             
 │  ├─ ⚙️ [DEF]  K1                             
 │  ├─ ⚙️ [DEF]  bundledPmadPhaseDampingChannel 
-│  ├─ ⚙️ [DEF]  nodalFlux                       ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
+│  ├─ ⚙️ [DEF]  nodalFlux                       ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
 │  ├─ ⚙️ [DEF]  posSector                       ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  simplexFrustration              ➔ Outbound to: Spectrum.resonanceScan
-│  ├─ ⚙️ [DEF]  RealizedBySpectralScan          ➔ Outbound to: Spectrum.SpectralScanConfig, Vorticity.PhaseVorticityTensor, Spectrum.resonanceScan
+│  ├─ ⚙️ [DEF]  RealizedBySpectralScan          ➔ Outbound to: Spectrum.SpectralScanConfig, Spectrum.resonanceScan, Vorticity.PhaseVorticityTensor
 │  ├─ ⚙️ [DEF]  vorticityUpperChannels4         ➔ Outbound to: Dynamics.TimeAveragedStiffnessMatrix
-│  ├─ ⚙️ [DEF]  pmadDynamicStiffness            ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory, Dynamics.TimeAveragedStiffnessMatrix
-│  ├─ ⚙️ [DEF]  derivedWinding                  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  activeVorticityChannels         ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
+│  ├─ ⚙️ [DEF]  pmadDynamicStiffness            ➔ Outbound to: Dynamics.TimeAveragedStiffnessMatrix, Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  derivedWinding                  ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  activeVorticityChannels         ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
 │  ├─ ⚙️ [DEF]  kuramotoWeightedTorque          ➔ Outbound to: Dynamics.IsPmadFlow
 │  ├─ ⚙️ [DEF]  IsPmadFlowSubbundlePlateau      ➔ Outbound to: Axioms.Trajectory, Dynamics.IsPmadFlow
 │  ├─ ⬜ [TRIV] kuramotoWeightedTorque_bound_of_plateau 
@@ -466,10 +467,10 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  ChiralSubbundleProfile.multipletWeight 
 │  ├─ ⚙️ [DEF]  ChiralSubbundleProfile.colorWeight 
 │  ├─ ⚙️ [DEF]  ChiralSubbundleProfile.weakWeight 
-│  ├─ ⚙️ [DEF]  inColorCoupling                 ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  inWeakCoupling                  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  vorticityChiralProfile          ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  ChiralSubbundleProfile.algebraicMixedWeight  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
+│  ├─ ⚙️ [DEF]  inColorCoupling                 ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  inWeakCoupling                  ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  vorticityChiralProfile          ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  ChiralSubbundleProfile.algebraicMixedWeight  ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
 │  ├─ ⚙️ [DEF]  demoSpec                        ➔ Outbound to: Vorticity.PhaseVorticityTensor
 │  ├─ ⚙️ [DEF]  demoCoupling5                  
 │  ├─ ⚙️ [DEF]  demoCoupling4                  
@@ -477,29 +478,29 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  demoActiveSet                  
 │  ├─ 🔥 [CORE] minimal_simplex_partition_is_three_two  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] posSector_card_eq_three_of_minimal_frustration  ➔ Outbound to: Axioms.Trajectory
-│  ├─ 🔥 [CORE] generation_count_locked_to_three  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ 🔥 [CORE] phaseVorticityTensor_diag_zero  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ 🔥 [CORE] phaseVorticityTensor_determined_by_upper4  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ 🔥 [CORE] activeVorticityChannels_card_bounds  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory, Dynamics.IsPmadFlow
+│  ├─ 🔥 [CORE] generation_count_locked_to_three  ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ 🔥 [CORE] phaseVorticityTensor_diag_zero  ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ 🔥 [CORE] phaseVorticityTensor_determined_by_upper4  ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ 🔥 [CORE] activeVorticityChannels_card_bounds  ➔ Outbound to: Dynamics.IsPmadFlow, Axioms.Trajectory, Vorticity.PhaseVorticityTensor
 │  ├─ 🔥 [CORE] weakSector_card_eq_two          ➔ Outbound to: Axioms.Trajectory
-│  ├─ 🔥 [CORE] vorticityChiralProfile_coordinate_free_perm  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  FourDimChiralVorticityRegimeCoordFree  ➔ Outbound to: Metrics.AttractorDimensionality, Vorticity.PhaseVorticityTensor, Axioms.Trajectory
+│  ├─ 🔥 [CORE] vorticityChiralProfile_coordinate_free_perm  ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  FourDimChiralVorticityRegimeCoordFree  ➔ Outbound to: Metrics.AttractorDimensionality, Axioms.Trajectory, Vorticity.PhaseVorticityTensor
 │  ├─ ⚙️ [DEF]  FourDimChiralVorticityRegimeCoordFree.k_s  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] FourDimChiralVorticityRegimeCoordFree.hk_bounds  ➔ Outbound to: Axioms.Trajectory
-│  ├─ 🔥 [CORE] vorticity_four_dim_independent_channel_count  ➔ Outbound to: Metrics.AttractorDimensionality, Vorticity.PhaseVorticityTensor, Axioms.Trajectory, Vorticity.vorticity_tensor_antisymmetric
-│  ├─ 🔥 [CORE] emergent_chiral_vorticity_and_sm_spectrum  ➔ Outbound to: Metrics.AttractorDimensionality, Vorticity.PhaseVorticityTensor, Axioms.Trajectory, Renormalization.rg_flow_c_theorem_analog
-│  ├─ 🔥 [CORE] FourDimChiralVorticityRegimeCoordFree.exists_perm_hypercharges  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  nodalFluxDim                    ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
+│  ├─ 🔥 [CORE] vorticity_four_dim_independent_channel_count  ➔ Outbound to: Metrics.AttractorDimensionality, Vorticity.vorticity_tensor_antisymmetric, Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ 🔥 [CORE] emergent_chiral_vorticity_and_sm_spectrum  ➔ Outbound to: Metrics.AttractorDimensionality, Renormalization.rg_flow_c_theorem_analog, Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ 🔥 [CORE] FourDimChiralVorticityRegimeCoordFree.exists_perm_hypercharges  ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  nodalFluxDim                    ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
 │  ├─ ⚙️ [DEF]  posSectorDim                    ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  weakSectorDim                   ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  simplexFrustrationDim          
 │  ├─ ⚙️ [DEF]  vorticityUpperChannels         
 │  ├─ ⬜ [TRIV] vorticityUpperChannels_card    
-│  ├─ ⚙️ [DEF]  activeVorticityChannelsDim      ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  derivedWindingDim               ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  vorticityChiralProfileDim       ➔ Outbound to: Vorticity.PhaseVorticityTensor, Axioms.Trajectory, Dynamics.IsPmadFlow
+│  ├─ ⚙️ [DEF]  activeVorticityChannelsDim      ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  derivedWindingDim               ➔ Outbound to: Axioms.Trajectory, Vorticity.PhaseVorticityTensor
+│  ├─ ⚙️ [DEF]  vorticityChiralProfileDim       ➔ Outbound to: Dynamics.IsPmadFlow, Axioms.Trajectory, Vorticity.PhaseVorticityTensor
 │  ├─ ⚙️ [DEF]  IsPmadFlowSubbundlePlateauDim   ➔ Outbound to: Axioms.Trajectory, Dynamics.IsPmadFlow
-│  ├─ ⚙️ [DEF]  ChiralVorticityRegime           ➔ Outbound to: Metrics.AttractorDimensionality, Vorticity.PhaseVorticityTensor, Axioms.Trajectory
+│  ├─ ⚙️ [DEF]  ChiralVorticityRegime           ➔ Outbound to: Metrics.AttractorDimensionality, Axioms.Trajectory, Vorticity.PhaseVorticityTensor
 │  ├─ ⬜ [TRIV] minimal_simplex_partition_dim3_is_two_two 
 │  ├─ 🔥 [CORE] three_dim_chiral_obstruction    ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⬜ [TRIV] minimal_simplex_partition_dim12_is_seven_six 
@@ -518,8 +519,8 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⬜ [TRIV] projected_subbundle_anomaly_inflow 
 │  ├─ ⬜ [TRIV] orthogonal_hidden_sector_preserves_visible_anomaly_cancellation 
 │  ├─ ⚙️ [DEF]  overlapBulkWeight               ➔ Outbound to: Spectrum.normalizedModeOverlap
-│  ├─ 🔥 [CORE] overlap_weighted_anomaly_inflow  ➔ Outbound to: Metrics.phaseInnerProduct, Spectrum.normalizedModeOverlap, Spectrum.normalizedModeOverlap_nonneg
-│  ├─ 🔥 [CORE] orthogonal_bulk_modes_zero_inflow  ➔ Outbound to: Metrics.phaseInnerProduct, Spectrum.HasCrossDimensionalOverlap, Spectrum.normalizedModeOverlap, Spectrum.orthogonal_modes_decouple
+│  ├─ 🔥 [CORE] overlap_weighted_anomaly_inflow  ➔ Outbound to: Spectrum.normalizedModeOverlap, Metrics.phaseInnerProduct, Spectrum.normalizedModeOverlap_nonneg
+│  ├─ 🔥 [CORE] orthogonal_bulk_modes_zero_inflow  ➔ Outbound to: Spectrum.normalizedModeOverlap, Spectrum.HasCrossDimensionalOverlap, Metrics.phaseInnerProduct, Spectrum.orthogonal_modes_decouple
 │  ├─ 🔥 [CORE] demoSpec_ir_dim                 ➔ Outbound to: Metrics.AttractorDimensionality
 │  ├─ 🔥 [CORE] demoCoupling5_nodalFlux         ➔ Outbound to: Vorticity.PhaseVelocityGradient, Vorticity.PhaseVorticityTensor
 │  ├─ ⬜ [TRIV] demoCoupling5_posSector        
@@ -531,66 +532,69 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⬜ [TRIV] demo_derived_winding           
 │  ├─ 🔥 [CORE] stationary_twist_is_subbundle_plateau2  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] stationary_twist_is_subbundle_plateau4  ➔ Outbound to: Axioms.Trajectory
-│  ├─ 🔥 [CORE] fourDimChiralVorticityRegimeCoordFree_nonempty  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Dynamics.IsPmadFlow
-│  ├─ 🔥 [CORE] physlib_quantum_probability_general_bridge  ➔ Outbound to: Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.born_rule_noise_degradation_of_regime
+│  ├─ 🔥 [CORE] fourDimChiralVorticityRegimeCoordFree_nonempty  ➔ Outbound to: Dynamics.IsPmadFlow, Vorticity.PhaseVorticityTensor
+│  ├─ 🔥 [CORE] physlib_quantum_probability_general_bridge  ➔ Outbound to: Probability.born_rule_noise_degradation_of_regime, Probability.MacroscopicBornProbability, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
 │  ├─ 🔥 [CORE] amplitude_weight_equals_quantum_norm  ➔ Outbound to: Probability.AmplitudeWeight
-│  ├─ 🔥 [CORE] physlib_off_diagonal_decoherence_bound  ➔ Outbound to: Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.born_rule_noise_degradation_of_regime, Probability.pmad_flow_noise_diff_bound
+│  ├─ 🔥 [CORE] physlib_off_diagonal_decoherence_bound  ➔ Outbound to: Probability.born_rule_noise_degradation_of_regime, Probability.MacroscopicBornProbability, Probability.pmad_flow_noise_diff_bound, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
 │  ├─ ⬜ [TRIV] bundled_pmad_channel_evaluation 
-│  ├─ 🔥 [CORE] pmad_flow_tracks_bundled_cptp_output  ➔ Outbound to: Dynamics.IsPmadFlow, Dynamics.TimeAveragedStiffnessMatrix, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime, Probability.AmplitudeWeight, Axioms.Trajectory
-│  ├─ 🔥 [CORE] timeAveragedStiffness_on_gauge_orbit  ➔ Outbound to: Axioms.Trajectory, Dynamics.kuramoto_gauge_orbit_forward_invariant, Dynamics.IsPmadFlow, Dynamics.TimeAveragedStiffnessMatrix
+│  ├─ 🔥 [CORE] pmad_flow_tracks_bundled_cptp_output  ➔ Outbound to: Dynamics.IsPmadFlow, Probability.MacroscopicBornProbability, Dynamics.TimeAveragedStiffnessMatrix, Probability.AmplitudeWeight, Axioms.Trajectory, Probability.ResonantPhaseRegime
+│  ├─ 🔥 [CORE] timeAveragedStiffness_on_gauge_orbit  ➔ Outbound to: Dynamics.TimeAveragedStiffnessMatrix, Axioms.Trajectory, Dynamics.IsPmadFlow, Dynamics.kuramoto_gauge_orbit_forward_invariant
 │  ├─ 🔥 [CORE] pmadDynamicStiffness_det_of_flow  ➔ Outbound to: Axioms.Trajectory, Dynamics.IsPmadFlow
 │  ├─ ⚙️ [DEF]  toThreeGenSMCharges             ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⬜ [TRIV] sm_accs_of_eq_three            
-│  ├─ 🔥 [CORE] pmad_flow_spectrum_satisfies_sm_accs_coordinate_free  ➔ Outbound to: Spectrum.SpectralScanConfig.freqAt, Spectrum.SpectralScanConfig., Vorticity.PhaseVorticityTensor, Dynamics.IsPmadFlow, Dynamics.TimeAveragedStiffnessMatrix, Spectrum.IsResonanceHit, Spectrum.SpectralScanConfig, Axioms.Trajectory, Metrics.AttractorDimensionality, Spectrum.resonanceScan
+│  ├─ 🔥 [CORE] pmad_flow_spectrum_satisfies_sm_accs_coordinate_free  ➔ Outbound to: Spectrum.SpectralScanConfig, Spectrum.IsResonanceHit, Dynamics.IsPmadFlow, Metrics.AttractorDimensionality, Spectrum.SpectralScanConfig., Dynamics.TimeAveragedStiffnessMatrix, Spectrum.resonanceScan, Vorticity.PhaseVorticityTensor, Spectrum.SpectralScanConfig.freqAt, Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  IsVorticityModeHiggsPlateau     ➔ Outbound to: Axioms.Trajectory, Dynamics.IsPmadFlow
 │  ├─ ⚙️ [DEF]  pmadEmergentHiggsPotential      ➔ Outbound to: Vorticity.MacroscopicPhaseCurrent, Vorticity.PhaseVorticityTensor
-│  ├─ 🔥 [CORE] pmad_vorticity_singlet_mode_derives_higgs_potential  ➔ Outbound to: Vorticity.PhaseVorticityTensor, Vorticity.MacroscopicPhaseCurrent, Renormalization.rg_flow_c_theorem_analog, Axioms.Trajectory, Metrics.AttractorDimensionality
-│  ├─ 🔥 [CORE] vorticityModeHiggsPlateau_nonempty  ➔ Outbound to: Metrics.SubspaceHyperAngle, Axioms.Trajectory, Metrics.phaseInnerProduct, Metrics.phaseNorm, Metrics.CLVComplianceFloor
+│  ├─ 🔥 [CORE] pmad_vorticity_singlet_mode_derives_higgs_potential  ➔ Outbound to: Vorticity.MacroscopicPhaseCurrent, Metrics.AttractorDimensionality, Renormalization.rg_flow_c_theorem_analog, Vorticity.PhaseVorticityTensor, Axioms.Trajectory
+│  ├─ 🔥 [CORE] vorticityModeHiggsPlateau_nonempty  ➔ Outbound to: Metrics.phaseInnerProduct, Metrics.phaseNorm, Metrics.SubspaceHyperAngle, Axioms.Trajectory, Metrics.CLVComplianceFloor
 │  ├─ 🔥 [CORE] clv_inner_product_and_norm_gauge_reflection_invariant  ➔ Outbound to: Metrics.phaseInnerProduct, Metrics.phaseNorm
 │  ├─ 🔥 [CORE] pmad_emergent_z6_stabilizer_of_four_dim_spectrum  ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  lorentzIdxToFin                 ➔ Outbound to: Vorticity.EmergentCoordinateMetricData
 │  ├─ ⚙️ [DEF]  toPhyslibCoordinateMetric       ➔ Outbound to: Vorticity.EmergentCoordinateMetricData, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] pmad_flow_emergent_metric_physlib_bridge  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Metrics.SubspaceHyperAngle, Dynamics.CovariantTangentSplitting, Vorticity.buildEmergentCoordinateMetricData, Dynamics.IsAdmissibleAttractor, Axioms.Trajectory, Vorticity.emergentCoordinateMetric_entrywise_bound, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] pmad_flow_emergent_metric_vacuum_einstein_and_kretschmann_flat  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Metrics.SubspaceHyperAngle, Dynamics.CovariantTangentSplitting, Vorticity.buildEmergentCoordinateMetricData, Axioms.Trajectory
+│  ├─ 🔥 [CORE] pmad_flow_emergent_metric_physlib_bridge  ➔ Outbound to: Vorticity.emergentCoordinateMetric_entrywise_bound, Vorticity.MicroscaleStiffnessOp, Dynamics.IsAdmissibleAttractor, Metrics.SubspaceHyperAngle, Vorticity.buildEmergentCoordinateMetricData, Dynamics.CovariantTangentSplitting, Axioms.Trajectory, Metrics.CLVComplianceFloor
+│  ├─ 🔥 [CORE] pmad_flow_emergent_metric_vacuum_einstein_and_kretschmann_flat  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Metrics.SubspaceHyperAngle, Vorticity.buildEmergentCoordinateMetricData, Axioms.Trajectory, Dynamics.CovariantTangentSplitting
 │  ├─ ⚙️ [DEF]  pmadSphericalDiag              
-│  ├─ ⚙️ [DEF]  pmadSphericalCoordinateMetric   ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Dynamics.PhaseSpaceOccupationDensity, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] pmad_emergent_spherical_profile_recovers_upstream_schwarzschild  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Dynamics.CovariantTangentSplitting, Axioms.Trajectory, Vorticity.HarmonicElectroVorticityField, Metrics.CLVComplianceFloor
+│  ├─ ⚙️ [DEF]  pmadSphericalCoordinateMetric   ➔ Outbound to: Metrics.CLVComplianceFloor, Dynamics.PhaseSpaceOccupationDensity, Vorticity.MicroscaleStiffnessOp
+│  ├─ 🔥 [CORE] pmad_emergent_spherical_profile_recovers_upstream_schwarzschild  ➔ Outbound to: Vorticity.HarmonicElectroVorticityField, Vorticity.MicroscaleStiffnessOp, Dynamics.CovariantTangentSplitting, Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Axioms.Trajectory, Metrics.CLVComplianceFloor
 │  ├─ ⚙️ [DEF]  pmadUpstreamRNChart            
 │  ├─ ⬜ [TRIV] pmadUpstreamRNChart_ricciComp_eq_zero 
-│  ├─ 🔥 [CORE] pmadUpstreamRNChart_einsteinComp_eq_zero  ➔ Outbound to: Dynamics.PhaseSpaceOccupationDensity
-│  ├─ 🔥 [CORE] pmad_emergent_rn_profile_recovers_upstream_rn  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Vorticity.HarmonicElectroVorticityField, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] pmad_emergent_rnds_profile_recovers_upstream_rnds_and_kretschmann  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Vorticity.HarmonicElectroVorticityField, Metrics.CLVComplianceFloor
+│  ├─ 🔥 [CORE] pmadUpstreamRNChart_einsteinComp_eq_zero  ➔ Outbound to: Vorticity.HarmonicElectroVorticityField
+│  ├─ 🔥 [CORE] radial_spatialLaplacian_zero_derives_charged_harmonic_field  ➔ Outbound to: Vorticity.HarmonicElectroVorticityField, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ 🔥 [CORE] pmad_emergent_rn_profile_recovers_upstream_rn  ➔ Outbound to: Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Vorticity.MicroscaleStiffnessOp, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.CLVComplianceFloor
+│  ├─ 🔥 [CORE] pmad_emergent_rnds_profile_recovers_upstream_rnds_and_kretschmann  ➔ Outbound to: Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Vorticity.MicroscaleStiffnessOp, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.CLVComplianceFloor
 │  ├─ ⚙️ [DEF]  pmadUpstreamSpheroidalRNChart   ➔ Outbound to: Vorticity.HarmonicElectroVorticityField
-│  ├─ 🔥 [CORE] pmad_emergent_spheroidal_rn_recovers_upstream_spheroidal  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Vorticity.HarmonicElectroVorticityField, Metrics.CLVComplianceFloor
+│  ├─ 🔥 [CORE] pmad_emergent_spheroidal_rn_recovers_upstream_spheroidal  ➔ Outbound to: Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Vorticity.MicroscaleStiffnessOp, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.CLVComplianceFloor
 │  ├─ ⚙️ [DEF]  pmadIsotropicConformalMetric   
-│  ├─ 🔥 [CORE] pmad_isotropic_conformal_preserves_null_cone_and_4d_scalar_curvature  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] pmad_weak_field_stiffness_recovers_newtonian_and_tt_plane_wave  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Metrics.CLVComplianceFloor
+│  ├─ 🔥 [CORE] pmad_isotropic_conformal_preserves_null_cone_and_4d_scalar_curvature  ➔ Outbound to: Metrics.CLVComplianceFloor, Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Vorticity.MicroscaleStiffnessOp
+│  ├─ 🔥 [CORE] pmad_weak_field_stiffness_recovers_newtonian_and_tt_plane_wave  ➔ Outbound to: Metrics.CLVComplianceFloor, Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Vorticity.MicroscaleStiffnessOp
 │  ├─ ⚙️ [DEF]  chainCoupling                   ➔ Outbound to: Dynamics.KuramotoJacobian
-│  ├─ 🔥 [CORE] kuramoto_jacobian_chain_eq_discrete_laplacian  ➔ Outbound to: Dynamics.kuramoto_jacobian_on_gauge_orbit, Axioms.Trajectory, Dynamics.KuramotoJacobian
+│  ├─ 🔥 [CORE] kuramoto_jacobian_chain_eq_discrete_laplacian  ➔ Outbound to: Axioms.Trajectory, Dynamics.KuramotoJacobian, Dynamics.kuramoto_jacobian_on_gauge_orbit
 │  ├─ ⬜ [TRIV] traveling_phase_wave_deriv     
 │  ├─ 🔥 [CORE] symmetric_second_diff_tendsto_deriv2  ➔ Outbound to: Dynamics.KuramotoJacobian
 │  ├─ 🔥 [CORE] kuramoto_chain_continuum_second_deriv_limit  ➔ Outbound to: Axioms.Trajectory, Dynamics.KuramotoJacobian
 │  ├─ ⚙️ [DEF]  cubicLatticeCoupling3D          ➔ Outbound to: Dynamics.KuramotoJacobian
-│  ├─ 🔥 [CORE] kuramoto_jacobian_3d_cubic_lattice_eq_discrete_laplacian  ➔ Outbound to: Dynamics.kuramoto_jacobian_on_gauge_orbit, Axioms.Trajectory, Dynamics.KuramotoJacobian
+│  ├─ 🔥 [CORE] kuramoto_jacobian_3d_cubic_lattice_eq_discrete_laplacian  ➔ Outbound to: Axioms.Trajectory, Dynamics.KuramotoJacobian, Dynamics.kuramoto_jacobian_on_gauge_orbit
 │  ├─ 🔥 [CORE] kuramoto_3d_lattice_continuum_spatialLaplacian_limit  ➔ Outbound to: Vorticity.HarmonicElectroVorticityField, Axioms.Trajectory, Dynamics.KuramotoJacobian
-│  ├─ 🔥 [CORE] radial_spatialLaplacian_zero_derives_newtonian_potential  ➔ Outbound to: Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Dynamics.PhaseSpaceOccupationDensity, Vorticity.HarmonicElectroVorticityField, Axioms.Trajectory
+│  ├─ 🔥 [CORE] radial_spatialLaplacian_zero_derives_newtonian_potential  ➔ Outbound to: Vorticity.HarmonicElectroVorticityField, Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness, Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
 │  ├─ 🔥 [CORE] pmad_emergent_spherical_laplacian_recovers_upstream_schwarzschild  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Metrics.CLVComplianceFloor
 │  ├─ ⬜ [TRIV] traveling_phase_wave_solves_minkowskiDalembertian 
 │  ├─ 🔥 [CORE] planeWave_hComp_apply           ➔ Outbound to: Dynamics.KuramotoJacobian
 │  ├─ 🔥 [CORE] pmad_kuramoto_lattice_derives_tt_gravitational_waves  ➔ Outbound to: Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory, Dynamics.KuramotoJacobian
-│  ├─ ⚙️ [DEF]  graphLaplacianDensity           ➔ Outbound to: Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory
-│  ├─ 🔥 [CORE] graphLaplacianDensity_sum_zero  ➔ Outbound to: Dynamics.PhaseSpaceOccupationDensity, Axioms.Trajectory
-│  ├─ 🔥 [CORE] pmad_occupation_density_derives_newtonian_poisson  ➔ Outbound to: Renormalization.ContinuousAttractorDimensionality, Axioms.Trajectory
+│  ├─ ⚙️ [DEF]  graphLaplacianDensity           ➔ Outbound to: Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ 🔥 [CORE] graphLaplacianDensity_sum_zero  ➔ Outbound to: Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity
+│  ├─ 🔥 [CORE] pmad_occupation_density_derives_newtonian_poisson  ➔ Outbound to: Axioms.Trajectory, Renormalization.ContinuousAttractorDimensionality
 │  ├─ ⚙️ [DEF]  sakharovInducedInverseNewton    ➔ Outbound to: Renormalization.ContinuousAttractorDimensionality
 │  ├─ ⚙️ [DEF]  sakharovInducedEinsteinHilbertDensity  ➔ Outbound to: Renormalization.ContinuousAttractorDimensionality
-│  ├─ 🔥 [CORE] pmad_sakharov_induced_gravity_from_spectral_action  ➔ Outbound to: Renormalization.ContinuousAttractorDimensionality, Renormalization.continuous_rg_flow_finite_monotonicity
-│  ├─ 🔥 [CORE] pmad_traveling_conformal_wave_ricci_scalar_zero  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] pmad_unified_emergent_gravity_from_phase_dynamics  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Dynamics.CovariantTangentSplitting, Dynamics.KuramotoJacobian, Renormalization.ContinuousAttractorDimensionality, Dynamics.sheared_kuramoto_tangent_splitting, Axioms.Trajectory, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] pmad_unified_emergent_gravity_witness  ➔ Outbound to: Vorticity.MicroscaleStiffnessOp, Metrics.sheared_clv_compliance_floor_pos, Vorticity.UnifiedMacroscopicSpacetimeMetricDim, Dynamics.shearedTrajectory, Renormalization.ContinuousAttractorDimensionality, Dynamics.sheared_kuramoto_tangent_splitting, Dynamics.shearedCoupling, Vorticity.PhaseVelocityGradient, Vorticity.ColoredKerrNewmanMetricDim, Metrics.CLVComplianceFloor
-│  ├─ 🔥 [CORE] coloredKerrNewman_colorless_reduction  ➔ Outbound to: Vorticity.UnifiedMacroscopicSpacetimeMetricDim, Vorticity.ColoredKerrNewmanMetricDim
-│  ├─ 🔥 [CORE] coloredKerrNewman_abelian_cartan_equivalence  ➔ Outbound to: Vorticity.UnifiedMacroscopicSpacetimeMetricDim, Vorticity.ColoredKerrNewmanMetricDim
-│  ├─ 🔥 [CORE] coloredKerrNewman_singularity_censorship  ➔ Outbound to: Vorticity.UnifiedMacroscopicSpacetimeMetricDim, Vorticity.ColoredKerrNewmanMetricDim
-│  ├─ 🔥 [CORE] pmad_sm_anomaly_cancellation_constrains_colored_kerr_newman_horizon  ➔ Outbound to: Vorticity.UnifiedMacroscopicSpacetimeMetricDim, Vorticity.ColoredKerrNewmanMetricDim, Axioms.Trajectory, Dynamics.IsPmadFlow
+│  ├─ 🔥 [CORE] pmad_sakharov_induced_gravity_from_spectral_action  ➔ Outbound to: Renormalization.continuous_rg_flow_finite_monotonicity, Renormalization.ContinuousAttractorDimensionality
+│  ├─ 🔥 [CORE] pmad_traveling_conformal_wave_ricci_scalar_zero  ➔ Outbound to: Metrics.CLVComplianceFloor, Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Vorticity.MicroscaleStiffnessOp
+│  ├─ 🔥 [CORE] pmad_unified_emergent_gravity_from_phase_dynamics  ➔ Outbound to: Dynamics.KuramotoJacobian, Vorticity.MicroscaleStiffnessOp, Dynamics.sheared_kuramoto_tangent_splitting, Dynamics.CovariantTangentSplitting, Axioms.Trajectory, Metrics.CLVComplianceFloor, Renormalization.ContinuousAttractorDimensionality
+│  ├─ 🔥 [CORE] pmad_unified_emergent_gravity_witness  ➔ Outbound to: Vorticity.ColoredKerrNewmanMetricDim, Metrics.sheared_clv_compliance_floor_pos, Dynamics.shearedTrajectory, Vorticity.MicroscaleStiffnessOp, Dynamics.shearedCoupling, Dynamics.sheared_kuramoto_tangent_splitting, Vorticity.PhaseVelocityGradient, Vorticity.UnifiedMacroscopicSpacetimeMetricDim, Metrics.CLVComplianceFloor, Renormalization.ContinuousAttractorDimensionality
+│  ├─ 🔥 [CORE] coloredKerrNewman_colorless_reduction  ➔ Outbound to: Vorticity.ColoredKerrNewmanMetricDim, Vorticity.UnifiedMacroscopicSpacetimeMetricDim
+│  ├─ 🔥 [CORE] coloredKerrNewman_abelian_cartan_equivalence  ➔ Outbound to: Vorticity.ColoredKerrNewmanMetricDim, Vorticity.UnifiedMacroscopicSpacetimeMetricDim
+│  ├─ 🔥 [CORE] coloredKerrNewman_singularity_censorship  ➔ Outbound to: Vorticity.ColoredKerrNewmanMetricDim, Vorticity.UnifiedMacroscopicSpacetimeMetricDim
+│  ├─ 🔥 [CORE] pmad_sm_anomaly_cancellation_constrains_colored_kerr_newman_horizon  ➔ Outbound to: Vorticity.ColoredKerrNewmanMetricDim, Axioms.Trajectory, Dynamics.IsPmadFlow, Vorticity.UnifiedMacroscopicSpacetimeMetricDim
+│  ├─ ⚙️ [DEF]  pmadConstructedHiggsVacuum     
+│  ├─ 🔥 [CORE] pmad_emergent_sm_gauge_group_z6_and_unbroken_em_stabilizer  ➔ Outbound to: Axioms.Trajectory
 └──────────────────────────────────────────────────────────────────────┘
 ```
 </details>
@@ -634,8 +638,8 @@ The code tree is mapped inside the `PMADLean/` library module to mirror the spec
 8. **`Spectrum.lean`:** Formalizes discrete frequency-probe resonance scanning (`SpectralScanConfig`, `resonanceScan`), proves IR dimensional settling (`effective_dimension_ir_settling`) and UV resonance cutoff censorship (`no_resonances_above_cutoff`), and establishes cross-dimensional mode orthogonality (`normalizedModeOverlap`, `orthogonal_modes_decouple`).
 9. **`Test.lean`:** Formalizes the `Spiral-VM` classical period-finding complexity pipeline (`SpiralLatticeRegime`, `DualToneWaveform`), culminating in `stochastic_gradient_linearity`, which couples `ResonantPhaseRegime` noise bounds and `pmad_trajectory_discretization_bridge` time-mesh drift to prove a strict `O(log N)` runtime bound (`executionStepCount cfg ≤ (1 / log 2 + 3) * log N`) on classical hardware.
 10. **`PhyslibBridge.lean`:** Connects PMAD's emergent gauge, Higgs, quantum, and gravitational structures directly to upstream `Physlib`, `PhyslibAlpha`, and `QuantumInfo` types with zero custom axioms:
-    * **Coordinate-Free Standard Model, Higgs & `ℤ₆` Emergence (`Equiv.Perm (Fin 5)`):** `vorticityChiralProfile_coordinate_free_perm`, `pmad_flow_spectrum_satisfies_sm_accs_coordinate_free`, `pmad_vorticity_singlet_mode_derives_higgs_potential`, and `pmad_emergent_z6_stabilizer_of_four_dim_spectrum` dynamically construct the species permutation `σ : Equiv.Perm (Fin 5)` for any `(3, 2)` frustrated partition `(C_supp, W_supp)` and prove all six `Physlib` anomaly cancellation equations (`accGrav`, `accSU2`, `accSU3`, `accYY`, `accQuad`, `accCube`), spontaneous Higgs symmetry breaking, and the exact `ℤ₆` global quotient with zero hardcoded species indices.
-    * **3D Kuramoto Lattice Continuum Limit & Emergent Gravity:** `kuramoto_3d_lattice_continuum_spatialLaplacian_limit`, `radial_spatialLaplacian_zero_derives_newtonian_potential`, and `pmad_emergent_spherical_laplacian_recovers_upstream_schwarzschild` derive the 3D continuum spatial Laplacian and `1/r` Newtonian potential directly from `KuramotoJacobian` without postulating a 1D radial ODE, recovering `PhyslibAlpha`'s Schwarzschild, RN/RNdS, spheroidal RN, conformal, TT gravitational wave, and Sakharov spectral-action equations.
+    * **Coordinate-Free Standard Model, Higgs, `GaugeGroupℤ₆` & `U(1)_EM` Emergence (`Equiv.Perm (Fin 5)`):** `vorticityChiralProfile_coordinate_free_perm`, `pmad_flow_spectrum_satisfies_sm_accs_coordinate_free`, `pmad_vorticity_singlet_mode_derives_higgs_potential`, and `pmad_emergent_sm_gauge_group_z6_and_unbroken_em_stabilizer` dynamically construct the species permutation `σ : Equiv.Perm (Fin 5)` for any `(3, 2)` frustrated partition `(C_supp, W_supp)`, prove all six `Physlib` anomaly cancellation equations (`accGrav`, `accSU2`, `accSU3`, `accYY`, `accQuad`, `accCube`), constructively build `pmadConstructedHiggsVacuum` with zero external VEV assumptions, certify trivial quotient action in `StandardModel.GaugeGroupℤ₆ = (SU(3) × SU(2) × U(1)) / ℤ₆`, and lock the exact unbroken vacuum stabilizer onto `UnbrokenGaugeGroupI = SU(3)_C × U(1)_EM`.
+    * **3D Kuramoto Lattice Continuum Limit & Emergent Gravity:** `kuramoto_3d_lattice_continuum_spatialLaplacian_limit`, `radial_spatialLaplacian_zero_derives_charged_harmonic_field`, `pmad_emergent_spherical_laplacian_recovers_upstream_schwarzschild`, `pmad_emergent_rn_profile_recovers_upstream_rn`, `pmad_emergent_rnds_profile_recovers_upstream_rnds_and_kretschmann`, and `pmad_emergent_spheroidal_rn_recovers_upstream_spheroidal` derive the 3D continuum spatial Laplacian and `1/r` Newtonian/Coulomb potentials directly from `KuramotoJacobian` without postulating 1D radial ODEs, recovering `PhyslibAlpha`'s Schwarzschild, RN/RNdS, spheroidal RN, conformal, TT gravitational wave, and Sakharov spectral-action equations.
     * **Colored Kerr–Newman Horizon Censorship & SM Anomaly Selection:** `coloredKerrNewman_colorless_reduction`, `coloredKerrNewman_abelian_cartan_equivalence`, `coloredKerrNewman_singularity_censorship`, and `pmad_sm_anomaly_cancellation_constrains_colored_kerr_newman_horizon` unify `FourDimChiralVorticityRegimeCoordFree` and `Physlib` anomaly cancellation with `ColoredKerrNewmanMetricDim`, locking `N_c = 3` and `accSU3 = 0`, quantizing `Q_em` in multiples of `e / 6`, proving IR color-singlet reduction to standard Kerr–Newman, and certifying entrywise horizon regularity `|g_{μν}| ≤ (ε + Q_eff²)⁻¹` for all `ε > 0`.
 
 

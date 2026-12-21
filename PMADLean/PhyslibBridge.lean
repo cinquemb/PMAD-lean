@@ -3105,6 +3105,97 @@ lemma pmadUpstreamRNChart_einsteinComp_eq_zero (M Q : ℝ) (x : SpaceTime 3)
     (reissnerNordstromFn_differentiableAt M Q hx.1) hx.2.1
     (reissnerNordstromFn_deriv_differentiableAt M Q hx.1) hσν
 
+omit [DecidableEq N] in
+open scoped SpaceTime in
+open GeneralRelativity GeneralRelativity.Metrics.Spherical in
+/-- **General Charged 3D Harmonic + Gauss-Law Reduction (`Δ_3D (r ψ) = 0` & `(r² E_r)' = 0`)**:
+    Derives `HarmonicElectroVorticityField ω κ ϕ t Ω (_root_.deriv ψ) ψ E_r` directly from
+    the 3D spatial Laplacian (`SpaceTime.spatialLaplacian`) and 3D exterior Gauss flux law
+    without postulating a 1D radial ODE for `ψ(r)`. -/
+theorem radial_spatialLaplacian_zero_derives_charged_harmonic_field
+    (ω : N → ℝ) (κ : N → N → ℝ) (ϕ : Trajectory N) (t Ω : ℝ)
+    (ψ E_r : ℝ → ℝ) (hψ : ContDiff ℝ 2 ψ)
+    (h_laplacian_zero : ∀ x : SpaceTime 3, 0 < radius x →
+      SpaceTime.spatialLaplacian (fun y : SpaceTime 3 => radius y * ψ (radius y)) x = 0)
+    (hψ_norm : ψ 1 = -2 * ∑ i, ϕ t i)
+    (hψ'_norm : _root_.deriv ψ 1 = 2 * ∑ i, ϕ t i)
+    (hE_flux : ∀ r : ℝ, 0 < r → HasDerivAt (fun s => s ^ 2 * E_r s) 0 r)
+    (hE_norm : 1 ^ 2 * E_r 1 = ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω) :
+    HarmonicElectroVorticityField ω κ ϕ t Ω (_root_.deriv ψ) ψ E_r := by
+  have hψ1 : Differentiable ℝ ψ := hψ.differentiable (by norm_num)
+  have hψ' : ContDiff ℝ 1 (_root_.deriv ψ) :=
+    ((contDiff_succ_iff_deriv (n := 1)).mp hψ).2.2
+  have hψ'1 : Differentiable ℝ (_root_.deriv ψ) := hψ'.differentiable (by norm_num)
+  have h_radial_ode : ∀ r : ℝ, 0 < r → HasDerivAt (fun s => s ^ 2 * _root_.deriv ψ s) 0 r := by
+    intro r hr
+    let x_r : SpaceTime 3 := r • Lorentz.Vector.basis (Sum.inr 0)
+    have h_xr0 : radius x_r = r := by
+      change x_r (Sum.inr 0) = r
+      dsimp [x_r]
+      simp [Lorentz.Vector.basis_apply]
+    have h_lap := h_laplacian_zero x_r (h_xr0 ▸ hr)
+    let g_rad : ℝ → ℝ := fun s => s * ψ s
+    have hg_diff : Differentiable ℝ g_rad := differentiable_id.mul hψ1
+    have hg_d1 : _root_.deriv g_rad = fun s => ψ s + s * _root_.deriv ψ s := by
+      ext s
+      have hd := (hasDerivAt_id s).fun_mul (hψ1.differentiableAt.hasDerivAt)
+      simpa [g_rad] using hd.deriv
+    have hg_d1_diff : Differentiable ℝ (_root_.deriv g_rad) := by
+      rw [hg_d1]
+      exact hψ1.add (differentiable_id.mul hψ'1)
+    have hg_d2 : _root_.deriv (_root_.deriv g_rad) r =
+        2 * _root_.deriv ψ r + r * _root_.deriv (_root_.deriv ψ) r := by
+      rw [hg_d1]
+      have hd := (hψ1.differentiableAt.hasDerivAt).fun_add
+        ((hasDerivAt_id r).fun_mul (hψ'1.differentiableAt.hasDerivAt))
+      have hd_eq : _root_.deriv (fun s => ψ s + s * _root_.deriv ψ s) r =
+          _root_.deriv ψ r + (1 * _root_.deriv ψ r + r * _root_.deriv (_root_.deriv ψ) r) :=
+        hd.deriv
+      linarith
+    have h_first : ∀ (k : Fin 3) (y : SpaceTime 3),
+        ∂_ (Sum.inr k) (fun z : SpaceTime 3 => radius z * ψ (radius z)) y =
+          if k = 0 then _root_.deriv g_rad (y (Sum.inr 0)) else 0 := by
+      intro k y
+      change ∂_ (Sum.inr k) (fun z : SpaceTime 3 => g_rad (z (Sum.inr 0))) y = _
+      rw [SpaceTime.deriv_comp_coord g_rad (_root_.deriv g_rad (y (Sum.inr 0))) (Sum.inr 0) y
+        hg_diff.differentiableAt.hasDerivAt (Sum.inr k)]
+      fin_cases k <;> simp
+    have h_d0 : ∂_ (Sum.inr 0) (∂_ (Sum.inr 0) (fun z : SpaceTime 3 => radius z * ψ (radius z))) x_r =
+        _root_.deriv (_root_.deriv g_rad) r := by
+      have h_fn : ∂_ (Sum.inr 0) (fun z : SpaceTime 3 => radius z * ψ (radius z)) =
+          fun y : SpaceTime 3 => _root_.deriv g_rad (y (Sum.inr 0)) :=
+        funext fun y => by simp [h_first 0 y]
+      rw [h_fn, SpaceTime.deriv_comp_coord (_root_.deriv g_rad)
+        (_root_.deriv (_root_.deriv g_rad) (x_r (Sum.inr 0))) (Sum.inr 0) x_r
+        hg_d1_diff.differentiableAt.hasDerivAt (Sum.inr 0)]
+      have hx0 : x_r (Sum.inr 0) = r := h_xr0
+      simp [hx0]
+    have h_d1 : ∂_ (Sum.inr 1) (∂_ (Sum.inr 1) (fun z : SpaceTime 3 => radius z * ψ (radius z))) x_r = 0 := by
+      have h_fn : ∂_ (Sum.inr 1) (fun z : SpaceTime 3 => radius z * ψ (radius z)) = fun _ => 0 :=
+        funext fun y => by simp [h_first 1 y]
+      rw [h_fn, SpaceTime.deriv_const_at]
+    have h_d2 : ∂_ (Sum.inr 2) (∂_ (Sum.inr 2) (fun z : SpaceTime 3 => radius z * ψ (radius z))) x_r = 0 := by
+      have h_fn : ∂_ (Sum.inr 2) (fun z : SpaceTime 3 => radius z * ψ (radius z)) = fun _ => 0 :=
+        funext fun y => by simp [h_first 2 y]
+      rw [h_fn, SpaceTime.deriv_const_at]
+    simp only [SpaceTime.spatialLaplacian, Fin.sum_univ_three, h_d0, h_d1, h_d2, add_zero, hg_d2] at h_lap
+    have hd_prod : HasDerivAt (fun s : ℝ => s ^ 2 * _root_.deriv ψ s)
+        ((2 * r) * _root_.deriv ψ r + r ^ 2 * _root_.deriv (_root_.deriv ψ) r) r := by
+      have hp : HasDerivAt (fun s : ℝ => s ^ 2) (2 * r) r := by
+        simpa using hasDerivAt_pow 2 r
+      simpa using hp.fun_mul hψ'1.differentiableAt.hasDerivAt
+    convert hd_prod using 1
+    nlinarith
+  exact {
+    hg_flux := h_radial_ode
+    hg_norm := by simpa using hψ'_norm
+    hΦ_deriv := fun r _ => hψ1.differentiableAt.hasDerivAt
+    hΦ_norm := hψ_norm
+    hE_flux := hE_flux
+    hE_norm := hE_norm
+  }
+
+
 open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.StaticDiagonal GeneralRelativity.Metrics.Spherical in
 /-- Global Exterior CLV-Stiffness & Upstream Reissner–Nordström Equivalence (`PR #2332`),
     Derived from 3D Harmonic Stiffness + `U(1)` Gauss Flux (`Vorticity.vorticity_harmonic_and_gauss_flux_uniqueness`):
@@ -3116,8 +3207,13 @@ open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Stati
 theorem pmad_emergent_rn_profile_recovers_upstream_rn
     {lambda_s : ℝ} (ω : N → ℝ) (κ : N → N → ℝ)
     (ϕ : Trajectory N) (split : CovariantTangentSplitting κ ϕ lambda_s)
-    (α t Ω : ℝ) (g Φ E_r : ℝ → ℝ)
-    (hf : HarmonicElectroVorticityField ω κ ϕ t Ω g Φ E_r)
+    (α t Ω : ℝ) (Φ E_r : ℝ → ℝ) (hΦ : ContDiff ℝ 2 Φ)
+    (h_laplacian_zero : ∀ x : SpaceTime 3, 0 < radius x →
+      SpaceTime.spatialLaplacian (fun y : SpaceTime 3 => radius y * Φ (radius y)) x = 0)
+    (hΦ_norm : Φ 1 = -2 * ∑ i, ϕ t i)
+    (hΦ'_norm : _root_.deriv Φ 1 = 2 * ∑ i, ϕ t i)
+    (hE_flux : ∀ r : ℝ, 0 < r → HasDerivAt (fun s => s ^ 2 * E_r s) 0 r)
+    (hE_norm : 1 ^ 2 * E_r 1 = ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)
     (h_stiff_electro : ∀ x : SpaceTime 3, 0 < radius x →
       MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
         1 + Φ (radius x) + (radius x * E_r (radius x)) ^ 2) :
@@ -3144,7 +3240,9 @@ theorem pmad_emergent_rn_profile_recovers_upstream_rn
       ∀ (μ ν : Fin 1 ⊕ Fin 3),
         g_pmad.gComp x μ ν = (toCoordinateMetric (schwarzschild M_phi)).gComp x μ ν) := by
   intro M_phi Q_phi f g_pmad g_rn
-  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 g Φ E_r hf
+  have hf := radial_spatialLaplacian_zero_derives_charged_harmonic_field
+    ω κ ϕ t Ω Φ E_r hΦ h_laplacian_zero hΦ_norm hΦ'_norm hE_flux hE_norm
+  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 (_root_.deriv Φ) Φ E_r hf
   have hfr_eq : ∀ r : ℝ, 0 < r → 1 + Φ r + (r * E_r r) ^ 2 = reissnerNordstromFn M_phi Q_phi r := by
     intro r hr
     rw [(h_harm r hr).2.2.2.2.2.1]
@@ -3197,8 +3295,14 @@ open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Stati
 theorem pmad_emergent_rnds_profile_recovers_upstream_rnds_and_kretschmann
     {lambda_s : ℝ} (ω : N → ℝ) (κ : N → N → ℝ)
     (ϕ : Trajectory N) (split : CovariantTangentSplitting κ ϕ lambda_s)
-    (α t Ω Λ : ℝ) (g Φ E_r : ℝ → ℝ)
-    (hf : HarmonicElectroVorticityField ω κ ϕ t Ω g Φ E_r)
+    (α t Ω Λ : ℝ) (Φ E_r : ℝ → ℝ) (hΦ : ContDiff ℝ 2 Φ)
+    (h_laplacian_zero : ∀ x : SpaceTime 3, 0 < radius x →
+      SpaceTime.spatialLaplacian (fun y : SpaceTime 3 => radius y * Φ (radius y)) x = 0)
+    (hΦ_norm : Φ 1 = -2 * ∑ i, ϕ t i)
+    (hΦ'_norm : _root_.deriv Φ 1 = 2 * ∑ i, ϕ t i)
+    (hE_flux : ∀ r : ℝ, 0 < r → HasDerivAt (fun s => s ^ 2 * E_r s) 0 r)
+    (hE_norm : 1 ^ 2 * E_r 1 = ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)
+
     (h_stiff_rnds : ∀ x : SpaceTime 3, 0 < radius x →
       MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
         1 + Φ (radius x) + (radius x * E_r (radius x)) ^ 2 - Λ * (radius x) ^ 2 / 3) :
@@ -3233,7 +3337,9 @@ theorem pmad_emergent_rnds_profile_recovers_upstream_rnds_and_kretschmann
       kretschmann (reissnerNordstromDeSitter M_phi 0 0) x =
         48 * M_phi ^ 2 / (radius x) ^ 6) := by
   intro M_phi Q_phi f g_pmad g_rnds
-  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 g Φ E_r hf
+  have hf := radial_spatialLaplacian_zero_derives_charged_harmonic_field
+    ω κ ϕ t Ω Φ E_r hΦ h_laplacian_zero hΦ_norm hΦ'_norm hE_flux hE_norm
+  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 (_root_.deriv Φ) Φ E_r hf
   have hfr_eq : ∀ r : ℝ, 0 < r →
       1 + Φ r + (r * E_r r) ^ 2 - Λ * r ^ 2 / 3 =
         (reissnerNordstromDeSitter M_phi Q_phi Λ).metricFn r := by
@@ -3313,8 +3419,14 @@ open GeneralRelativity GeneralRelativity.Metrics GeneralRelativity.Metrics.Stati
 theorem pmad_emergent_spheroidal_rn_recovers_upstream_spheroidal
     {lambda_s : ℝ} (ω : N → ℝ) (κ : N → N → ℝ)
     (ϕ : Trajectory N) (split : CovariantTangentSplitting κ ϕ lambda_s)
-    (α t Ω a : ℝ) (g Φ E_ξ : ℝ → ℝ)
-    (hf : HarmonicElectroVorticityField ω κ ϕ t Ω g Φ E_ξ)
+    (α t Ω a : ℝ) (Φ E_ξ : ℝ → ℝ) (hΦ : ContDiff ℝ 2 Φ)
+    (h_laplacian_zero : ∀ x : SpaceTime 3, 0 < Spherical.radius x →
+      SpaceTime.spatialLaplacian (fun y : SpaceTime 3 => Spherical.radius y * Φ (Spherical.radius y)) x = 0)
+    (hΦ_norm : Φ 1 = -2 * ∑ i, ϕ t i)
+    (hΦ'_norm : _root_.deriv Φ 1 = 2 * ∑ i, ϕ t i)
+    (hE_flux : ∀ r : ℝ, 0 < r → HasDerivAt (fun s => s ^ 2 * E_ξ s) 0 r)
+    (hE_norm : 1 ^ 2 * E_ξ 1 = ∑ i, PhaseSpaceOccupationDensity ω κ ϕ t i Ω)
+
     (h_stiff_spheroidal : ∀ x : SpaceTime 3, 0 < SpheroidalMetric.radialCoord x →
       MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
         1 + Φ (SpheroidalMetric.radialCoord x) +
@@ -3435,7 +3547,9 @@ theorem pmad_emergent_spheroidal_rn_recovers_upstream_spheroidal
             Real.sin (SpheroidalMetric.polarAngle x) ^ 3 *
             Real.cos (SpheroidalMetric.polarAngle x) / rn.scale x)) ^ 2)) := by
   intro M_phi Q_phi rn g_sph
-  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 g Φ E_ξ hf
+  have hf := radial_spatialLaplacian_zero_derives_charged_harmonic_field
+    ω κ ϕ t Ω Φ E_ξ hΦ h_laplacian_zero hΦ_norm hΦ'_norm hE_flux hE_norm
+  have h_harm := vorticity_harmonic_and_gauss_flux_uniqueness ω κ ϕ t Ω 0 (_root_.deriv Φ) Φ E_ξ hf
   have h_f_match : ∀ x : SpaceTime 3, 0 < SpheroidalMetric.radialCoord x →
       MicroscaleStiffnessOp 3 κ ϕ t 1 1 + CLVComplianceFloor α split t =
         rn.metricFn (SpheroidalMetric.radialCoord x) := by
@@ -5027,6 +5141,123 @@ theorem pmad_sm_anomaly_cancellation_constrains_colored_kerr_newman_horizon
     rw [hQ0] at h_bound
     exact h_bound
 
+/-! ### Target 6: Emergent `(SU(3) × SU(2) × U(1)) / ℤ₆` Quotient & Electroweak `SU(3)_C × U(1)_EM` Unbroken Stabilizer -/
+
+omit [Fintype N] [DecidableEq N] in
+open StandardModel StandardModel.HiggsField in
+/-- Constructive Higgs Vacuum Field `φ_vac(x) = (0, √(μ2 / (2 * 𝓵)))` built directly
+    from the emergent singlet vorticity plateau parameters `(μ2, 𝓵)`. -/
+noncomputable def pmadConstructedHiggsVacuum (μ2 𝓵 : ℝ) : HiggsField :=
+  HiggsField.const (HiggsVec.ofReal (μ2 / (2 * 𝓵)))
+
+omit [Fintype N] [DecidableEq N] in
+open StandardModel StandardModel.HiggsField in
+/-- **Master Constructive Particle Physics Unification Capstone (`FourDimChiralVorticityRegimeCoordFree` ⟶ `GaugeGroupℤ₆` & `UnbrokenGaugeGroupI`)**:
+    Requires **zero** external `HiggsField` or `IsMinOn` input—constructs
+    `φ_vac := pmadConstructedHiggsVacuum μ2 𝓵` directly from the singlet vorticity plateau
+    and proves end-to-end:
+    1. Dynamic color and weak ranks `(N_c, N_w) = (3, 2)` (`posSector`, `weakSector`),
+    2. Every singlet-mode stabilizer `α : rootsOfUnity 6 ℂ` (`(α : ℂˣ) ^ y (σ 4) = 1`) maps into
+       `Physlib`'s central `gaugeGroupℤ₆SubGroup`, projects to `1` in
+       `GaugeGroupℤ₆ = (SU(3) × SU(2) × U(1)) / ℤ₆`, and fixes `φ_vac x`,
+    3. `φ_vac` is a certified global vacuum minimum (`IsMinOn`) of `pmadEmergentHiggsPotential μ2 𝓵`
+       with strictly positive VEV `‖φ_vac‖_H^2 x = μ2 / (2 * 𝓵) > 0` and vacuum energy `-μ2 ^ 2 / (4 * 𝓵)`,
+    4. `HiggsVec.repGaugeGroupI.stabilizer (φ_vac x) = UnbrokenGaugeGroupI.incl.range` (exact
+       electroweak breaking `SU(3) × SU(2) × U(1) ⟶ SU(3)_C × U(1)_EM`), AND
+    5. Every electromagnetic `U(1)_EM` transformation `GaugeGroupI.electromagnetismU1 u` leaves `φ_vac x`
+       invariant (massless photon & gluons, massive `W±, Z⁰` bosons)! -/
+theorem pmad_emergent_sm_gauge_group_z6_and_unbroken_em_stabilizer
+    {M : Type*} [Fintype M]
+    (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (C_supp W_supp : Finset (Fin 5))
+    (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
+    (ch : Fin 5 → Fin 4 × Fin 4)
+    (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
+    (κ : Fin 5 → Fin 5 → ℝ)
+    (μ2 𝓵 : ℝ)
+    (h_plat : IsVorticityModeHiggsPlateau
+      μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ μ2 𝓵)
+    (x : SpaceTime) :
+    let h_reg := h_plat.1
+    let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (h_reg.k_s s)
+    let P := pmadEmergentHiggsPotential μ2 𝓵
+    let φ_vac := pmadConstructedHiggsVacuum μ2 𝓵
+    ∃ σ : Equiv.Perm (Fin 5),
+      ((posSector K5 P5 tv).card = 3 ∧ (weakSector K5 P5 tv).card = 2) ∧
+      (∀ α : rootsOfUnity 6 ℂ,
+        (α : ℂˣ) ^ y (σ 4) = 1 ∧
+        gaugeGroupℤ₆OfRoot α ∈ gaugeGroupℤ₆SubGroup ∧
+        (QuotientGroup.mk (gaugeGroupℤ₆OfRoot α) : GaugeGroupℤ₆) = 1 ∧
+        HiggsVec.repGaugeGroupI (gaugeGroupℤ₆OfRoot α) (φ_vac x) = φ_vac x) ∧
+      (IsMinOn (fun p : HiggsField × SpaceTime => P.toFun p.1 p.2) Set.univ (φ_vac, x) ∧
+        ‖φ_vac‖_H^2 x = μ2 / (2 * 𝓵) ∧
+        0 < ‖φ_vac‖_H^2 x ∧
+        P.toFun φ_vac x = -μ2 ^ 2 / (4 * 𝓵)) ∧
+      (HiggsVec.repGaugeGroupI.stabilizer (φ_vac x) = UnbrokenGaugeGroupI.incl.range ∧
+        ∀ u : unitary ℂ,
+          HiggsVec.repGaugeGroupI (GaugeGroupI.electromagnetismU1 u) (φ_vac x) = φ_vac x) := by
+  intro h_reg y P φ_vac
+  obtain ⟨_, hμ, h𝓵, _⟩ := h_plat
+  have hc3 : (posSector K5 P5 tv).card = 3 :=
+    posSector_card_eq_three_of_minimal_frustration K5 P5 tv
+      h_reg.h_nontriv h_reg.h_min h_reg.h_color_dom
+  have hw2 : (weakSector K5 P5 tv).card = 2 :=
+    weakSector_card_eq_two K5 P5 tv hc3
+  obtain ⟨σ, h_z6⟩ := pmad_emergent_z6_stabilizer_of_four_dim_spectrum
+    μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ h_reg
+  have h_vev_pos : 0 < μ2 / (2 * 𝓵) := div_pos hμ (by linarith)
+  have h_norm_sq : ‖φ_vac‖_H^2 x = μ2 / (2 * 𝓵) := by
+    change ‖HiggsVec.ofReal (μ2 / (2 * 𝓵))‖ ^ 2 = μ2 / (2 * 𝓵)
+    exact HiggsVec.ofReal_normSq (le_of_lt h_vev_pos)
+  have h_min_on : IsMinOn (fun p : HiggsField × SpaceTime => P.toFun p.1 p.2) Set.univ (φ_vac, x) :=
+    (P.isMinOn_iff_field_of_μSq_nonneg_𝓵_pos h𝓵 (le_of_lt hμ) φ_vac x).mpr h_norm_sq
+  have h_vac_energy : P.toFun φ_vac x = -μ2 ^ 2 / (4 * 𝓵) :=
+    (P.isMinOn_iff_of_μSq_nonneg_𝓵_pos h𝓵 (le_of_lt hμ) φ_vac x).mp h_min_on
+  have h_stab : HiggsVec.repGaugeGroupI.stabilizer (φ_vac x) = UnbrokenGaugeGroupI.incl.range := by
+    change HiggsVec.repGaugeGroupI.stabilizer (HiggsVec.ofReal (μ2 / (2 * 𝓵))) = _
+    exact HiggsVec.stabilizer_ofReal h_vev_pos
+  have h_em_fix : ∀ u : unitary ℂ,
+      HiggsVec.repGaugeGroupI (GaugeGroupI.electromagnetismU1 u) (φ_vac x) = φ_vac x := by
+    intro u
+    change HiggsVec.repGaugeGroupI (GaugeGroupI.electromagnetismU1 u) (HiggsVec.ofReal (μ2 / (2 * 𝓵))) =
+      HiggsVec.ofReal (μ2 / (2 * 𝓵))
+    exact HiggsVec.electromagnetismU1_repGaugeGroupI_ofReal u (μ2 / (2 * 𝓵))
+  refine ⟨σ, ⟨hc3, hw2⟩, ?_, ⟨h_min_on, h_norm_sq, h_norm_sq ▸ h_vev_pos, h_vac_energy⟩,
+    ⟨h_stab, h_em_fix⟩⟩
+  intro α
+  have h_in_z6 : gaugeGroupℤ₆OfRoot α ∈ gaugeGroupℤ₆SubGroup := gaugeGroupℤ₆OfRoot_mem α
+  have h_in_stab : gaugeGroupℤ₆OfRoot α ∈ HiggsVec.repGaugeGroupI.stabilizer (φ_vac x) := by
+    rw [h_stab, MonoidHom.mem_range]
+    refine ⟨(gaugeGroupℤ₆SU3OfRoot α, gaugeGroupℤ₆UnitaryOfRoot α), ?_⟩
+    apply GaugeGroupI.ext
+    · rfl
+    · simp only [UnbrokenGaugeGroupI.incl_toSU2, gaugeGroupℤ₆OfRoot_toSU2]
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [GaugeGroupI.diagSU2, gaugeGroupℤ₆SU2OfRoot, gaugeGroupℤ₆UnitaryOfRoot,
+          Matrix.scalar_apply]
+      let z : ℂ := ((α : ℂˣ) : ℂ)
+      have hz6 : z ^ 6 = 1 := by
+        have h := (mem_rootsOfUnity' 6 (α : ℂˣ)).mp α.2
+        simpa [z] using h
+      have h_unit_mul : z ^ 3 * star z ^ 3 = 1 := by
+        have hu := (gaugeGroupℤ₆UnitaryOfRoot α).2.2
+        simp only [gaugeGroupℤ₆UnitaryOfRoot] at hu
+        calc z ^ 3 * star z ^ 3 = (z * star z) ^ 3 := by ring
+          _ = 1 ^ 3 := by rw [hu]
+          _ = 1 := one_pow 3
+      change z ^ 3 = star z ^ 3
+      calc z ^ 3 = 1 * z ^ 3 := (one_mul _).symm
+        _ = (star z ^ 3 * z ^ 3) * z ^ 3 := by rw [mul_comm (star z ^ 3), h_unit_mul]
+        _ = star z ^ 3 * (z ^ 6) := by ring
+        _ = star z ^ 3 * 1 := by rw [hz6]
+        _ = star z ^ 3 := mul_one _
+
+    · rfl
+  exact ⟨((h_z6 (α : ℂˣ)).1).mpr α.2, h_in_z6,
+    (QuotientGroup.eq_one_iff (gaugeGroupℤ₆OfRoot α)).mpr h_in_z6,
+    Representation.mem_stabilizer.mp h_in_stab⟩
 
 end PMADLean.PhyslibBridge
 
