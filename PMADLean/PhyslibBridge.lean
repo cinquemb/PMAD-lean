@@ -4738,5 +4738,295 @@ lemma pmad_unified_emergent_gravity_witness:
       intervalIntegrable_const h_int_rg h_int_rg h_ir_dim 1 1
   exact ⟨1, 1, rfl, rfl, h_dal, h_lor, h_newt_dal, by simpa using h_sak_eh⟩
 
+/-! ### Target 5: Colored Kerr–Newman Horizon Censorship & SM Anomaly Selection -/
+
+omit [Fintype N] [DecidableEq N] in
+/-- **Colorless Reduction (`Q_color = 0`, `H_ym = 0`)**:
+    When asymptotic color charge and non-Abelian Yang–Mills hair vanish,
+    `ColoredKerrNewmanMetricDim` collapses identically to the standard Abelian
+    Kerr–Newman compliance operator `UnifiedMacroscopicSpacetimeMetricDim d (C + Q_em^2 • 1) Ω_tensor ε`. -/
+lemma coloredKerrNewman_colorless_reduction
+    (d N_c : ℕ)
+    (C Ω_tensor : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+    (Q_em ε : ℝ) :
+    ColoredKerrNewmanMetricDim d N_c C Ω_tensor 0 Q_em (fun _ => 0) ε =
+      UnifiedMacroscopicSpacetimeMetricDim d (C + (Q_em ^ 2) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ))
+        Ω_tensor ε := by
+  unfold ColoredKerrNewmanMetricDim
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Finset.sum_const_zero,
+    add_zero]
+
+omit [Fintype N] [DecidableEq N] in
+/-- **Abelian Cartan Equivalence (`H_ym = 0`)**:
+    In the commuting Cartan limit (`H_ym = 0`), any `SU(N_c)` color charge multiplet
+    `Q_color : Fin N_c → ℝ` is observationally degenerate with an Abelian Kerr–Newman
+    horizon carrying effective squared charge `Q_eff² = Q_em² + ∑ a, (Q_color a)²`. -/
+lemma coloredKerrNewman_abelian_cartan_equivalence
+    (d N_c : ℕ)
+    (C Ω_tensor : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+    (Q_em : ℝ) (Q_color : Fin N_c → ℝ) (ε : ℝ) :
+    let Q_eff_sq : ℝ := Q_em ^ 2 + ∑ a : Fin N_c, (Q_color a) ^ 2
+    ColoredKerrNewmanMetricDim d N_c C Ω_tensor 0 Q_em Q_color ε =
+      UnifiedMacroscopicSpacetimeMetricDim d
+        (C + Q_eff_sq • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)) Ω_tensor ε := by
+  unfold ColoredKerrNewmanMetricDim
+  simp only [add_zero]
+
+omit [Fintype N] [DecidableEq N] in
+/-- **Colored Kerr–Newman Singularity Censorship (`ε > 0`)**:
+    Whenever `C + H_ym` is symmetric positive-semidefinite, `Ω_tensor` is skew-symmetric
+    (`Ω_tensorᵀ = -Ω_tensor`), and the endogenous compliance floor satisfies `ε > 0`,
+    the colored compliance operator `H_colored = C + H_ym + Ω_tensor + (ε + Q_eff²) • 1`
+    is strictly coercive (`xᵀ H_colored x ≥ (ε + Q_eff²) ‖x‖²`), globally invertible (`IsUnit`),
+    and `ColoredKerrNewmanMetricDim` is bounded entrywise by `(ε + Q_eff²)⁻¹`. -/
+theorem coloredKerrNewman_singularity_censorship
+    (d N_c : ℕ)
+    (C Ω_tensor H_ym : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+    (hCH_psd : ∀ v : Fin (d + 1) → ℝ, 0 ≤ dotProduct v ((C + H_ym) *ᵥ v))
+    (hΩ_skew : Ω_tensorᵀ = -Ω_tensor)
+    (Q_em : ℝ) (Q_color : Fin N_c → ℝ)
+    (ε : ℝ) (hε : 0 < ε) :
+    let Q_eff_sq : ℝ := Q_em ^ 2 + ∑ a : Fin N_c, (Q_color a) ^ 2
+    let H_colored : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+      (C + H_ym + Q_eff_sq • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)) +
+        Ω_tensor + ε • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
+    0 < ε + Q_eff_sq ∧
+    IsUnit H_colored ∧
+    ∀ μ ν : Fin (d + 1),
+      |ColoredKerrNewmanMetricDim d N_c C Ω_tensor H_ym Q_em Q_color ε μ ν| ≤ (ε + Q_eff_sq)⁻¹ := by
+  intro Q_eff_sq H_colored
+  have hQ_nonneg : 0 ≤ Q_eff_sq := by
+    dsimp [Q_eff_sq]
+    exact add_nonneg (sq_nonneg Q_em) (Finset.sum_nonneg fun a _ => sq_nonneg (Q_color a))
+  have hεQ : 0 < ε + Q_eff_sq := by linarith
+  have h_skew_quad : ∀ v : Fin (d + 1) → ℝ, dotProduct v (Ω_tensor *ᵥ v) = 0 := by
+    intro v
+    have h1 : dotProduct v (Ω_tensor *ᵥ v) = dotProduct (Ω_tensorᵀ *ᵥ v) v := by
+      rw [Matrix.dotProduct_mulVec, Matrix.mulVec_transpose]
+    rw [hΩ_skew, Matrix.neg_mulVec, neg_dotProduct] at h1
+    rw [dotProduct_comm (Ω_tensor *ᵥ v) v] at h1
+    linarith
+  have h_coercive_all : ∀ v : Fin (d + 1) → ℝ,
+      (ε + Q_eff_sq) * (∑ σ : Fin (d + 1), (v σ) ^ 2) ≤ dotProduct v (H_colored *ᵥ v) := by
+    intro v
+    have h_exp : dotProduct v (H_colored *ᵥ v) =
+        dotProduct v ((C + H_ym) *ᵥ v) + dotProduct v (Ω_tensor *ᵥ v) +
+        (ε + Q_eff_sq) * (∑ σ : Fin (d + 1), (v σ) ^ 2) := by
+      dsimp [H_colored]
+      rw [Matrix.add_mulVec, Matrix.add_mulVec, Matrix.add_mulVec,
+        dotProduct_add, dotProduct_add, dotProduct_add,
+        Matrix.smul_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
+        dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+      simp [dotProduct, sq]
+      ring
+    rw [h_exp, h_skew_quad v, add_zero]
+    linarith [hCH_psd v]
+  have h_inj : Function.Injective H_colored.mulVecLin := by
+    rw [injective_iff_map_eq_zero]
+    intro v hv
+    rw [Matrix.mulVecLin_apply] at hv
+    have hc := h_coercive_all v
+    rw [hv, dotProduct_zero] at hc
+    have hsum_nonneg : 0 ≤ ∑ σ : Fin (d + 1), (v σ) ^ 2 :=
+      Finset.sum_nonneg fun σ _ => sq_nonneg (v σ)
+    have hsum_zero : ∑ σ : Fin (d + 1), (v σ) ^ 2 = 0 := by nlinarith
+    ext σ
+    have hσ_le : (v σ) ^ 2 ≤ 0 := by
+      have h_single := Finset.single_le_sum (fun s _ => sq_nonneg (v s)) (Finset.mem_univ σ)
+      linarith
+    exact sq_eq_zero_iff.mp (le_antisymm hσ_le (sq_nonneg (v σ)))
+  have h_surj : Function.Surjective H_colored.mulVecLin := by
+    rw [← LinearMap.range_eq_top]
+    exact (LinearMap.ker_eq_bot_iff_range_eq_top_of_finrank_eq_finrank rfl).mp
+      (LinearMap.ker_eq_bot.mpr h_inj)
+  have hH_unit : IsUnit H_colored := by
+    let e := LinearEquiv.ofBijective H_colored.mulVecLin ⟨h_inj, h_surj⟩
+    refine Matrix.isUnit_mulVecLin_iff.mp ⟨⟨H_colored.mulVecLin, e.symm.toLinearMap, ?_, ?_⟩, rfl⟩
+    · refine DFunLike.ext _ _ fun v => e.apply_symm_apply v
+    · refine DFunLike.ext _ _ fun v => e.symm_apply_apply v
+  refine ⟨hεQ, hH_unit, fun μ ν => ?_⟩
+  have h_metric_eq : ColoredKerrNewmanMetricDim d N_c C Ω_tensor H_ym Q_em Q_color ε = H_colored⁻¹ := by
+    unfold ColoredKerrNewmanMetricDim UnifiedMacroscopicSpacetimeMetricDim
+    rfl
+  rw [h_metric_eq]
+  have h_mul_inv : H_colored * H_colored⁻¹ = 1 :=
+    Matrix.mul_nonsing_inv H_colored (H_colored.isUnit_iff_isUnit_det.mp hH_unit)
+  let x : Fin (d + 1) → ℝ := H_colored⁻¹ *ᵥ Pi.single ν 1
+  have hx_entry : ∀ σ, x σ = H_colored⁻¹ σ ν := fun σ => by simp [x]
+  have hHx : H_colored *ᵥ x = Pi.single ν 1 := by
+    dsimp [x]
+    rw [Matrix.mulVec_mulVec, h_mul_inv, Matrix.one_mulVec]
+  have h_coercive := h_coercive_all x
+  have h_rhs : dotProduct x (H_colored *ᵥ x) = x ν := by
+    rw [hHx]
+    simp [dotProduct, Pi.single_apply]
+  rw [h_rhs] at h_coercive
+  have h_sq_nu : (x ν) ^ 2 ≤ ∑ σ : Fin (d + 1), (x σ) ^ 2 :=
+    Finset.single_le_sum (fun σ _ => sq_nonneg (x σ)) (Finset.mem_univ ν)
+  have h_sq_mu : (x μ) ^ 2 ≤ ∑ σ : Fin (d + 1), (x σ) ^ 2 :=
+    Finset.single_le_sum (fun σ _ => sq_nonneg (x σ)) (Finset.mem_univ μ)
+  have h_nu_quad : (ε + Q_eff_sq) * (x ν) ^ 2 ≤ x ν :=
+    le_trans (mul_le_mul_of_nonneg_left h_sq_nu (le_of_lt hεQ)) h_coercive
+  have h_nu_nonneg : 0 ≤ x ν := le_trans (mul_nonneg (le_of_lt hεQ) (sq_nonneg (x ν))) h_nu_quad
+  have h_nu_le_inv : x ν ≤ (ε + Q_eff_sq)⁻¹ := by
+    by_cases h0 : x ν = 0
+    · rw [h0]; exact inv_nonneg.mpr (le_of_lt hεQ)
+    · have h_pos_nu : 0 < x ν := lt_of_le_of_ne h_nu_nonneg (Ne.symm h0)
+      have h_mul_le : ((ε + Q_eff_sq) * x ν) * x ν ≤ 1 * x ν := by nlinarith
+      have h_eps_nu : (ε + Q_eff_sq) * x ν ≤ 1 := le_of_mul_le_mul_right h_mul_le h_pos_nu
+      calc x ν = (ε + Q_eff_sq)⁻¹ * ((ε + Q_eff_sq) * x ν) := by
+            rw [← mul_assoc, inv_mul_cancel₀ (ne_of_gt hεQ), one_mul]
+        _ ≤ (ε + Q_eff_sq)⁻¹ * 1 :=
+            mul_le_mul_of_nonneg_left h_eps_nu (inv_nonneg.mpr (le_of_lt hεQ))
+        _ = (ε + Q_eff_sq)⁻¹ := mul_one _
+  have h_mu_quad : (ε + Q_eff_sq) * (x μ) ^ 2 ≤ (ε + Q_eff_sq)⁻¹ :=
+    le_trans (le_trans (mul_le_mul_of_nonneg_left h_sq_mu (le_of_lt hεQ)) h_coercive) h_nu_le_inv
+  have h_mu_sq_le : (x μ) ^ 2 ≤ ((ε + Q_eff_sq)⁻¹) ^ 2 := by
+    have h_div : (x μ) ^ 2 ≤ (ε + Q_eff_sq)⁻¹ / (ε + Q_eff_sq) := (le_div_iff₀' hεQ).mpr h_mu_quad
+    have h_eq : (ε + Q_eff_sq)⁻¹ / (ε + Q_eff_sq) = ((ε + Q_eff_sq)⁻¹) ^ 2 := by ring
+    rwa [h_eq] at h_div
+  rw [← hx_entry μ]
+  have h_inv_pos : 0 < (ε + Q_eff_sq)⁻¹ := inv_pos.mpr hεQ
+  rw [abs_le]
+  constructor <;> nlinarith
+
+omit [Fintype N] [DecidableEq N] in
+/-- **Master Capstone (`FourDimChiralVorticityRegimeCoordFree` + `Physlib` SM ACCs ⟶ `ColoredKerrNewmanMetricDim`)**:
+    Unifies chiral gauge emergence (`N_c = 3`, `accSU3 = 0`, `accYY = 0`, `accCube = 0`) with
+    `ColoredKerrNewmanMetricDim` on a 4D (`d = 3`) spacetime slice:
+    1. Locks the color group rank dynamically to `N_c := (posSector K5 P5 tv).card = 3` and
+       certifies `accSU3 = 0` (`Physlib` anomaly cancellation),
+    2. Proves that any matter multiplet charge `Q_em = ∑ s, n_s * Y_s` built from the emergent
+       Standard Model hypercharge ratios `Y_s = y(σ s) / 6 ∈ {1/6, -2/3, 1/3, -1/2, 1}` is
+       strictly quantized in integer multiples of `1 / 6` (`∃ q_int : ℤ, Q_em = (q_int : ℝ) / 6`),
+    3. Proves that under IR confinement / color-singlet horizon boundary conditions
+       (`Q_color = 0`, `H_ym = 0`), `ColoredKerrNewmanMetricDim 3 N_c C Ω_tensor 0 Q_em (fun _ => 0) ε`
+       collapses identically to `UnifiedMacroscopicSpacetimeMetricDim 3 (C + Q_em^2 • 1) Ω_tensor ε`, AND
+    4. Certifies entrywise non-singularity `|g_{μν}| ≤ (ε + Q_em^2)⁻¹` whenever `C` is PSD,
+       `Ω_tensor` is skew-symmetric, and `ε > 0`. -/
+theorem pmad_sm_anomaly_cancellation_constrains_colored_kerr_newman_horizon
+    {M : Type*} [Fintype M] (μ_spectrum : M → ℝ) (Ω_IR Ω_UV : ℝ)
+    (K5 : Fin 5 → Fin 5 → ℝ) (P5 : Trajectory (Fin 5)) (tv : ℝ)
+    (C_supp W_supp : Finset (Fin 5))
+    (κ_4 : Fin 4 → Fin 4 → ℝ) (ϕ_4 : Trajectory (Fin 4)) (t_vort : ℝ)
+    (ch : Fin 5 → Fin 4 × Fin 4)
+    (modeActive : Fin 5 → Fin 4 × Fin 4 → Prop)
+    (ω : Fin 5 → ℝ) (κ : Fin 5 → Fin 5 → ℝ)
+    (ξ : ℝ → Fin 5 → ℝ) (B lambda_phys : ℝ)
+    (ϕ : Trajectory (Fin 5))
+    (h_regime : FourDimChiralVorticityRegimeCoordFree
+      μ_spectrum Ω_IR Ω_UV K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive κ)
+    (h_flow : IsPmadFlow ϕ ω κ ξ B)
+    (h_dissipative : ∀ t ≥ 0, ∀ (i j : Fin 5),
+      let Δ := ϕ t i - ϕ t j
+      let Δ_dot := (ω i + ∑ k, κ i k * Real.sin (ϕ t k - ϕ t i) + ξ t i) -
+                   (ω j + ∑ k, κ j k * Real.sin (ϕ t k - ϕ t j) + ξ t j)
+      Δ * Δ_dot ≤ lambda_phys * Δ ^ 2)
+    (h_init_sync : ∀ i j, ϕ 0 i = ϕ 0 j)
+    (T : ℝ) (hT : 0 < T)
+    (C Ω_tensor : Matrix (Fin 4) (Fin 4) ℝ)
+    (hC_psd : ∀ v : Fin 4 → ℝ, 0 ≤ dotProduct v (C *ᵥ v))
+    (hΩ_skew : Ω_tensorᵀ = -Ω_tensor)
+    (ε : ℝ) (hε : 0 < ε)
+    (n_species : Fin 5 → ℤ) :
+    let N_c : ℕ := (posSector K5 P5 tv).card
+    ∃ σ : Equiv.Perm (Fin 5),
+      let k_s := fun s : Fin 5 => (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive s)).card
+      let y := fun s : Fin 5 => derivedWinding κ_4 ϕ_4 t_vort (ch s) (k_s s)
+      let emergentAssignment : Fin 5 → Fin 3 → ℚ :=
+        fun s _ => (y (σ s) : ℚ) / (vorticityUpperChannels4.card : ℚ)
+      let S := toThreeGenSMCharges K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom emergentAssignment
+      let Q_em : ℝ := ∑ s : Fin 5, (n_species s : ℝ) * ((emergentAssignment s 0 : ℚ) : ℝ)
+      (N_c = 3) ∧
+      (accSU3 S = 0) ∧
+      (∃ q_int : ℤ, Q_em = (q_int : ℝ) / 6) ∧
+      (ColoredKerrNewmanMetricDim 3 N_c C Ω_tensor 0 Q_em (fun _ => 0) ε =
+        UnifiedMacroscopicSpacetimeMetricDim 3 (C + (Q_em ^ 2) • (1 : Matrix (Fin 4) (Fin 4) ℝ))
+          Ω_tensor ε) ∧
+      (∀ μ ν : Fin 4,
+        |ColoredKerrNewmanMetricDim 3 N_c C Ω_tensor 0 Q_em (fun _ => 0) ε μ ν| ≤
+          (ε + Q_em ^ 2)⁻¹) := by
+  intro N_c
+  have hNc3 : N_c = 3 :=
+    posSector_card_eq_three_of_minimal_frustration K5 P5 tv
+      h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom
+  obtain ⟨σ, _, _, ⟨hy0, hy1, hy2, hy3, hy4⟩⟩ := h_regime.exists_perm_hypercharges
+  change derivedWinding κ_4 ϕ_4 t_vort (ch (σ 0)) (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive (σ 0))).card = 1 at hy0
+  change derivedWinding κ_4 ϕ_4 t_vort (ch (σ 1)) (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive (σ 1))).card = -4 at hy1
+  change derivedWinding κ_4 ϕ_4 t_vort (ch (σ 2)) (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive (σ 2))).card = 2 at hy2
+  change derivedWinding κ_4 ϕ_4 t_vort (ch (σ 3)) (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive (σ 3))).card = -3 at hy3
+  change derivedWinding κ_4 ϕ_4 t_vort (ch (σ 4)) (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive (σ 4))).card = 6 at hy4
+  obtain ⟨σ_acc, _, _, _, h_su3, _, _, _⟩ :=
+    pmad_flow_spectrum_satisfies_sm_accs_coordinate_free μ_spectrum Ω_IR Ω_UV
+      K5 P5 tv C_supp W_supp κ_4 ϕ_4 t_vort ch modeActive ω κ ξ B lambda_phys ϕ
+      h_regime h_flow h_dissipative h_init_sync T hT
+  have h_card6 : (vorticityUpperChannels4.card : ℚ) = 6 := by
+    exact_mod_cast (vorticity_four_dim_independent_channel_count κ_4 ϕ_4 t_vort).2.2
+  refine ⟨σ, hNc3, ?_, ?_, ?_, ?_⟩
+  · -- 1. `accSU3 S = 0`
+    dsimp only
+    exact (sm_accs_of_eq_three
+      (generation_count_locked_to_three K5 P5 tv h_regime.h_nontriv h_regime.h_min h_regime.h_color_dom)
+      (fun s _ =>
+        (derivedWinding κ_4 ϕ_4 t_vort (ch (σ s))
+          (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive (σ s))).card : ℚ) /
+          (vorticityUpperChannels4.card : ℚ))
+      (by
+        intro S3
+        let assign : Fin 5 → Fin 3 → ℚ := fun s _ =>
+          (derivedWinding κ_4 ϕ_4 t_vort (ch (σ s))
+            (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive (σ s))).card : ℚ) /
+            (vorticityUpperChannels4.card : ℚ)
+        have hQ : ∀ i, Q S3 i = assign 0 i :=
+          fun i => congrFun (toSMSpecies_toSpecies_inv 0 assign) i
+        have hU : ∀ i, U S3 i = assign 1 i :=
+          fun i => congrFun (toSMSpecies_toSpecies_inv 1 assign) i
+        have hD : ∀ i, D S3 i = assign 2 i :=
+          fun i => congrFun (toSMSpecies_toSpecies_inv 2 assign) i
+        have hL : ∀ i, L S3 i = assign 3 i :=
+          fun i => congrFun (toSMSpecies_toSpecies_inv 3 assign) i
+        have hE : ∀ i, E S3 i = assign 4 i :=
+          fun i => congrFun (toSMSpecies_toSpecies_inv 4 assign) i
+        refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+        · simp only [accGrav, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, hL, hE, assign,
+            hy0, hy1, hy2, hy3, hy4, h_card6]; norm_num
+        · simp only [accSU2, LinearMap.coe_mk, AddHom.coe_mk, hQ, hL, assign,
+            hy0, hy3, h_card6]; norm_num
+        · simp only [accSU3, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, assign,
+            hy0, hy1, hy2, h_card6]; norm_num
+        · simp only [accYY, LinearMap.coe_mk, AddHom.coe_mk, hQ, hU, hD, hL, hE, assign,
+            hy0, hy1, hy2, hy3, hy4, h_card6]; norm_num
+        · change ∑ i, (Q S3 i * Q S3 i + -2 * (U S3 i * U S3 i) + D S3 i * D S3 i +
+            (-1) * (L S3 i * L S3 i) + E S3 i * E S3 i) = 0
+          simp only [hQ, hU, hD, hL, hE, assign, hy0, hy1, hy2, hy3, hy4, h_card6]; norm_num
+        · change ∑ i, (6 * (Q S3 i * Q S3 i * Q S3 i) + 3 * (U S3 i * U S3 i * U S3 i) +
+            3 * (D S3 i * D S3 i * D S3 i) + 2 * (L S3 i * L S3 i * L S3 i) +
+            E S3 i * E S3 i * E S3 i) = 0
+          simp only [hQ, hU, hD, hL, hE, assign, hy0, hy1, hy2, hy3, hy4, h_card6]; norm_num)).2.2.1
+
+  · -- 2. `Q_em` quantization in integer multiples of `1 / 6`
+    refine ⟨n_species 0 * 1 + n_species 1 * (-4) + n_species 2 * 2 +
+        n_species 3 * (-3) + n_species 4 * 6, ?_⟩
+    dsimp only
+    rw [h_card6]
+    simp only [Fin.sum_univ_five, hy0, hy1, hy2, hy3, hy4]
+    push_cast
+    ring
+  · -- 3. Color-singlet IR horizon reduction
+    exact coloredKerrNewman_colorless_reduction 3 N_c C Ω_tensor _ ε
+  · -- 4. Entrywise horizon singularity censorship
+    intro μ ν
+    let Q_em_val : ℝ := ∑ s : Fin 5, (n_species s : ℝ) *
+      (((derivedWinding κ_4 ϕ_4 t_vort (ch (σ s))
+          (activeVorticityChannels κ_4 ϕ_4 t_vort (modeActive (σ s))).card : ℚ) /
+          (vorticityUpperChannels4.card : ℚ) : ℚ) : ℝ)
+    have h_cens := coloredKerrNewman_singularity_censorship 3 N_c C Ω_tensor 0
+      (by simpa using hC_psd) hΩ_skew Q_em_val (fun _ => 0) ε hε
+    have hQ0 : Q_em_val ^ 2 + ∑ _ : Fin N_c, ((0 : ℝ)) ^ 2 = Q_em_val ^ 2 := by simp
+    have h_bound := h_cens.2.2 μ ν
+    rw [hQ0] at h_bound
+    exact h_bound
+
+
 end PMADLean.PhyslibBridge
 
