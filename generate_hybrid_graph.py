@@ -127,8 +127,42 @@ md_lines = [
 modules_order = ["Axioms", "Dynamics", "Probability", "Metrics", "Renormalization", "Vorticity", "Incompleteness", "Spectrum", "Test", "PhyslibBridge"]
 existing_modules = [m for m in modules_order if m in file_declarations and file_declarations[m]]
 
+# Compute topological dependency depth for each module (0 = top-level foundation, no upstream PMAD deps)
+module_deps = {m: set() for m in existing_modules}
+for src_full, targets in cross_dependencies.items():
+    src_mod = src_full.split("_", 1)[0]
+    if src_mod in module_deps:
+        for tgt in targets:
+            tgt_mod = tgt.split(".", 1)[0]
+            if tgt_mod in module_deps and tgt_mod != src_mod:
+                module_deps[src_mod].add(tgt_mod)
+
+remaining = set(existing_modules)
+placed = set()
+module_level = {}
+level = 0
+while remaining:
+    ready = sorted([m for m in remaining if module_deps[m].issubset(placed)])
+    if not ready:
+        ready = [m for m in modules_order if m in remaining]
+    for m in ready:
+        module_level[m] = level
+        placed.add(m)
+        remaining.remove(m)
+    level += 1
+
+def outbound_sort_key(ref):
+    mod, decl = ref.split(".", 1) if "." in ref else (ref, "")
+    return (
+        module_level.get(mod, 999),  # 1. Top-level PMAD dependency depth first
+        mod.lower(),                 # 2. Alphabetical by module name if same level
+        decl.lower(),                # 3. Alphabetical by theorem/lemma/def name
+        decl
+    )
+
 for idx, module in enumerate(existing_modules):
     meta = module_meta[module]
+    # Keep exact declaration order as they appear in the .lean source file
     decls = file_declarations[module]
     
     # Structural Visual Pipeline Header
@@ -147,7 +181,8 @@ for idx, module in enumerate(existing_modules):
     md_lines.append("```text")
     md_lines.append(f"┌─── [{module}.lean] ──────────────────────────────────────────────────┐")
     for short_name, full_id in decls:
-        cross_deps = list(set(cross_dependencies.get(full_id, [])))
+        cross_deps = sorted(set(cross_dependencies.get(full_id, [])), key=outbound_sort_key)
+
         total_dep_count = len(all_dependencies.get(full_id, set()))
         
         if full_id in def_nodes:
