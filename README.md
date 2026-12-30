@@ -12,7 +12,7 @@ This library codifies the theoretical foundations presented in the companion man
 
 ## Repository Status
 * **Toolchain Snapshot:** `v4.37.0` (Aligned with Mathlib's modular infrastructure)
-* **Compilation Status:** 100% Successful Pass (`12,072 jobs built clean`)
+* **Compilation Status:** 100% Successful Pass (`12,060 jobs built clean`)
 * **Logical Cloture:** Fully mathematically closed without placeholders (`sorry`-free core)
 
 ## Automated Kernel Smuggling & Axiom Audit (`scripts/audit_smuggling.lean`)
@@ -21,13 +21,13 @@ To verify axiom transparency and separate pure dynamical/algebraic derivations f
 
 | Audit Layer | Metric | Count | Notes |
 |---|---|---:|---|
-| **Kernel `Expr` Audit** | Non-generated theorems audited | **282** | Across all 10 `PMADLean` modules (excluding projections & `sizeOf` lemmas) |
-| **Kernel `Expr` Audit** | Pure derivations (`0` bridge eqs / axioms) | **253** | **89.7%** of theorems require no constitutive equality hypotheses |
+| **Kernel `Expr` Audit** | Non-generated theorems audited | **297** | Across all 10 `PMADLean` modules (excluding projections & `sizeOf` lemmas) |
+| **Kernel `Expr` Audit** | Pure derivations (`0` bridge eqs / axioms) | **268** | **90.2%** of theorems require no constitutive equality hypotheses |
 | **Kernel `Expr` Audit** | `[ACTIVE_CONSTITUTIVE_EQ]` hypotheses | **31** | Genuine cross-theory interface dictionaries (`Physlib`, `PhyslibAlpha`, `ClusterSeed`) |
 | **Kernel `Expr` Audit** | `[LEGACY_CONSTITUTIVE_EQ]` hypotheses | **0** | All superseded `Vorticity.lean` `h_inverse_eval` scaffolding eliminated |
 | **Kernel `Expr` Audit** | `[KERNEL_UNUSED]` hypotheses | **2** | Both are explicit `_`-prefixed regime context binders (`_h_stable`, `_h_omega`) |
 | **Kernel Axiom Audit** | Non-standard / custom axioms | **0** | `Lean.collectAxioms` confirms only `propext`, `Classical.choice`, `Quot.sound` |
-| **Source AST Audit** | Total `Prop` hypotheses inspected | **581** | `549` directly used, `0` `UNUSED_CANDIDATE`, `305` referenced cross-file |
+| **Source AST Audit** | Total `Prop` hypotheses inspected | **610** | `578` directly used, `0` `UNUSED_CANDIDATE`, `317` referenced cross-file |
 
 ---
 
@@ -64,7 +64,7 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  IsAdmissibleAttractor          
 │  ├─ ⚙️ [DEF]  PhaseFlowDerivative             ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  PhaseSpaceOccupationDensity     ➔ Outbound to: Axioms.Trajectory
-│  ├─ ⚙️ [DEF]  WeaveVertexType                
+│  ├─ ⚙️ [DEF]  WeaveVertexType                 ➔ Outbound to: Vorticity.mutation
 │  ├─ ⚙️ [DEF]  ClusterSeed                    
 │  ├─ ⚙️ [DEF]  mutate_seed                    
 │  ├─ ⚙️ [DEF]  laurent_space_eval             
@@ -117,8 +117,8 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ 🔥 [CORE] kuramoto_strong_coupling_limit_to_pmad_attractor  ➔ Outbound to: Axioms.AttractorSet, Axioms.PhaseState, Axioms.Trajectory, Axioms.UbiquitousResonance
 │  ├─ 🔥 [CORE] global_phase_gauge_invariance   ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⬜ [TRIV] stability_under_bounded_perturbations 
-│  ├─ ⬜ [TRIV] eventually_sign_preserved_of_tendsto 
-│  ├─ ⬜ [TRIV] cell_mutation_scale_bounds     
+│  ├─ 🔥 [CORE] eventually_sign_preserved_of_tendsto  ➔ Outbound to: Vorticity.mutation
+│  ├─ 🔥 [CORE] cell_mutation_scale_bounds      ➔ Outbound to: Vorticity.mutation
 │  ├─ 🔥 [CORE] laurent_shielded_mutation_invariant  ➔ Outbound to: Axioms.Trajectory
 │  ├─ 🔥 [CORE] cluster_flow_converges_to_attractor  ➔ Outbound to: Axioms.AttractorSet, Axioms.PhaseState, Axioms.Trajectory
 └──────────────────────────────────────────────────────────────────────┘
@@ -241,7 +241,7 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 ```
 ### 📦 Vorticity.lean (Spacetime Synthesis)
 <details open>
-<summary><b>View Module Elements (97 items)</b></summary>
+<summary><b>View Module Elements (118 items)</b></summary>
 
 ```text
 ┌─── [Vorticity.lean] ──────────────────────────────────────────────────┐
@@ -253,9 +253,9 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  LocalFrameDraggingVector        ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  FrameDraggingMetricComponent   
 │  ├─ ⚙️ [DEF]  UnifiedMacroscopicSpacetimeMetric 
-│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetric1     ➔ Outbound to: Axioms.Trajectory, Dynamics.ClusterSeed, Dynamics.PhaseSpaceOccupationDensity, Probability.PhaseOrderParameter, Metrics.AttractorDimensionality
-│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetricDim   ➔ Outbound to: Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity, Probability.PhaseOrderParameter, Metrics.AttractorDimensionality, Metrics.CLVComplianceFloor, Metrics.SubspaceHyperAngle
-│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetricDimCLV  ➔ Outbound to: Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Probability.PhaseOrderParameter, Metrics.AttractorDimensionality, Metrics.CLVComplianceFloor
+│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetric1     ➔ Outbound to: Axioms.Trajectory, Dynamics.ClusterSeed, Dynamics.PhaseSpaceOccupationDensity, Metrics.AttractorDimensionality, Probability.PhaseOrderParameter
+│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetricDim   ➔ Outbound to: Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity, Metrics.AttractorDimensionality, Metrics.CLVComplianceFloor, Metrics.SubspaceHyperAngle, Probability.PhaseOrderParameter
+│  ├─ ⚙️ [DEF]  SynthesizedSpacetimeMetricDimCLV  ➔ Outbound to: Axioms.Trajectory, Dynamics.CovariantTangentSplitting, Dynamics.PhaseSpaceOccupationDensity, Metrics.AttractorDimensionality, Metrics.CLVComplianceFloor, Probability.PhaseOrderParameter
 │  ├─ ⚙️ [DEF]  TransportArrow                 
 │  ├─ ⚙️ [DEF]  PureMicroscaleMetric            ➔ Outbound to: Axioms.Trajectory, Dynamics.ClusterSeed
 │  ├─ ⚙️ [DEF]  mutate_seed_seq                 ➔ Outbound to: Dynamics.ClusterSeed, Dynamics.mutate_seed
@@ -289,7 +289,7 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ 🔥 [CORE] complex_norm_error_bound_matrix_grid  ➔ Outbound to: Axioms.Trajectory, Probability.AmplitudeWeight, Probability.PhaseOverlapFunctional, Probability.ResonantPhaseRegime
 │  ├─ 🔥 [CORE] derive_order_parameter_handshake_from_dynamics  ➔ Outbound to: Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity, Probability.AmplitudeWeight, Probability.PhaseOrderParameter, Probability.PhaseOverlapFunctional, Probability.ResonantPhaseRegime
 │  ├─ 🔥 [CORE] pmad_micro_censorship_alltime   ➔ Outbound to: Axioms.Trajectory, Dynamics.PhaseSpaceOccupationDensity, Probability.AmplitudeWeight, Probability.PhaseOrderParameter, Probability.PhaseOverlapFunctional, Probability.ResonantPhaseRegime
-│  ├─ 🔥 [CORE] pmad_micro_censorship_of_regime  ➔ Outbound to: Axioms.Trajectory, Dynamics.IsAdmissibleAttractor, Dynamics.PhaseSpaceOccupationDensity, Probability.PhaseOrderParameter, Metrics.AttractorDimensionality, Renormalization.dynamics_to_renormalization_capacity_bound, Renormalization.rg_flow_finite_monotonicity
+│  ├─ 🔥 [CORE] pmad_micro_censorship_of_regime  ➔ Outbound to: Axioms.Trajectory, Dynamics.IsAdmissibleAttractor, Dynamics.PhaseSpaceOccupationDensity, Metrics.AttractorDimensionality, Probability.PhaseOrderParameter, Renormalization.dynamics_to_renormalization_capacity_bound, Renormalization.rg_flow_finite_monotonicity
 │  ├─ ⚙️ [DEF]  MicroscaleStiffnessOp           ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  MicroscaleVorticityOp           ➔ Outbound to: Axioms.Trajectory
 │  ├─ ⚙️ [DEF]  QuadraticVorticityTransport     ➔ Outbound to: Axioms.Trajectory
@@ -338,7 +338,28 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ 🔥 [CORE] pmad_morphism_respects_path_concatenation  ➔ Outbound to: Axioms.Trajectory, Dynamics.ClusterSeed, Probability.AmplitudeWeight, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime
 │  ├─ ⬜ [TRIV] macro_current_invariant_under_mutation 
 │  ├─ 🔥 [CORE] mutation_attractor_recurrent_intersection  ➔ Outbound to: Axioms.Trajectory
-│  ├─ 🔥 [CORE] variety_invariant_is_sufficient_classification  ➔ Outbound to: Axioms.Trajectory, Dynamics.ClusterSeed
+│  ├─ 🔥 [CORE] single_step_g_vector_seed_identifiability  ➔ Outbound to: Axioms.Trajectory
+│  ├─ ⬜ [TRIV] mutate_matrix_real_involutive  
+│  ├─ ⬜ [TRIV] mutate_matrix_real_skew        
+│  ├─ ⬜ [TRIV] mutate_matrix_real_seq_skew    
+│  ├─ ⬜ [TRIV] mutate_matrix_real_seq_append  
+│  ├─ ⚙️ [DEF]  mutation                       
+│  ├─ ⬜ [TRIV] realMutationEquivalent_iff_exists_path 
+│  ├─ ⚙️ [DEF]  det2Invariant                  
+│  ├─ ⬜ [TRIV] det2Invariant_mutate_step      
+│  ├─ ⬜ [TRIV] det2Invariant_mutation_invariant 
+│  ├─ ⚙️ [DEF]  markovInvariant3               
+│  ├─ ⚙️ [DEF]  InCyclicMarkovChamber3         
+│  ├─ ⬜ [TRIV] markovInvariant3_step_and_chamber 
+│  ├─ ⬜ [TRIV] markovInvariant3_mutation_invariant 
+│  ├─ ⚙️ [DEF]  MutationOrbitSet               
+│  ├─ ⬜ [TRIV] realMutationEquivalent_iff_orbit_set_eq 
+│  ├─ ⚙️ [DEF]  restrictSubquiver3             
+│  ├─ ⚙️ [DEF]  IsIsolatedSubquiver3           
+│  ├─ ⬜ [TRIV] markovInvariant3_isolated_subquiver_arbitrary_rank 
+│  ├─ ⚙️ [DEF]  IsSinkOrSource                 
+│  ├─ ⬜ [TRIV] mutate_matrix_real_of_sink_or_source 
+│  ├─ ⬜ [TRIV] realMutationEquivalent_neg_of_bipartite 
 │  ├─ ⬜ [TRIV] variety_invariant_is_mutation_invariant 
 │  ├─ ⬜ [TRIV] variety_invariant_separates_mutation_classes 
 │  ├─ ⬜ [TRIV] cluster_seed_non_equivalence_certificate 
@@ -362,7 +383,7 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ ⚙️ [DEF]  EmergentClusterForce            ➔ Outbound to: Dynamics.ClusterSeed
 │  ├─ ⚙️ [DEF]  SeedEmergentMetric              ➔ Outbound to: Dynamics.ClusterSeed
 │  ├─ 🔥 [CORE] visible_submanifold_decoupling_limit  ➔ Outbound to: Metrics.resonance_monotonicity
-│  ├─ 🔥 [CORE] resonance_modulation_of_manifold_evolution  ➔ Outbound to: Axioms.UbiquitousResonance, Metrics.DynamicSpatialAdjacency, Metrics.resonance_monotonicity
+│  ├─ 🔥 [CORE] resonance_modulation_of_manifold_evolution  ➔ Outbound to: Axioms.UbiquitousResonance, Metrics.DynamicSpatialAdjacency, Metrics.resonance_monotonicity, Vorticity.mutation
 │  ├─ 🔥 [CORE] hidden_sector_backaction_invariant  ➔ Outbound to: Axioms.AttractorSet, Axioms.IsDynamicallyStable, Axioms.PhaseState, Axioms.Trajectory, Dynamics.ClusterSeed, Dynamics.mutate_seed
 │  ├─ 🔥 [CORE] mutation_preserves_metric_regularity  ➔ Outbound to: Dynamics.ClusterSeed, Dynamics.mutate_seed
 │  ├─ 🔥 [CORE] attractor_trajectory_to_metric_link  ➔ Outbound to: Axioms.AttractorSet, Axioms.IsDynamicallyStable, Axioms.PhaseState, Axioms.Trajectory, Dynamics.ClusterSeed, Dynamics.IsPmadFlow, Probability.AmplitudeWeight, Probability.born_rule_noise_degradation_of_regime, Probability.MacroscopicBornProbability, Probability.ResonantPhaseRegime
@@ -396,7 +417,7 @@ Below is the strict dependency architecture certified by the Lean compiler kerne
 │  ├─ 🔥 [CORE] normalizedModeOverlap_comm      ➔ Outbound to: Metrics.phaseInnerProduct, Metrics.phaseNorm
 │  ├─ 🔥 [CORE] normalizedModeOverlap_nonneg    ➔ Outbound to: Metrics.phaseInnerProduct
 │  ├─ 🔥 [CORE] orthogonal_modes_decouple       ➔ Outbound to: Axioms.UbiquitousResonance, Metrics.phaseInnerProduct
-│  ├─ 🔥 [CORE] cross_dimensional_resonance_modulation  ➔ Outbound to: Axioms.UbiquitousResonance, Metrics.DynamicSpatialAdjacency, Incompleteness.EmergentEffectiveForce, Incompleteness.resonance_modulation_of_manifold_evolution, Incompleteness.VisibleSubmanifoldEvolution
+│  ├─ 🔥 [CORE] cross_dimensional_resonance_modulation  ➔ Outbound to: Axioms.UbiquitousResonance, Incompleteness.EmergentEffectiveForce, Incompleteness.resonance_modulation_of_manifold_evolution, Incompleteness.VisibleSubmanifoldEvolution, Metrics.DynamicSpatialAdjacency
 │  ├─ 🔥 [CORE] visible_sector_spectral_decoupling  ➔ Outbound to: Incompleteness.EmergentEffectiveForce, Incompleteness.visible_submanifold_decoupling_limit, Incompleteness.VisibleSubmanifoldEvolution
 └──────────────────────────────────────────────────────────────────────┘
 ```

@@ -10,6 +10,8 @@ import PMADLean.Vorticity
 import PMADLean.Incompleteness
 import PMADLean.Test
 import PMADLean.PhyslibBridge
+import PMADLean.Functor
+
 
 /--
   The PMADLean root namespace serves as the centralized entry point 
